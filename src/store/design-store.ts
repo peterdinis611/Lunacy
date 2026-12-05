@@ -3,13 +3,24 @@
 import { create } from "zustand"
 import { nanoid } from "nanoid"
 import type {
+  AutoLayout,
+  Constraints,
   DesignFile,
+  DesignToken,
+  PrototypeLink,
   Shape,
   ShapeType,
   SidebarTab,
   StyleClipboard,
+  TokenKind,
   Tool,
 } from "@/lib/types"
+import {
+  applyAutoLayoutToChildren,
+  applyConstraintsOnResize,
+  defaultLayout,
+} from "@/lib/auto-layout"
+import { removeToken, tokensFromPalette, upsertToken } from "@/lib/tokens"
 
 type HistorySnapshot = Shape[]
 
@@ -99,6 +110,46 @@ type DesignStore = {
   resizeBoard: (w: number, h: number) => void
   createComponentFromSelection: () => string | null
   detachInstance: (id: string) => void
+  setInstanceOverride: (
+    id: string,
+    patch: NonNullable<Shape["overrides"]>,
+  ) => void
+  setVariant: (id: string, variant: string, props?: Record<string, string>) => void
+  nestComponentUnder: (childMasterId: string, parentComponentId: string) => void
+
+  upsertDesignToken: (input: {
+    id?: string
+    name: string
+    kind: TokenKind
+    value: string
+  }) => void
+  removeDesignToken: (id: string) => void
+  importPaletteAsTokens: (name: string, colors: string[]) => void
+  bindShapeToken: (
+    shapeId: string,
+    field: "fillToken" | "strokeToken" | "fontToken" | "radiusToken",
+    tokenId: string | undefined,
+  ) => void
+
+  setAutoLayout: (frameId: string, layout: Partial<AutoLayout> | null) => void
+  reflowAutoLayout: (frameId?: string) => void
+  setConstraints: (id: string, constraints: Constraints | null) => void
+
+  searchShapes: (query: string) => Shape[]
+  replaceInFile: (opts: {
+    scope: "text" | "fill" | "font" | "name"
+    find: string
+    replace: string
+  }) => number
+
+  addPrototypeLink: (fromShapeId: string, toShapeId: string, label?: string) => string
+  removePrototypeLink: (id: string) => void
+  setPresentMode: (on: boolean) => void
+  presentMode: boolean
+  presentFrameId: string | null
+  navigatePrototype: (toShapeId: string) => void
+
+  toggleExportSlice: (id: string, name?: string) => void
 
   activeFile: () => DesignFile | null
   selectedShape: () => Shape | null
@@ -208,10 +259,18 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       past: [],
       future: [],
       revision: 0,
+      presentMode: false,
+      presentFrameId: null,
 
       hydrateFile: (file) =>
         set({
-          files: [structuredClone(file)],
+          files: [
+            structuredClone({
+              ...file,
+              tokens: file.tokens ?? [],
+              prototypeLinks: file.prototypeLinks ?? [],
+            }),
+          ],
           activeFileId: file.id,
           selectedId: null,
           selectedIds: [],
@@ -222,6 +281,8 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           revision: 0,
           focusMode: false,
           previewMode: false,
+          presentMode: false,
+          presentFrameId: null,
         }),
 
       renameFile: (id, name) =>
@@ -244,6 +305,8 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           revision: 0,
           focusMode: false,
           previewMode: false,
+          presentMode: false,
+          presentFrameId: null,
         }),
 
       openFile: (id) =>
@@ -1031,9 +1094,33 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       },
 
       resizeBoard: (w, h) => {
+        const file = get().activeFile()
         const board = get().activeBoard()
-        if (!board) return
-        get().updateShape(board.id, { w, h }, true)
+        if (!file || !board) return
+        const prev = { x: board.x, y: board.y, w: board.w, h: board.h }
+        const next = { x: board.x, y: board.y, w, h }
+        const withConstraints = applyConstraintsOnResize(
+          file.shapes,
+          board.id,
+          prev,
+          next,
+        )
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: withConstraints.map((sh) =>
+                    sh.id === board.id ? { ...sh, w, h } : sh,
+                  ),
+                }
+              : f,
+          ),
+        }))
       },
 
       createComponentFromSelection: () => {
@@ -1089,6 +1176,304 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
             instanceOf: undefined,
             overrides: undefined,
             name: target.name.replace(/ instance$/i, ""),
+          },
+          true,
+        )
+      },
+
+      setInstanceOverride: (id, patch) => {
+        const file = get().activeFile()
+        const target = file?.shapes.find((s) => s.id === id)
+        if (!target?.instanceOf) return
+        get().updateShape(
+          id,
+          {
+            ...patch,
+            overrides: { ...(target.overrides ?? {}), ...patch },
+          },
+          true,
+        )
+      },
+
+      setVariant: (id, variant, props) => {
+        get().updateShape(
+          id,
+          { variant, variantProps: props ?? { variant } },
+          true,
+        )
+      },
+
+      nestComponentUnder: (childMasterId, parentComponentId) => {
+        get().updateShape(
+          childMasterId,
+          { parentComponentId },
+          true,
+        )
+      },
+
+      upsertDesignToken: (input) => {
+        const file = get().activeFile()
+        if (!file) return
+        const tokens = upsertToken(file.tokens ?? [], input)
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, tokens, updatedAt: Date.now() }
+              : f,
+          ),
+        }))
+      },
+
+      removeDesignToken: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        const tokens = removeToken(file.tokens ?? [], id)
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  tokens,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.map((sh) => {
+                    const next = { ...sh }
+                    if (next.fillToken === id) delete next.fillToken
+                    if (next.strokeToken === id) delete next.strokeToken
+                    if (next.fontToken === id) delete next.fontToken
+                    if (next.radiusToken === id) delete next.radiusToken
+                    return next
+                  }),
+                }
+              : f,
+          ),
+        }))
+      },
+
+      importPaletteAsTokens: (name, colors) => {
+        const file = get().activeFile()
+        if (!file) return
+        const added = tokensFromPalette(name, colors)
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  tokens: [...(f.tokens ?? []), ...added],
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+        }))
+      },
+
+      bindShapeToken: (shapeId, field, tokenId) => {
+        const file = get().activeFile()
+        if (!file) return
+        const token = (file.tokens ?? []).find((t) => t.id === tokenId)
+        const patch: Partial<Shape> = { [field]: tokenId }
+        if (token) {
+          if (field === "fillToken") patch.fill = token.value
+          if (field === "strokeToken") patch.stroke = token.value
+          if (field === "fontToken") patch.fontFamily = token.value
+          if (field === "radiusToken") patch.radius = Number(token.value) || 0
+        }
+        if (!tokenId) {
+          delete (patch as Record<string, unknown>)[field]
+          get().updateShape(shapeId, { [field]: undefined } as Partial<Shape>, true)
+          return
+        }
+        get().updateShape(shapeId, patch, true)
+      },
+
+      setAutoLayout: (frameId, layout) => {
+        const file = get().activeFile()
+        if (!file) return
+        const frame = file.shapes.find((s) => s.id === frameId)
+        if (!frame) return
+        const nextLayout =
+          layout === null
+            ? undefined
+            : { ...defaultLayout(), ...(frame.layout ?? {}), ...layout }
+        let shapes = file.shapes.map((s) =>
+          s.id === frameId
+            ? { ...s, layout: nextLayout }
+            : s,
+        )
+        if (nextLayout && nextLayout.mode !== "none") {
+          const parent = shapes.find((s) => s.id === frameId)!
+          shapes = applyAutoLayoutToChildren(parent, shapes)
+        }
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, shapes, updatedAt: Date.now() }
+              : f,
+          ),
+        }))
+      },
+
+      reflowAutoLayout: (frameId) => {
+        const file = get().activeFile()
+        if (!file) return
+        const frames = file.shapes.filter(
+          (s) =>
+            s.layout &&
+            s.layout.mode !== "none" &&
+            (!frameId || s.id === frameId),
+        )
+        let shapes = file.shapes
+        for (const frame of frames) {
+          shapes = applyAutoLayoutToChildren(frame, shapes)
+        }
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, shapes, updatedAt: Date.now() }
+              : f,
+          ),
+        }))
+      },
+
+      setConstraints: (id, constraints) => {
+        get().updateShape(
+          id,
+          { constraints: constraints ?? undefined },
+          true,
+        )
+      },
+
+      searchShapes: (query) => {
+        const file = get().activeFile()
+        if (!file || !query.trim()) return []
+        const q = query.trim().toLowerCase()
+        return file.shapes.filter(
+          (s) =>
+            s.name.toLowerCase().includes(q) ||
+            (s.text ?? "").toLowerCase().includes(q) ||
+            s.fill.toLowerCase().includes(q) ||
+            (s.fontFamily ?? "").toLowerCase().includes(q),
+        )
+      },
+
+      replaceInFile: ({ scope, find, replace }) => {
+        const file = get().activeFile()
+        if (!file || !find) return 0
+        let count = 0
+        const shapes = file.shapes.map((s) => {
+          if (scope === "text" && s.text?.includes(find)) {
+            count++
+            return { ...s, text: s.text.split(find).join(replace) }
+          }
+          if (scope === "fill" && s.fill === find) {
+            count++
+            return { ...s, fill: replace }
+          }
+          if (scope === "font" && (s.fontFamily ?? "").includes(find)) {
+            count++
+            return {
+              ...s,
+              fontFamily: (s.fontFamily ?? "").split(find).join(replace),
+            }
+          }
+          if (scope === "name" && s.name.includes(find)) {
+            count++
+            return { ...s, name: s.name.split(find).join(replace) }
+          }
+          return s
+        })
+        if (count === 0) return 0
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, shapes, updatedAt: Date.now() }
+              : f,
+          ),
+        }))
+        return count
+      },
+
+      addPrototypeLink: (fromShapeId, toShapeId, label) => {
+        const file = get().activeFile()
+        if (!file) return ""
+        const link: PrototypeLink = {
+          id: nanoid(8),
+          fromShapeId,
+          toShapeId,
+          trigger: "click",
+          label,
+        }
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  prototypeLinks: [...(f.prototypeLinks ?? []), link],
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+        }))
+        return link.id
+      },
+
+      removePrototypeLink: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  prototypeLinks: (f.prototypeLinks ?? []).filter(
+                    (l) => l.id !== id,
+                  ),
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+        }))
+      },
+
+      setPresentMode: (on) => {
+        const board = get().activeBoard()
+        set({
+          presentMode: on,
+          previewMode: on,
+          presentFrameId: on ? board?.id ?? null : null,
+        })
+      },
+
+      navigatePrototype: (toShapeId) => {
+        const file = get().activeFile()
+        const target = file?.shapes.find((s) => s.id === toShapeId)
+        if (!target) return
+        set({ presentFrameId: toShapeId, selectedId: toShapeId })
+        // Pan to target
+        const zoom = get().zoom
+        get().setPan(80 - target.x * zoom, 48 - target.y * zoom)
+      },
+
+      toggleExportSlice: (id, name) => {
+        const file = get().activeFile()
+        const shape = file?.shapes.find((s) => s.id === id)
+        if (!shape) return
+        get().updateShape(
+          id,
+          {
+            exportSlice: !shape.exportSlice,
+            exportName: name ?? shape.exportName ?? shape.name,
           },
           true,
         )

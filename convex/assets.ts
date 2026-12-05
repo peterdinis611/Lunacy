@@ -15,6 +15,7 @@ const kindValidator = v.union(
   v.literal("palette"),
   v.literal("font"),
   v.literal("logo"),
+  v.literal("token"),
 )
 
 export const list = query({

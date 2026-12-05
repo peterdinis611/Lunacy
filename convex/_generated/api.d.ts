@@ -12,6 +12,8 @@ import type * as assets from "../assets.js";
 import type * as auth from "../auth.js";
 import type * as comments from "../comments.js";
 import type * as files from "../files.js";
+import type * as locks from "../locks.js";
+import type * as orgs from "../orgs.js";
 import type * as presence from "../presence.js";
 import type * as shares from "../shares.js";
 import type * as users from "../users.js";
@@ -28,6 +30,8 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   comments: typeof comments;
   files: typeof files;
+  locks: typeof locks;
+  orgs: typeof orgs;
   presence: typeof presence;
   shares: typeof shares;
   users: typeof users;

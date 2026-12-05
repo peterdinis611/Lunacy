@@ -35,6 +35,7 @@ import {
   MessageSquare,
   PanelLeft,
   Pencil,
+  Play,
   RotateCw,
   Ruler,
   Scaling,
@@ -44,6 +45,7 @@ import {
   Ungroup,
   Unlock,
   Upload,
+  Users,
   ZoomIn,
   ZoomOut,
 } from "lucide-react"
@@ -96,6 +98,9 @@ export function EditorMenu({
   onShare,
   onVersions,
   onComments,
+  onTeams,
+  onExportExtra,
+  onPresent,
   onFitBoard,
   onOpenShortcuts,
   onDuplicateFile,
@@ -110,6 +115,11 @@ export function EditorMenu({
   onShare: () => void
   onVersions: () => void
   onComments: () => void
+  onTeams: () => void
+  onExportExtra: (
+    kind: "pdf" | "batch" | "slices" | "css" | "tailwind",
+  ) => void
+  onPresent: () => void
   onFitBoard: () => void
   onOpenShortcuts: () => void
   onDuplicateFile: () => void
@@ -298,12 +308,43 @@ export function EditorMenu({
             icon: <ImageDown className="size-3.5" />,
             onSelect: onPrint,
           },
+          {
+            type: "item",
+            label: "PDF preset",
+            onSelect: () => onExportExtra("pdf"),
+          },
+          {
+            type: "item",
+            label: "Batch PNG+SVG+JSON",
+            onSelect: () => onExportExtra("batch"),
+          },
+          {
+            type: "item",
+            label: "Export named slices",
+            onSelect: () => onExportExtra("slices"),
+          },
+          {
+            type: "item",
+            label: "Copy CSS snippet",
+            onSelect: () => onExportExtra("css"),
+          },
+          {
+            type: "item",
+            label: "Copy Tailwind snippet",
+            onSelect: () => onExportExtra("tailwind"),
+          },
           { type: "sep" },
           {
             type: "item",
             label: "Zdieľať odkaz",
             icon: <Share2 className="size-3.5" />,
             onSelect: onShare,
+          },
+          {
+            type: "item",
+            label: "Teams & roles",
+            icon: <Users className="size-3.5" />,
+            onSelect: onTeams,
           },
           {
             type: "item",
@@ -316,6 +357,12 @@ export function EditorMenu({
             label: "Comments",
             icon: <MessageSquare className="size-3.5" />,
             onSelect: onComments,
+          },
+          {
+            type: "item",
+            label: "Present prototype",
+            icon: <Play className="size-3.5" />,
+            onSelect: onPresent,
           },
         ],
       },

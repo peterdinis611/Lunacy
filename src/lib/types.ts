@@ -14,6 +14,7 @@ export type Tool =
   | "image"
   | "hand"
   | "eyedropper"
+  | "prototype"
 
 export type ShapeType =
   | "frame"
@@ -44,6 +45,41 @@ export type BlendMode =
   | "soft-light"
   | "difference"
   | "exclusion"
+
+export type TokenKind = "color" | "spacing" | "font" | "radius"
+
+export type DesignToken = {
+  id: string
+  name: string
+  kind: TokenKind
+  value: string
+}
+
+export type LayoutMode = "none" | "horizontal" | "vertical"
+
+export type AutoLayout = {
+  mode: LayoutMode
+  gap: number
+  padding: number
+  align: "start" | "center" | "end" | "stretch"
+}
+
+export type Constraints = {
+  left?: boolean
+  right?: boolean
+  top?: boolean
+  bottom?: boolean
+  centerX?: boolean
+  centerY?: boolean
+}
+
+export type PrototypeLink = {
+  id: string
+  fromShapeId: string
+  toShapeId: string
+  trigger: "click"
+  label?: string
+}
 
 export type Shape = {
   id: string
@@ -85,6 +121,12 @@ export type Shape = {
   componentId?: string
   /** Instance points at master componentId. */
   instanceOf?: string
+  /** Nested master under another component. */
+  parentComponentId?: string
+  /** Variant key e.g. "primary/md". */
+  variant?: string
+  /** Variant property map e.g. { intent: "primary", size: "md" }. */
+  variantProps?: Record<string, string>
   /** Field overrides on an instance (fill/text/…). */
   overrides?: Partial<
     Pick<
@@ -98,8 +140,22 @@ export type Shape = {
       | "fontSize"
       | "fontFamily"
       | "fontWeight"
+      | "radius"
     >
   >
+  /** Token refs — resolve via file.tokens. */
+  fillToken?: string
+  strokeToken?: string
+  fontToken?: string
+  radiusToken?: string
+  spacingToken?: string
+  /** Auto-layout for frames / groups. */
+  layout?: AutoLayout
+  /** Pin constraints relative to parent frame. */
+  constraints?: Constraints
+  /** Export this shape as a named slice. */
+  exportSlice?: boolean
+  exportName?: string
 }
 
 export type DesignFile = {
@@ -107,6 +163,9 @@ export type DesignFile = {
   name: string
   updatedAt: number
   shapes: Shape[]
+  tokens?: DesignToken[]
+  prototypeLinks?: PrototypeLink[]
+  orgId?: string
 }
 
 export type SidebarTab =
@@ -121,6 +180,9 @@ export type SidebarTab =
   | "brand"
   | "uploads"
   | "layers"
+  | "tokens"
+  | "search"
+  | "prototype"
 
 export type StyleClipboard = Pick<
   Shape,
@@ -140,4 +202,10 @@ export type StyleClipboard = Pick<
   | "textAlign"
   | "letterSpacing"
   | "lineHeight"
+  | "fillToken"
+  | "strokeToken"
+  | "fontToken"
+  | "radiusToken"
 >
+
+export type OrgRole = "owner" | "editor" | "viewer"

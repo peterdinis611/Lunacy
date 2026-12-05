@@ -9,6 +9,7 @@ export function LayersPanel() {
   const select = useDesignStore((s) => s.select)
   const updateShape = useDesignStore((s) => s.updateShape)
   const removeShape = useDesignStore((s) => s.removeShape)
+  const toggleExportSlice = useDesignStore((s) => s.toggleExportSlice)
 
   if (!file) return null
   const layers = [...file.shapes].reverse()
@@ -55,7 +56,22 @@ export function LayersPanel() {
                       Instance
                     </span>
                   ) : null}
+                  {shape.exportSlice ? (
+                    <span className="ml-1 rounded bg-white/10 px-1 font-mono text-[8px] uppercase text-[var(--muted)]">
+                      Slice
+                    </span>
+                  ) : null}
                 </button>
+                {shape.type !== "frame" ? (
+                  <button
+                    type="button"
+                    title="Toggle export slice"
+                    onClick={() => toggleExportSlice(shape.id)}
+                    className="rounded px-1 py-0.5 font-mono text-[8px] text-[var(--muted)] opacity-0 group-hover:opacity-100 hover:text-[var(--fg)]"
+                  >
+                    EXP
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   title="Visibility"

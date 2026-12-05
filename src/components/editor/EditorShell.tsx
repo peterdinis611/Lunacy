@@ -34,8 +34,20 @@ import { VersionsPanel } from "./VersionsPanel"
 import { CommentsPanel } from "./CommentsPanel"
 import { PresenceLayer } from "./PresenceLayer"
 import { OfflineBanner } from "./OfflineBanner"
+import { TeamsDialog } from "./TeamsDialog"
+import { ConflictDialog } from "./ConflictDialog"
+import { ShapeLocksLayer } from "./ShapeLocksLayer"
+import { PresentOverlay } from "./PresentOverlay"
+import { LayoutConstraintsBar } from "./LayoutConstraintsBar"
+import {
+  copyCssSnippet,
+  copyTailwindSnippet,
+  exportBatchFormats,
+  exportNamedSlices,
+  exportPdfPreset,
+} from "@/lib/export-pipeline"
 import { BRAND_ACCENT, BRAND_PREFIX } from "@/lib/site"
-import type { Shape } from "@/lib/types"
+import type { DesignFile, Shape } from "@/lib/types"
 import { BottomBar } from "./BottomBar"
 import { Canvas } from "./Canvas"
 import { CanvaSidebar } from "./CanvaSidebar"
@@ -91,7 +103,15 @@ export function EditorShell({ fileId }: { fileId: string }) {
   const [shareOpen, setShareOpen] = useState(false)
   const [versionsOpen, setVersionsOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [teamsOpen, setTeamsOpen] = useState(false)
+  const [conflict, setConflict] = useState<{
+    shapes: Shape[]
+    tokens?: unknown
+    prototypeLinks?: unknown
+    updatedAt: number
+  } | null>(null)
   const createVersion = useMutation(api.versions.create)
+  const mergeShapes = useMutation(api.locks.mergeShapes)
   const lastVersionAtRef = useRef(0)
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error" | "dirty">(
     "saved",
@@ -108,6 +128,34 @@ export function EditorShell({ fileId }: { fileId: string }) {
     }
   }, [])
 
+  // Flush offline write queue when back online.
+  useEffect(() => {
+    const flush = () => {
+      void (async () => {
+        const { listQueue, dequeueWrite } = await import("@/lib/sync-queue")
+        const queue = await listQueue()
+        for (const item of queue) {
+          if (item.fileId !== fileId) continue
+          try {
+            await saveFile({
+              id: item.fileId as Id<"files">,
+              shapes: item.payload.shapes,
+              name: item.payload.name,
+              tokens: item.payload.tokens ?? [],
+              prototypeLinks: item.payload.prototypeLinks ?? [],
+            })
+            await dequeueWrite(item.id)
+          } catch {
+            /* keep queued */
+          }
+        }
+      })()
+    }
+    window.addEventListener("online", flush)
+    flush()
+    return () => window.removeEventListener("online", flush)
+  }, [fileId, saveFile])
+
   function toggleAutoRefresh() {
     setAutoRefresh((prev) => {
       const next = !prev
@@ -120,19 +168,34 @@ export function EditorShell({ fileId }: { fileId: string }) {
     })
   }
 
-  const persistFile = useCallback(async () => {
+  const persistFile = useCallback(async (force = false) => {
     const current = useDesignStore.getState().activeFile()
     if (!current) return false
     setSaveState("saving")
     try {
-      await saveFile({
+      const result = await saveFile({
         id: current.id as Id<"files">,
         shapes: current.shapes,
         name: current.name,
+        tokens: current.tokens ?? [],
+        prototypeLinks: current.prototypeLinks ?? [],
+        baseUpdatedAt: force ? undefined : lastRemoteUpdatedAtRef.current || undefined,
       })
+      if (result && "conflict" in result && result.conflict) {
+        setConflict({
+          shapes: result.shapes as Shape[],
+          tokens: result.tokens,
+          prototypeLinks: result.prototypeLinks,
+          updatedAt: result.updatedAt,
+        })
+        setSaveState("error")
+        return false
+      }
       lastSavedRevisionRef.current = useDesignStore.getState().revision
-      lastRemoteUpdatedAtRef.current = Date.now()
+      lastRemoteUpdatedAtRef.current =
+        result && "updatedAt" in result ? result.updatedAt : Date.now()
       setSaveState("saved")
+      setConflict(null)
       const now = Date.now()
       if (now - lastVersionAtRef.current >= 120_000) {
         lastVersionAtRef.current = now
@@ -144,6 +207,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
       try {
         const { saveDraft } = await import("@/lib/offline-draft")
         await saveDraft(current)
+        const { dequeueWrite } = await import("@/lib/sync-queue")
+        await dequeueWrite(`q:${current.id}`)
       } catch {
         /* offline draft best-effort */
       }
@@ -153,6 +218,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
       try {
         const { saveDraft } = await import("@/lib/offline-draft")
         await saveDraft(current)
+        const { enqueueWrite } = await import("@/lib/sync-queue")
+        await enqueueWrite(current)
       } catch {
         /* ignore */
       }
@@ -220,6 +287,10 @@ export function EditorShell({ fileId }: { fileId: string }) {
         name: remoteFile.name,
         updatedAt,
         shapes,
+        tokens: (remoteFile as { tokens?: DesignFile["tokens"] }).tokens ?? [],
+        prototypeLinks:
+          (remoteFile as { prototypeLinks?: DesignFile["prototypeLinks"] })
+            .prototypeLinks ?? [],
       })
       hydratedIdRef.current = remoteFile.id
       lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
@@ -309,7 +380,19 @@ export function EditorShell({ fileId }: { fileId: string }) {
     return () => window.removeEventListener("mousedown", close)
   }, [])
 
-  async function runExport(kind: "png" | "svg" | "json" | "copy-svg" | "print") {
+  async function runExport(
+    kind:
+      | "png"
+      | "svg"
+      | "json"
+      | "copy-svg"
+      | "print"
+      | "pdf"
+      | "batch"
+      | "slices"
+      | "css"
+      | "tailwind",
+  ) {
     if (!file) return
     setExportBusy(kind)
     try {
@@ -318,6 +401,20 @@ export function EditorShell({ fileId }: { fileId: string }) {
       if (kind === "json") exportFileJson(file)
       if (kind === "copy-svg") await copyFileSvg(file)
       if (kind === "print") printFileSvg(file)
+      if (kind === "pdf") exportPdfPreset(file)
+      if (kind === "batch") await exportBatchFormats(file)
+      if (kind === "slices") await exportNamedSlices(file)
+      if (kind === "css") {
+        const ids = useDesignStore.getState().mutableSelectedIds()
+        await copyCssSnippet(file, ids.length ? ids : file.shapes.map((s) => s.id))
+      }
+      if (kind === "tailwind") {
+        const ids = useDesignStore.getState().mutableSelectedIds()
+        await copyTailwindSnippet(
+          file,
+          ids.length ? ids : file.shapes.map((s) => s.id),
+        )
+      }
     } finally {
       setExportBusy(null)
       setExportOpen(false)
@@ -461,6 +558,53 @@ export function EditorShell({ fileId }: { fileId: string }) {
         open={commentsOpen}
         onClose={() => setCommentsOpen(false)}
       />
+      <TeamsDialog
+        fileId={file.id}
+        open={teamsOpen}
+        onClose={() => setTeamsOpen(false)}
+      />
+      <ConflictDialog
+        open={Boolean(conflict)}
+        remoteShapes={conflict?.shapes ?? []}
+        onKeepLocal={() => {
+          setConflict(null)
+          void persistFile(true)
+        }}
+        onTakeRemote={() => {
+          if (!conflict || !file) return
+          hydrateFile({
+            id: file.id,
+            name: file.name,
+            updatedAt: conflict.updatedAt,
+            shapes: conflict.shapes,
+            tokens: (conflict.tokens as DesignFile["tokens"]) ?? [],
+            prototypeLinks:
+              (conflict.prototypeLinks as DesignFile["prototypeLinks"]) ?? [],
+          })
+          lastRemoteUpdatedAtRef.current = conflict.updatedAt
+          lastSavedRevisionRef.current = useDesignStore.getState().revision
+          setConflict(null)
+          setSaveState("saved")
+        }}
+        onMerge={() => {
+          if (!file) return
+          const locked = useDesignStore.getState().mutableSelectedIds()
+          void mergeShapes({
+            fileId: file.id as Id<"files">,
+            localShapes: file.shapes,
+            lockedShapeIds: locked,
+          }).then((res) => {
+            hydrateFile({
+              ...file,
+              shapes: res.shapes as Shape[],
+              updatedAt: res.updatedAt,
+            })
+            lastRemoteUpdatedAtRef.current = res.updatedAt
+            setConflict(null)
+            setSaveState("saved")
+          })
+        }}
+      />
 
       {whatsNewOpen ? (
         <div className="editor-whatsnew">
@@ -500,6 +644,9 @@ export function EditorShell({ fileId }: { fileId: string }) {
               onShare={() => setShareOpen(true)}
               onVersions={() => setVersionsOpen(true)}
               onComments={() => setCommentsOpen(true)}
+              onTeams={() => setTeamsOpen(true)}
+              onExportExtra={(kind) => void runExport(kind)}
+              onPresent={() => useDesignStore.getState().setPresentMode(true)}
               onFitBoard={fitBoard}
               onOpenShortcuts={() => setShortcutsOpen(true)}
               onDuplicateFile={() => void duplicateCurrentFile()}
@@ -734,6 +881,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {!hideChrome ? <ContextBar /> : null}
+          {!hideChrome ? <LayoutConstraintsBar /> : null}
           <div className="relative min-h-0 flex-1">
             {showRulers && board ? (
               <>
@@ -755,6 +903,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
             ) : null}
             <Canvas viewportRef={viewportRef} />
             <PresenceLayer fileId={file.id} viewportRef={viewportRef} />
+            <ShapeLocksLayer fileId={file.id} />
+            <PresentOverlay />
           </div>
           {!hideChrome ? <BottomBar onFitBoard={fitBoard} /> : null}
         </div>

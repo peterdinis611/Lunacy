@@ -18,6 +18,8 @@ import {
   Lock,
   Minus,
   Palette,
+  Play,
+  Search,
   Shapes,
   SlidersHorizontal,
   Sparkles,
@@ -29,6 +31,7 @@ import {
   Type,
   Unlock,
   Upload,
+  Variable,
   WandSparkles,
 } from "lucide-react"
 import { useDesignStore } from "@/store/design-store"
@@ -48,6 +51,9 @@ import { IconBrowser } from "./IconBrowser"
 import { ColorHarmonies } from "./ColorHarmonies"
 import { GradientBrowser } from "./GradientBrowser"
 import { QuotesBrowser } from "./QuotesBrowser"
+import { TokensPanel } from "./TokensPanel"
+import { SearchReplacePanel } from "./SearchReplacePanel"
+import { PrototypePanel } from "./PrototypePanel"
 
 const NAV_GROUPS: {
   id: string
@@ -69,13 +75,18 @@ const NAV_GROUPS: {
     items: [
       { id: "background", label: "Pozadie", icon: Palette },
       { id: "brand", label: "Brand", icon: SwatchBook, hint: "B" },
+      { id: "tokens", label: "Tokens", icon: Variable },
       { id: "effects", label: "Efekty", icon: WandSparkles },
       { id: "adjust", label: "Úpravy", icon: SlidersHorizontal },
     ],
   },
   {
     id: "structure",
-    items: [{ id: "layers", label: "Vrstvy", icon: Layers, hint: "L" }],
+    items: [
+      { id: "layers", label: "Vrstvy", icon: Layers, hint: "L" },
+      { id: "search", label: "Search", icon: Search },
+      { id: "prototype", label: "Prototype", icon: Play },
+    ],
   },
 ]
 
@@ -1106,6 +1117,9 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                 onApplyPalette={applyBrandPalette}
               />
             )}
+            {sidebarTab === "tokens" && <TokensPanel />}
+            {sidebarTab === "search" && <SearchReplacePanel />}
+            {sidebarTab === "prototype" && <PrototypePanel />}
 
             {sidebarTab === "uploads" && (
               <div className="space-y-4">

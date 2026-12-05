@@ -22,7 +22,7 @@ export function OfflineBanner() {
   return (
     <div className="fixed top-0 right-0 left-0 z-[90] flex items-center justify-center gap-2 bg-[var(--warn)] px-3 py-1.5 text-xs font-semibold text-[#121216]">
       <CloudOff className="size-3.5" />
-      Offline — drafts save locally until Convex is back
+      Offline — draft + write queue saved locally; syncs when back online
     </div>
   )
 }

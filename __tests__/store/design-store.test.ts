@@ -109,6 +109,25 @@ describe("useDesignStore", () => {
     expect(useDesignStore.getState().selectedIds).toEqual([])
   })
 
+  it("upserts tokens and replaces fills across file", () => {
+    useDesignStore.getState().upsertDesignToken({
+      name: "accent",
+      kind: "color",
+      value: "#ff3270",
+    })
+    expect(useDesignStore.getState().activeFile()?.tokens).toHaveLength(1)
+    const id = useDesignStore.getState().addShape({ type: "rect", fill: "#111111" })
+    const n = useDesignStore.getState().replaceInFile({
+      scope: "fill",
+      find: "#111111",
+      replace: "#222222",
+    })
+    expect(n).toBe(1)
+    expect(useDesignStore.getState().activeFile()!.shapes.find((s) => s.id === id)?.fill).toBe(
+      "#222222",
+    )
+  })
+
   it("creates a component and propagates master edits", () => {
     const id = useDesignStore.getState().addShape({
       type: "rect",

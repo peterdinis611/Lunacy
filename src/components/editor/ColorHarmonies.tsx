@@ -24,6 +24,7 @@ export function ColorHarmonies({
   const createAsset = useMutation(api.assets.create)
   const removeAsset = useMutation(api.assets.remove)
   const addShape = useDesignStore((s) => s.addShape)
+  const importPaletteAsTokens = useDesignStore((s) => s.importPaletteAsTokens)
 
   const { data, isFetching } = useQuery({
     queryKey: ["color-harmonies", deferredSeed],
@@ -144,13 +145,22 @@ export function ColorHarmonies({
                     />
                   ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onApplyPalette(colors)}
-                  className="mt-2 w-full rounded-lg border border-[var(--line)] py-1 text-[10px]"
-                >
-                  Apply palette
-                </button>
+                <div className="mt-2 flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onApplyPalette(colors)}
+                    className="flex-1 rounded-lg border border-[var(--line)] py-1 text-[10px]"
+                  >
+                    Apply
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => importPaletteAsTokens(asset.name, colors)}
+                    className="flex-1 rounded-lg border border-[var(--line)] py-1 text-[10px]"
+                  >
+                    → Tokens
+                  </button>
+                </div>
               </div>
             )
           })}

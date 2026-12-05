@@ -1,16 +1,50 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
 
+const orgRole = v.union(
+  v.literal("owner"),
+  v.literal("editor"),
+  v.literal("viewer"),
+)
+
 export default defineSchema({
   users: defineTable({
     name: v.string(),
   }),
+  orgs: defineTable({
+    name: v.string(),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+  }).index("by_creator", ["createdBy"]),
+  memberships: defineTable({
+    orgId: v.id("orgs"),
+    userId: v.id("users"),
+    role: orgRole,
+    createdAt: v.number(),
+  })
+    .index("by_org", ["orgId"])
+    .index("by_user", ["userId"])
+    .index("by_org_user", ["orgId", "userId"]),
   files: defineTable({
     userId: v.id("users"),
     name: v.string(),
     shapes: v.any(),
+    tokens: v.optional(v.any()),
+    prototypeLinks: v.optional(v.any()),
+    orgId: v.optional(v.id("orgs")),
     updatedAt: v.number(),
-  }).index("by_user", ["userId"]),
+  })
+    .index("by_user", ["userId"])
+    .index("by_org", ["orgId"]),
+  fileMembers: defineTable({
+    fileId: v.id("files"),
+    userId: v.id("users"),
+    role: orgRole,
+    createdAt: v.number(),
+  })
+    .index("by_file", ["fileId"])
+    .index("by_user", ["userId"])
+    .index("by_file_user", ["fileId", "userId"]),
   shares: defineTable({
     fileId: v.id("files"),
     token: v.string(),
@@ -34,6 +68,7 @@ export default defineSchema({
       v.literal("palette"),
       v.literal("font"),
       v.literal("logo"),
+      v.literal("token"),
     ),
     name: v.string(),
     data: v.any(),
@@ -57,4 +92,13 @@ export default defineSchema({
     createdAt: v.number(),
     resolvedAt: v.optional(v.number()),
   }).index("by_file", ["fileId"]),
+  shapeLocks: defineTable({
+    fileId: v.id("files"),
+    shapeId: v.string(),
+    userId: v.string(),
+    userName: v.string(),
+    updatedAt: v.number(),
+  })
+    .index("by_file", ["fileId"])
+    .index("by_file_shape", ["fileId", "shapeId"]),
 })

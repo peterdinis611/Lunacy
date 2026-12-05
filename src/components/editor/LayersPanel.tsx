@@ -45,6 +45,16 @@ export function LayersPanel() {
                     {shape.type.slice(0, 3)}
                   </span>
                   {shape.name}
+                  {shape.componentId && !shape.instanceOf ? (
+                    <span className="ml-1 rounded bg-[var(--accent)]/20 px-1 font-mono text-[8px] uppercase text-[var(--accent)]">
+                      Component
+                    </span>
+                  ) : null}
+                  {shape.instanceOf ? (
+                    <span className="ml-1 rounded bg-[var(--accent-2)]/20 px-1 font-mono text-[8px] uppercase text-[var(--accent-2)]">
+                      Instance
+                    </span>
+                  ) : null}
                 </button>
                 <button
                   type="button"

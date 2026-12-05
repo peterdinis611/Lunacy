@@ -15,8 +15,8 @@ export function EditorHotkeys({
   const setTool = useDesignStore((s) => s.setTool)
   const select = useDesignStore((s) => s.select)
   const addShape = useDesignStore((s) => s.addShape)
-  const updateShape = useDesignStore((s) => s.updateShape)
-  const removeShape = useDesignStore((s) => s.removeShape)
+  const removeSelected = useDesignStore((s) => s.removeSelected)
+  const nudgeSelected = useDesignStore((s) => s.nudgeSelected)
   const duplicateShape = useDesignStore((s) => s.duplicateShape)
   const undo = useDesignStore((s) => s.undo)
   const redo = useDesignStore((s) => s.redo)
@@ -39,10 +39,12 @@ export function EditorHotkeys({
   const sendToBack = useDesignStore((s) => s.sendToBack)
   const setSidebarTab = useDesignStore((s) => s.setSidebarTab)
   const selectedId = useDesignStore((s) => s.selectedId)
+  const selectedIds = useDesignStore((s) => s.selectedIds)
   const editingTextId = useDesignStore((s) => s.editingTextId)
   const zoom = useDesignStore((s) => s.zoom)
 
   const canEdit = !editingTextId
+  const hasSelection = selectedIds.length > 0 || Boolean(selectedId)
 
   useHotkeys([
     { hotkey: "Mod+Z", callback: () => undo() },
@@ -101,19 +103,13 @@ export function EditorHotkeys({
     },
     {
       hotkey: "Backspace",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (shape && shape.type !== "frame") removeShape(shape.id)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => removeSelected(),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "Delete",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (shape && shape.type !== "frame") removeShape(shape.id)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => removeSelected(),
+      options: { enabled: canEdit && hasSelection },
     },
 
     { hotkey: "V", callback: () => setTool("select"), options: { enabled: canEdit } },
@@ -254,75 +250,43 @@ export function EditorHotkeys({
 
     {
       hotkey: "ArrowLeft",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { x: shape.x - 1 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(-1, 0),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "ArrowRight",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { x: shape.x + 1 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(1, 0),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "ArrowUp",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { y: shape.y - 1 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(0, -1),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "ArrowDown",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { y: shape.y + 1 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(0, 1),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "Shift+ArrowLeft",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { x: shape.x - 10 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(-10, 0),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "Shift+ArrowRight",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { x: shape.x + 10 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(10, 0),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "Shift+ArrowUp",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { y: shape.y - 10 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(0, -10),
+      options: { enabled: canEdit && hasSelection },
     },
     {
       hotkey: "Shift+ArrowDown",
-      callback: () => {
-        const shape = useDesignStore.getState().selectedShape()
-        if (!shape || shape.locked || shape.type === "frame") return
-        updateShape(shape.id, { y: shape.y + 10 }, true)
-      },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      callback: () => nudgeSelected(0, 10),
+      options: { enabled: canEdit && hasSelection },
     },
   ])
 

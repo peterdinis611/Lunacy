@@ -81,6 +81,25 @@ export type Shape = {
   locked?: boolean
   visible?: boolean
   groupId?: string
+  /** Master component id (same on master + can identify library). */
+  componentId?: string
+  /** Instance points at master componentId. */
+  instanceOf?: string
+  /** Field overrides on an instance (fill/text/…). */
+  overrides?: Partial<
+    Pick<
+      Shape,
+      | "fill"
+      | "gradient"
+      | "stroke"
+      | "strokeWidth"
+      | "text"
+      | "opacity"
+      | "fontSize"
+      | "fontFamily"
+      | "fontWeight"
+    >
+  >
 }
 
 export type DesignFile = {

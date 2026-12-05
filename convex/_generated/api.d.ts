@@ -8,9 +8,14 @@
  * @module
  */
 
+import type * as assets from "../assets.js";
 import type * as auth from "../auth.js";
+import type * as comments from "../comments.js";
 import type * as files from "../files.js";
+import type * as presence from "../presence.js";
+import type * as shares from "../shares.js";
 import type * as users from "../users.js";
+import type * as versions from "../versions.js";
 
 import type {
   ApiFromModules,
@@ -19,9 +24,14 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  assets: typeof assets;
   auth: typeof auth;
+  comments: typeof comments;
   files: typeof files;
+  presence: typeof presence;
+  shares: typeof shares;
   users: typeof users;
+  versions: typeof versions;
 }>;
 
 /**

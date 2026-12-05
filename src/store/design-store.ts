@@ -43,6 +43,9 @@ type DesignStore = {
   setTool: (tool: Tool) => void
   setSidebarTab: (tab: SidebarTab | null) => void
   select: (id: string | null) => void
+  toggleSelect: (id: string) => void
+  selectMany: (ids: string[]) => void
+  addToSelection: (ids: string[]) => void
   selectAll: () => void
   setEditingTextId: (id: string | null) => void
   setZoom: (zoom: number) => void
@@ -63,6 +66,9 @@ type DesignStore = {
   addShape: (partial: Partial<Shape> & { type: ShapeType }) => string
   updateShape: (id: string, patch: Partial<Shape>, recordHistory?: boolean) => void
   removeShape: (id: string) => void
+  removeSelected: () => void
+  nudgeSelected: (dx: number, dy: number) => void
+  moveSelected: (dx: number, dy: number, recordHistory?: boolean) => void
   duplicateShape: (id: string) => string | null
   flipShape: (id: string, axis: "x" | "y") => void
   rotateShapeBy: (id: string, degrees: number) => void
@@ -91,6 +97,8 @@ type DesignStore = {
   applyTemplate: (shapes: Omit<Shape, "id">[]) => void
   setBoardBackground: (fill: string, gradient?: string) => void
   resizeBoard: (w: number, h: number) => void
+  createComponentFromSelection: () => string | null
+  detachInstance: (id: string) => void
 
   activeFile: () => DesignFile | null
   selectedShape: () => Shape | null
@@ -270,6 +278,57 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           tool: "select",
         })),
 
+      toggleSelect: (id) => {
+        const file = get().activeFile()
+        const shape = file?.shapes.find((s) => s.id === id)
+        if (!shape || shape.type === "frame") return
+        set((s) => {
+          const has = s.selectedIds.includes(id)
+          const selectedIds = has
+            ? s.selectedIds.filter((sid) => sid !== id)
+            : [...s.selectedIds, id]
+          return {
+            selectedIds,
+            selectedId: selectedIds[selectedIds.length - 1] ?? null,
+            editingTextId: null,
+            tool: "select" as const,
+          }
+        })
+      },
+
+      selectMany: (ids) => {
+        const file = get().activeFile()
+        if (!file) return
+        const selectedIds = ids.filter((id) => {
+          const shape = file.shapes.find((s) => s.id === id)
+          return shape && shape.type !== "frame" && shape.visible !== false
+        })
+        set({
+          selectedIds,
+          selectedId: selectedIds[selectedIds.length - 1] ?? null,
+          editingTextId: null,
+          tool: "select",
+        })
+      },
+
+      addToSelection: (ids) => {
+        const file = get().activeFile()
+        if (!file) return
+        const extra = ids.filter((id) => {
+          const shape = file.shapes.find((s) => s.id === id)
+          return shape && shape.type !== "frame" && shape.visible !== false
+        })
+        set((s) => {
+          const selectedIds = Array.from(new Set([...s.selectedIds, ...extra]))
+          return {
+            selectedIds,
+            selectedId: selectedIds[selectedIds.length - 1] ?? null,
+            editingTextId: null,
+            tool: "select" as const,
+          }
+        })
+      },
+
       selectAll: () => {
         const file = get().activeFile()
         if (!file) return
@@ -418,6 +477,7 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       updateShape: (id, patch, recordHistory = false) => {
         const file = get().activeFile()
         if (!file) return
+        const target = file.shapes.find((s) => s.id === id)
         set((s) => ({
           ...(recordHistory
             ? { past: pushPast(s.past, file.shapes), future: [] }
@@ -429,14 +489,37 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
                   ...f,
                   updatedAt: Date.now(),
                   shapes: f.shapes.map((sh) => {
-                    if (sh.id !== id) return sh
-                    const next: Shape = { ...sh, ...patch }
-                    // Explicitly clear optional fields when patch sets them to undefined
-                    // (spread alone keeps the old key in some cases / JSON round-trips).
-                    if ("gradient" in patch && patch.gradient == null) {
-                      delete next.gradient
+                    if (sh.id === id) {
+                      const next: Shape = { ...sh, ...patch }
+                      if ("gradient" in patch && patch.gradient == null) {
+                        delete next.gradient
+                      }
+                      if ("instanceOf" in patch && patch.instanceOf == null) {
+                        delete next.instanceOf
+                      }
+                      if ("overrides" in patch && patch.overrides == null) {
+                        delete next.overrides
+                      }
+                      return next
                     }
-                    return next
+                    // Propagate master edits to instances (non-overridden fields).
+                    if (
+                      target?.componentId &&
+                      sh.instanceOf === target.componentId
+                    ) {
+                      const next = { ...sh }
+                      const keys = Object.keys(patch) as (keyof Shape)[]
+                      for (const key of keys) {
+                        if (key === "x" || key === "y" || key === "id" || key === "name") {
+                          continue
+                        }
+                        if (sh.overrides && key in sh.overrides) continue
+                        // @ts-expect-error dynamic assign from patch
+                        next[key] = patch[key]
+                      }
+                      return next
+                    }
+                    return sh
                   }),
                 }
               : f
@@ -463,6 +546,71 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           selectedId: s.selectedId === id ? null : s.selectedId,
           selectedIds: s.selectedIds.filter((sid) => sid !== id),
           editingTextId: s.editingTextId === id ? null : s.editingTextId,
+        }))
+      },
+
+      removeSelected: () => {
+        const file = get().activeFile()
+        if (!file) return
+        const ids = new Set(get().mutableSelectedIds())
+        if (ids.size === 0) return
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.filter((sh) => !ids.has(sh.id)),
+                }
+              : f
+          ),
+          selectedId: null,
+          selectedIds: [],
+          editingTextId: null,
+        }))
+      },
+
+      nudgeSelected: (dx, dy) => {
+        get().moveSelected(dx, dy, true)
+      },
+
+      moveSelected: (dx, dy, recordHistory = false) => {
+        const file = get().activeFile()
+        if (!file) return
+        const ids = new Set(
+          get()
+            .mutableSelectedIds()
+            .filter((id) => {
+              const shape = file.shapes.find((s) => s.id === id)
+              return shape && !shape.locked
+            }),
+        )
+        if (ids.size === 0) return
+        set((s) => ({
+          ...(recordHistory
+            ? { past: pushPast(s.past, file.shapes), future: [] }
+            : {}),
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.map((sh) =>
+                    ids.has(sh.id)
+                      ? {
+                          ...sh,
+                          x: Math.round(sh.x + dx),
+                          y: Math.round(sh.y + dy),
+                        }
+                      : sh,
+                  ),
+                }
+              : f
+          ),
         }))
       },
 
@@ -886,6 +1034,64 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         const board = get().activeBoard()
         if (!board) return
         get().updateShape(board.id, { w, h }, true)
+      },
+
+      createComponentFromSelection: () => {
+        const file = get().activeFile()
+        if (!file) return null
+        const ids = get().mutableSelectedIds()
+        if (ids.length === 0) return null
+        const componentId = nanoid(8)
+        const masters = file.shapes.filter((s) => ids.includes(s.id))
+        const instances: Shape[] = masters.map((shape) => ({
+          ...structuredClone(shape),
+          id: nanoid(8),
+          name: `${shape.name} instance`,
+          x: shape.x + 28,
+          y: shape.y + 28,
+          instanceOf: componentId,
+          componentId: undefined,
+          overrides: {},
+        }))
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: [
+                    ...f.shapes.map((sh) =>
+                      ids.includes(sh.id)
+                        ? { ...sh, componentId, name: `${sh.name} · master` }
+                        : sh,
+                    ),
+                    ...instances,
+                  ],
+                }
+              : f
+          ),
+          selectedIds: instances.map((i) => i.id),
+          selectedId: instances[instances.length - 1]?.id ?? null,
+        }))
+        return componentId
+      },
+
+      detachInstance: (id) => {
+        const file = get().activeFile()
+        const target = file?.shapes.find((s) => s.id === id)
+        if (!target?.instanceOf) return
+        get().updateShape(
+          id,
+          {
+            instanceOf: undefined,
+            overrides: undefined,
+            name: target.name.replace(/ instance$/i, ""),
+          },
+          true,
+        )
       },
 
       activeFile: () => {

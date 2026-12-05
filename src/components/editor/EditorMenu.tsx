@@ -24,6 +24,7 @@ import {
   Fullscreen,
   Grid3x3,
   Group,
+  History,
   ImageDown,
   ImagePlus,
   Keyboard,
@@ -31,11 +32,13 @@ import {
   Lock,
   Magnet,
   Maximize2,
+  MessageSquare,
   PanelLeft,
   Pencil,
   RotateCw,
   Ruler,
   Scaling,
+  Share2,
   Sparkles,
   Type,
   Ungroup,
@@ -88,6 +91,11 @@ function modKey() {
 
 export function EditorMenu({
   onExport,
+  onCopySvg,
+  onPrint,
+  onShare,
+  onVersions,
+  onComments,
   onFitBoard,
   onOpenShortcuts,
   onDuplicateFile,
@@ -97,6 +105,11 @@ export function EditorMenu({
   exportBusy,
 }: {
   onExport: (kind: "png" | "svg" | "json") => void
+  onCopySvg: () => void
+  onPrint: () => void
+  onShare: () => void
+  onVersions: () => void
+  onComments: () => void
   onFitBoard: () => void
   onOpenShortcuts: () => void
   onDuplicateFile: () => void
@@ -127,6 +140,10 @@ export function EditorMenu({
   const pasteShapes = useDesignStore((s) => s.pasteShapes)
   const groupSelected = useDesignStore((s) => s.groupSelected)
   const ungroupSelected = useDesignStore((s) => s.ungroupSelected)
+  const createComponentFromSelection = useDesignStore(
+    (s) => s.createComponentFromSelection,
+  )
+  const detachInstance = useDesignStore((s) => s.detachInstance)
   const bringToFront = useDesignStore((s) => s.bringToFront)
   const sendToBack = useDesignStore((s) => s.sendToBack)
   const bringForward = useDesignStore((s) => s.bringForward)
@@ -269,20 +286,36 @@ export function EditorMenu({
             disabled: exportBusy !== null,
             onSelect: () => onExport("json"),
           },
+          {
+            type: "item",
+            label: "Kopírovať SVG",
+            icon: <FileCode2 className="size-3.5" />,
+            onSelect: onCopySvg,
+          },
+          {
+            type: "item",
+            label: "Tlač / PDF",
+            icon: <ImageDown className="size-3.5" />,
+            onSelect: onPrint,
+          },
           { type: "sep" },
           {
             type: "item",
             label: "Zdieľať odkaz",
-            soon: true,
-            disabled: true,
-            onSelect: () => undefined,
+            icon: <Share2 className="size-3.5" />,
+            onSelect: onShare,
           },
           {
             type: "item",
             label: "História verzií",
-            soon: true,
-            disabled: true,
-            onSelect: () => undefined,
+            icon: <History className="size-3.5" />,
+            onSelect: onVersions,
+          },
+          {
+            type: "item",
+            label: "Comments",
+            icon: <MessageSquare className="size-3.5" />,
+            onSelect: onComments,
           },
         ],
       },
@@ -359,6 +392,22 @@ export function EditorMenu({
             icon: <Ungroup className="size-3.5" />,
             disabled: !canUngroup,
             onSelect: ungroupSelected,
+          },
+          {
+            type: "item",
+            label: "Create component",
+            icon: <Sparkles className="size-3.5" />,
+            disabled: !canMutate || mutableIds.length < 1,
+            onSelect: () => createComponentFromSelection(),
+          },
+          {
+            type: "item",
+            label: "Detach instance",
+            icon: <Ungroup className="size-3.5" />,
+            disabled: !canMutate || !selectedShape?.instanceOf,
+            onSelect: () => {
+              if (primaryId) detachInstance(primaryId)
+            },
           },
           {
             type: "item",
@@ -609,6 +658,22 @@ export function EditorMenu({
             icon: <Ungroup className="size-3.5" />,
             disabled: !canUngroup,
             onSelect: ungroupSelected,
+          },
+          {
+            type: "item",
+            label: "Create component",
+            icon: <Sparkles className="size-3.5" />,
+            disabled: !canMutate || mutableIds.length < 1,
+            onSelect: () => createComponentFromSelection(),
+          },
+          {
+            type: "item",
+            label: "Detach instance",
+            icon: <Ungroup className="size-3.5" />,
+            disabled: !canMutate || !selectedShape?.instanceOf,
+            onSelect: () => {
+              if (primaryId) detachInstance(primaryId)
+            },
           },
         ],
       },

@@ -270,8 +270,11 @@ export function Canvas({
   const board = useDesignStore((s) => s.activeBoard())
   const previewMode = useDesignStore((s) => s.previewMode)
   const selectedId = useDesignStore((s) => s.selectedId)
+  const selectedIds = useDesignStore((s) => s.selectedIds)
   const editingTextId = useDesignStore((s) => s.editingTextId)
   const select = useDesignStore((s) => s.select)
+  const toggleSelect = useDesignStore((s) => s.toggleSelect)
+  const selectMany = useDesignStore((s) => s.selectMany)
   const setEditingTextId = useDesignStore((s) => s.setEditingTextId)
   const tool = useDesignStore((s) => s.tool)
   const setTool = useDesignStore((s) => s.setTool)
@@ -284,14 +287,21 @@ export function Canvas({
   const showGrid = useDesignStore((s) => s.showGrid)
   const snapshotHistory = useDesignStore((s) => s.snapshotHistory)
   const updateShape = useDesignStore((s) => s.updateShape)
+  const moveSelected = useDesignStore((s) => s.moveSelected)
   const duplicateShape = useDesignStore((s) => s.duplicateShape)
-  const removeShape = useDesignStore((s) => s.removeShape)
+  const removeSelected = useDesignStore((s) => s.removeSelected)
 
   const [guides, setGuides] = useState<{ cx?: number; cy?: number }>({})
   const [rotatingAngle, setRotatingAngle] = useState<number | null>(null)
   const [spaceDown, setSpaceDown] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
   const [liveCamera, setLiveCamera] = useState(false)
+  const [marquee, setMarquee] = useState<{
+    x: number
+    y: number
+    w: number
+    h: number
+  } | null>(null)
   const cameraIdleRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const bumpLiveCamera = useCallback(() => {
@@ -314,6 +324,16 @@ export function Canvas({
     sy: number
     sw: number
     sh: number
+    multi: boolean
+    lastDx: number
+    lastDy: number
+  } | null>(null)
+
+  const marqueeDrag = useRef<{
+    ox: number
+    oy: number
+    wx: number
+    wy: number
   } | null>(null)
 
   const resize = useRef<{
@@ -371,6 +391,18 @@ export function Canvas({
     [zoom, setZoom, panX, panY, setPan, bumpLiveCamera]
   )
 
+  const clientToWorld = useCallback(
+    (clientX: number, clientY: number) => {
+      const rect = viewportRef.current?.getBoundingClientRect()
+      if (!rect) return { x: 0, y: 0 }
+      return {
+        x: (clientX - rect.left - panX) / zoom,
+        y: (clientY - rect.top - panY) / zoom,
+      }
+    },
+    [panX, panY, zoom, viewportRef],
+  )
+
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (tool === "hand" || spaceDown || e.button === 1) {
@@ -384,9 +416,22 @@ export function Canvas({
         ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
         return
       }
-      select(null)
+      if (tool !== "select" || previewMode) {
+        select(null)
+        return
+      }
+      const world = clientToWorld(e.clientX, e.clientY)
+      marqueeDrag.current = {
+        ox: e.clientX,
+        oy: e.clientY,
+        wx: world.x,
+        wy: world.y,
+      }
+      setMarquee({ x: world.x, y: world.y, w: 0, h: 0 })
+      if (!e.shiftKey && !e.metaKey && !e.ctrlKey) select(null)
+      ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     },
-    [tool, spaceDown, panX, panY, select]
+    [tool, spaceDown, panX, panY, select, previewMode, clientToWorld],
   )
 
   const onPointerMove = useCallback(
@@ -436,45 +481,94 @@ export function Canvas({
         return
       }
 
+      if (marqueeDrag.current) {
+        const m = marqueeDrag.current
+        const world = clientToWorld(e.clientX, e.clientY)
+        const x = Math.min(m.wx, world.x)
+        const y = Math.min(m.wy, world.y)
+        const w = Math.abs(world.x - m.wx)
+        const h = Math.abs(world.y - m.wy)
+        setMarquee({ x, y, w, h })
+        return
+      }
+
       if (!drag.current) return
       const d = drag.current
       let nextX = d.sx + (e.clientX - d.ox) / zoom
       let nextY = d.sy + (e.clientY - d.oy) / zoom
+      let dx = nextX - d.sx
+      let dy = nextY - d.sy
 
       const activeGuides: { cx?: number; cy?: number } = {}
-      if (snapToGuides && board && d.id !== board.id) {
+      if (snapToGuides && board && d.id !== board.id && !d.multi) {
         const boardCx = board.x + board.w / 2
         const boardCy = board.y + board.h / 2
         const shapeCx = nextX + d.sw / 2
         const shapeCy = nextY + d.sh / 2
         if (Math.abs(shapeCx - boardCx) < 7) {
           nextX = boardCx - d.sw / 2
+          dx = nextX - d.sx
           activeGuides.cx = boardCx
         }
         if (Math.abs(shapeCy - boardCy) < 7) {
           nextY = boardCy - d.sh / 2
+          dy = nextY - d.sy
           activeGuides.cy = boardCy
         }
       }
       setGuides(activeGuides)
-      updateShape(d.id, { x: Math.round(nextX), y: Math.round(nextY) })
+      if (d.multi) {
+        moveSelected(dx - d.lastDx, dy - d.lastDy)
+        d.lastDx = dx
+        d.lastDy = dy
+      } else {
+        updateShape(d.id, { x: Math.round(nextX), y: Math.round(nextY) })
+      }
     },
-    [setPan, updateShape, zoom, snapToGuides, board]
+    [setPan, updateShape, moveSelected, zoom, snapToGuides, board, clientToWorld],
   )
 
   const onPointerUp = useCallback(() => {
+    if (marqueeDrag.current && marquee && file) {
+      const threshold = 4
+      if (marquee.w > threshold || marquee.h > threshold) {
+        const hits = file.shapes
+          .filter((s) => s.type !== "frame" && s.visible !== false)
+          .filter((s) => {
+            const sx2 = s.x + s.w
+            const sy2 = s.y + s.h
+            const mx2 = marquee.x + marquee.w
+            const my2 = marquee.y + marquee.h
+            return s.x < mx2 && sx2 > marquee.x && s.y < my2 && sy2 > marquee.y
+          })
+          .map((s) => s.id)
+        selectMany(hits)
+      }
+    }
     drag.current = null
     resize.current = null
     rotate.current = null
     panDrag.current = null
+    marqueeDrag.current = null
+    setMarquee(null)
     setIsPanning(false)
     setGuides({})
     setRotatingAngle(null)
-  }, [])
+  }, [marquee, file, selectMany])
 
   if (!file) return null
 
   const selectedShape = file.shapes.find((s) => s.id === selectedId) ?? null
+  const multiSelected = selectedIds.length > 1
+  const selectionBounds = (() => {
+    const shapes = file.shapes.filter((s) => selectedIds.includes(s.id))
+    if (shapes.length < 2) return null
+    const minX = Math.min(...shapes.map((s) => s.x))
+    const minY = Math.min(...shapes.map((s) => s.y))
+    const maxX = Math.max(...shapes.map((s) => s.x + s.w))
+    const maxY = Math.max(...shapes.map((s) => s.y + s.h))
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY }
+  })()
 
   return (
     <div
@@ -539,9 +633,35 @@ export function Canvas({
           />
         )}
 
+        {marquee && (
+          <div
+            className="pointer-events-none absolute z-40 border border-[var(--accent)] bg-[var(--accent)]/15"
+            style={{
+              left: marquee.x,
+              top: marquee.y,
+              width: marquee.w,
+              height: marquee.h,
+            }}
+          />
+        )}
+
+        {selectionBounds && !previewMode && (
+          <div
+            className="pointer-events-none absolute z-20 ring-2 ring-[var(--accent)]/70"
+            style={{
+              left: selectionBounds.x,
+              top: selectionBounds.y,
+              width: selectionBounds.w,
+              height: selectionBounds.h,
+            }}
+          />
+        )}
+
         {file.shapes.map((shape) => {
           if (shape.visible === false) return null
-          const isSelected = shape.id === selectedId
+          const isSelected =
+            shape.id === selectedId || selectedIds.includes(shape.id)
+          const isPrimary = shape.id === selectedId
           const isEditing = shape.id === editingTextId
           const isFrame = shape.type === "frame"
 
@@ -551,6 +671,8 @@ export function Canvas({
               onPointerDown={(e) => {
                 if (tool === "hand" || spaceDown || e.button === 1) return
                 e.stopPropagation()
+                marqueeDrag.current = null
+                setMarquee(null)
                 if (tool === "eyedropper") {
                   const color =
                     shape.type === "line"
@@ -583,8 +705,15 @@ export function Canvas({
                   return
                 }
                 if (isEditing) return
-                select(shape.id)
+                const additive = e.shiftKey || e.metaKey || e.ctrlKey
+                if (additive) {
+                  toggleSelect(shape.id)
+                  return
+                }
+                const alreadyInSelection = selectedIds.includes(shape.id)
+                if (!alreadyInSelection) select(shape.id)
                 if (shape.locked) return
+                const idsAfter = useDesignStore.getState().selectedIds
                 snapshotHistory()
                 drag.current = {
                   id: shape.id,
@@ -594,6 +723,9 @@ export function Canvas({
                   sy: shape.y,
                   sw: shape.w,
                   sh: shape.h,
+                  multi: idsAfter.length > 1,
+                  lastDx: 0,
+                  lastDy: 0,
                 }
               }}
               onDoubleClick={(e) => {
@@ -651,7 +783,7 @@ export function Canvas({
                   className="pointer-events-none absolute -inset-[1px] ring-2 ring-[var(--accent)]"
                   style={{ borderRadius: shape.type === "ellipse" ? 0 : 2 }}
                 >
-                  {!shape.locked && !isEditing && (
+                  {!shape.locked && !isEditing && isPrimary && !multiSelected && (
                     <>
                       {HANDLES.map((h) => (
                         <div
@@ -754,7 +886,7 @@ export function Canvas({
             <button
               type="button"
               title="Zmazať"
-              onClick={() => removeShape(selectedShape.id)}
+              onClick={() => removeSelected()}
               className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--fg)] transition hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
             >
               <Trash2 className="size-3.5" />

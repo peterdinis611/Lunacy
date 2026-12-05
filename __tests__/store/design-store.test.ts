@@ -86,4 +86,53 @@ describe("useDesignStore", () => {
     useDesignStore.getState().renameFile("file-test", "Poster")
     expect(useDesignStore.getState().activeFile()?.name).toBe("Poster")
   })
+
+  it("toggles multi-select and nudges all selected", () => {
+    const a = useDesignStore.getState().addShape({ type: "rect", x: 100, y: 100 })
+    const b = useDesignStore.getState().addShape({ type: "ellipse", x: 200, y: 200 })
+    useDesignStore.getState().select(a)
+    useDesignStore.getState().toggleSelect(b)
+    expect(useDesignStore.getState().selectedIds.sort()).toEqual([a, b].sort())
+
+    useDesignStore.getState().nudgeSelected(10, -5)
+    const file = useDesignStore.getState().activeFile()!
+    expect(file.shapes.find((s) => s.id === a)).toMatchObject({ x: 110, y: 95 })
+    expect(file.shapes.find((s) => s.id === b)).toMatchObject({ x: 210, y: 195 })
+  })
+
+  it("removes all selected shapes", () => {
+    const a = useDesignStore.getState().addShape({ type: "rect" })
+    const b = useDesignStore.getState().addShape({ type: "ellipse" })
+    useDesignStore.getState().selectMany([a, b])
+    useDesignStore.getState().removeSelected()
+    expect(useDesignStore.getState().activeFile()!.shapes).toHaveLength(1)
+    expect(useDesignStore.getState().selectedIds).toEqual([])
+  })
+
+  it("creates a component and propagates master edits", () => {
+    const id = useDesignStore.getState().addShape({
+      type: "rect",
+      fill: "#111111",
+      x: 40,
+      y: 40,
+    })
+    useDesignStore.getState().select(id)
+    const componentId = useDesignStore.getState().createComponentFromSelection()
+    expect(componentId).toBeTruthy()
+    const file = useDesignStore.getState().activeFile()!
+    const master = file.shapes.find((s) => s.id === id)!
+    const instance = file.shapes.find((s) => s.instanceOf === componentId)!
+    expect(master.componentId).toBe(componentId)
+    expect(instance).toBeTruthy()
+
+    useDesignStore.getState().updateShape(id, { fill: "#ff0000" }, true)
+    const after = useDesignStore.getState().activeFile()!
+    expect(after.shapes.find((s) => s.id === instance.id)?.fill).toBe("#ff0000")
+
+    useDesignStore.getState().detachInstance(instance.id)
+    expect(
+      useDesignStore.getState().activeFile()!.shapes.find((s) => s.id === instance.id)
+        ?.instanceOf,
+    ).toBeUndefined()
+  })
 })

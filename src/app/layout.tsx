@@ -5,6 +5,7 @@ import { SITE_NAME, siteOrigin } from "@/lib/site"
 import { getRequestDictionary } from "@/i18n/server"
 import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth"
 import { AppProviders } from "@/components/providers/AppProviders"
+import { RegisterSW } from "@/components/pwa/RegisterSW"
 import "./globals.css"
 
 const outfit = Outfit({
@@ -26,6 +27,20 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
     description: dict.meta.homeDescription,
     applicationName: SITE_NAME,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: SITE_NAME,
+      statusBarStyle: "black-translucent",
+    },
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    },
+    themeColor: "#ff3270",
   }
 }
 
@@ -46,6 +61,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <AppProviders>{children}</AppProviders>
           </ConvexAuthNextjsServerProvider>
         </Suspense>
+        <RegisterSW />
       </body>
     </html>
   )

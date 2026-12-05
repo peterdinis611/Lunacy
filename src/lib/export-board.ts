@@ -202,6 +202,59 @@ export function exportFileSvg(file: DesignFile) {
   downloadBlob(blob, `${slug(file.name)}.svg`)
 }
 
+export async function copyFileSvg(file: DesignFile): Promise<boolean> {
+  const { svg } = buildBoardSvg(file)
+  try {
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      const item = new ClipboardItem({
+        "text/plain": new Blob([svg], { type: "text/plain" }),
+        "image/svg+xml": new Blob([svg], { type: "image/svg+xml" }),
+      })
+      await navigator.clipboard.write([item])
+      return true
+    }
+    await navigator.clipboard.writeText(svg)
+    return true
+  } catch {
+    try {
+      await navigator.clipboard.writeText(svg)
+      return true
+    } catch {
+      return false
+    }
+  }
+}
+
+export function printFileSvg(file: DesignFile) {
+  const { svg, width, height } = buildBoardSvg(file)
+  const win = window.open("", "_blank", "noopener,noreferrer")
+  if (!win) return
+  win.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${esc(file.name)} — print</title>
+  <style>
+    @page { margin: 12mm; size: auto; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    .sheet { display: grid; place-items: center; min-height: 100vh; padding: 16px; }
+    svg { max-width: 100%; height: auto; }
+    @media print {
+      .sheet { min-height: auto; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">${svg.replace(
+    `width="${width}" height="${height}"`,
+    `width="${width}" height="${height}" style="width:min(100%,${width}px)"`,
+  )}</div>
+  <script>window.onload = () => { window.focus(); window.print(); }</script>
+</body>
+</html>`)
+  win.document.close()
+}
+
 export async function exportFilePng(file: DesignFile, scale = 2) {
   const { svg, width, height } = buildBoardSvg(file)
   const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" })

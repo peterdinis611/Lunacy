@@ -22,7 +22,18 @@ import { useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
 import type { Id } from "@convex/_generated/dataModel"
 import { useDesignStore } from "@/store/design-store"
-import { exportFileJson, exportFilePng, exportFileSvg } from "@/lib/export-board"
+import {
+  copyFileSvg,
+  exportFileJson,
+  exportFilePng,
+  exportFileSvg,
+  printFileSvg,
+} from "@/lib/export-board"
+import { ShareDialog } from "./ShareDialog"
+import { VersionsPanel } from "./VersionsPanel"
+import { CommentsPanel } from "./CommentsPanel"
+import { PresenceLayer } from "./PresenceLayer"
+import { OfflineBanner } from "./OfflineBanner"
 import { BRAND_ACCENT, BRAND_PREFIX } from "@/lib/site"
 import type { Shape } from "@/lib/types"
 import { BottomBar } from "./BottomBar"
@@ -77,6 +88,11 @@ export function EditorShell({ fileId }: { fileId: string }) {
   const [exportBusy, setExportBusy] = useState<string | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [whatsNewOpen, setWhatsNewOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [versionsOpen, setVersionsOpen] = useState(false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
+  const createVersion = useMutation(api.versions.create)
+  const lastVersionAtRef = useRef(0)
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error" | "dirty">(
     "saved",
   )
@@ -117,12 +133,32 @@ export function EditorShell({ fileId }: { fileId: string }) {
       lastSavedRevisionRef.current = useDesignStore.getState().revision
       lastRemoteUpdatedAtRef.current = Date.now()
       setSaveState("saved")
+      const now = Date.now()
+      if (now - lastVersionAtRef.current >= 120_000) {
+        lastVersionAtRef.current = now
+        void createVersion({
+          fileId: current.id as Id<"files">,
+          shapes: structuredClone(current.shapes),
+        })
+      }
+      try {
+        const { saveDraft } = await import("@/lib/offline-draft")
+        await saveDraft(current)
+      } catch {
+        /* offline draft best-effort */
+      }
       return true
     } catch {
       setSaveState("error")
+      try {
+        const { saveDraft } = await import("@/lib/offline-draft")
+        await saveDraft(current)
+      } catch {
+        /* ignore */
+      }
       return false
     }
-  }, [saveFile])
+  }, [saveFile, createVersion])
 
   const fitBoard = useCallback(() => {
     const vp = viewportRef.current
@@ -157,20 +193,46 @@ export function EditorShell({ fileId }: { fileId: string }) {
     // Initial load, or pull remote changes when autorefresh is on and local is clean.
     if (!isFirstHydrate && !(autoRefresh && remoteNewer)) return
 
-    hydrateFile({
-      id: remoteFile.id,
-      name: remoteFile.name,
-      updatedAt: remoteFile.updatedAt,
-      shapes: (remoteFile.shapes as Shape[]) ?? [],
-    })
-    hydratedIdRef.current = remoteFile.id
-    lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
-    lastSavedRevisionRef.current = useDesignStore.getState().revision
-    setSaveState("saved")
+    let cancelled = false
+    void (async () => {
+      let shapes = (remoteFile.shapes as Shape[]) ?? []
+      let updatedAt = remoteFile.updatedAt
+      if (isFirstHydrate) {
+        try {
+          const { loadDraft } = await import("@/lib/offline-draft")
+          const draft = await loadDraft(remoteFile.id)
+          if (draft && draft.savedAt > remoteFile.updatedAt) {
+            const useLocal = window.confirm(
+              "A newer offline draft was found. Use local draft?",
+            )
+            if (useLocal) {
+              shapes = draft.shapes
+              updatedAt = draft.savedAt
+            }
+          }
+        } catch {
+          /* ignore draft restore */
+        }
+      }
+      if (cancelled) return
+      hydrateFile({
+        id: remoteFile.id,
+        name: remoteFile.name,
+        updatedAt,
+        shapes,
+      })
+      hydratedIdRef.current = remoteFile.id
+      lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
+      lastSavedRevisionRef.current = useDesignStore.getState().revision
+      setSaveState("saved")
+      if (isFirstHydrate) {
+        requestAnimationFrame(() => fitBoard())
+      }
+    })()
 
-    if (!isFirstHydrate) return
-    const id = requestAnimationFrame(() => fitBoard())
-    return () => cancelAnimationFrame(id)
+    return () => {
+      cancelled = true
+    }
   }, [
     remoteFile,
     hydrateFile,
@@ -192,9 +254,18 @@ export function EditorShell({ fileId }: { fileId: string }) {
     if (hydratedIdRef.current !== file.id) return
     if (revision === lastSavedRevisionRef.current) return
 
+    // Always keep a local draft as revision changes (offline safety).
+    const draftTimer = window.setTimeout(() => {
+      const current = useDesignStore.getState().activeFile()
+      if (!current) return
+      void import("@/lib/offline-draft")
+        .then(({ saveDraft }) => saveDraft(current))
+        .catch(() => {})
+    }, 600)
+
     if (!autoRefresh) {
       setSaveState("dirty")
-      return
+      return () => window.clearTimeout(draftTimer)
     }
 
     setSaveState("saving")
@@ -202,7 +273,10 @@ export function EditorShell({ fileId }: { fileId: string }) {
       void persistFile()
     }, 450)
 
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearTimeout(draftTimer)
+    }
   }, [revision, file?.id, autoRefresh, persistFile])
 
   // Periodic safety sync while autorefresh is on.
@@ -235,17 +309,31 @@ export function EditorShell({ fileId }: { fileId: string }) {
     return () => window.removeEventListener("mousedown", close)
   }, [])
 
-  async function runExport(kind: "png" | "svg" | "json") {
+  async function runExport(kind: "png" | "svg" | "json" | "copy-svg" | "print") {
     if (!file) return
     setExportBusy(kind)
     try {
       if (kind === "png") await exportFilePng(file)
       if (kind === "svg") exportFileSvg(file)
       if (kind === "json") exportFileJson(file)
+      if (kind === "copy-svg") await copyFileSvg(file)
+      if (kind === "print") printFileSvg(file)
     } finally {
       setExportBusy(null)
       setExportOpen(false)
     }
+  }
+
+  async function snapshotVersion(label?: string) {
+    if (!file) return
+    const now = Date.now()
+    if (!label && now - lastVersionAtRef.current < 120_000) return
+    lastVersionAtRef.current = now
+    await createVersion({
+      fileId: file.id as Id<"files">,
+      shapes: structuredClone(file.shapes),
+      label,
+    })
   }
 
   async function duplicateCurrentFile() {
@@ -355,7 +443,24 @@ export function EditorShell({ fileId }: { fileId: string }) {
         onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
         onExportJson={() => void runExport("json")}
       />
+      <OfflineBanner />
       <ShortcutsPanel open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <ShareDialog
+        fileId={file.id}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
+      <VersionsPanel
+        fileId={file.id}
+        open={versionsOpen}
+        onClose={() => setVersionsOpen(false)}
+        onSaveNamed={() => void snapshotVersion(`Manual ${new Date().toLocaleString()}`)}
+      />
+      <CommentsPanel
+        fileId={file.id}
+        open={commentsOpen}
+        onClose={() => setCommentsOpen(false)}
+      />
 
       {whatsNewOpen ? (
         <div className="editor-whatsnew">
@@ -390,6 +495,11 @@ export function EditorShell({ fileId }: { fileId: string }) {
           <div className="editor-top-cluster">
             <EditorMenu
               onExport={(kind) => void runExport(kind)}
+              onCopySvg={() => void runExport("copy-svg")}
+              onPrint={() => void runExport("print")}
+              onShare={() => setShareOpen(true)}
+              onVersions={() => setVersionsOpen(true)}
+              onComments={() => setCommentsOpen(true)}
               onFitBoard={fitBoard}
               onOpenShortcuts={() => setShortcutsOpen(true)}
               onDuplicateFile={() => void duplicateCurrentFile()}
@@ -576,6 +686,31 @@ export function EditorShell({ fileId }: { fileId: string }) {
                     <small>Záloha projektu</small>
                   </span>
                 </button>
+                <div className="editor-popover-sep" />
+                <button
+                  type="button"
+                  disabled={exportBusy !== null}
+                  onClick={() => runExport("copy-svg")}
+                  className="editor-popover-item"
+                >
+                  <FileCode2 className="size-4 text-[var(--accent-2)]" />
+                  <span>
+                    <strong>Kopírovať SVG</strong>
+                    <small>Do schránky</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={exportBusy !== null}
+                  onClick={() => runExport("print")}
+                  className="editor-popover-item"
+                >
+                  <Download className="size-4 text-[var(--muted)]" />
+                  <span>
+                    <strong>Tlač / PDF</strong>
+                    <small>Systémový print dialog</small>
+                  </span>
+                </button>
               </div>
             ) : null}
           </div>
@@ -619,6 +754,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
               </>
             ) : null}
             <Canvas viewportRef={viewportRef} />
+            <PresenceLayer fileId={file.id} viewportRef={viewportRef} />
           </div>
           {!hideChrome ? <BottomBar onFitBoard={fitBoard} /> : null}
         </div>

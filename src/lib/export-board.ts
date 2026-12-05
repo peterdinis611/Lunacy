@@ -116,6 +116,11 @@ function shapeToSvg(s: Shape, ox: number, oy: number): string {
     return `<line x1="${x}" y1="${cy}" x2="${x + s.w}" y2="${cy}" stroke="${esc(lineColor)}" stroke-width="${Math.max(2, s.strokeWidth || s.h)}" stroke-linecap="round" opacity="${s.opacity}"${rot} />`
   }
 
+  if (s.type === "path" && s.pathData) {
+    const rule = s.booleanFillRule ?? "nonzero"
+    return `<path d="${esc(s.pathData)}" transform="translate(${x} ${y})" fill="${esc(s.fill)}" fill-rule="${rule}"${strokeAttr} opacity="${s.opacity}"${rot} />`
+  }
+
   if (s.type === "image" && s.src) {
     return `<image href="${esc(s.src)}" x="${x}" y="${y}" width="${s.w}" height="${s.h}" preserveAspectRatio="xMidYMid slice" opacity="${s.opacity}"${rot} />`
   }

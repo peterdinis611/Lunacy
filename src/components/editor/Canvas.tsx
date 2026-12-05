@@ -12,6 +12,7 @@ import {
   trianglePoints,
 } from "@/lib/export-board"
 import type { Shape } from "@/lib/types"
+import { distanceBetween } from "@/lib/path-geometry"
 
 function shapeFilters(shape: Shape) {
   return [
@@ -123,6 +124,26 @@ function ShapeContent({
           filter: filterCss,
         }}
       />
+    )
+  }
+
+  if (shape.type === "path") {
+    const d = shape.pathData || "M0 0"
+    return (
+      <svg
+        className="size-full overflow-visible"
+        viewBox={`0 0 ${Math.max(1, shape.w)} ${Math.max(1, shape.h)}`}
+        preserveAspectRatio="none"
+      >
+        <path
+          d={d}
+          fill={shape.gradient ? "url(#g)" : shape.fill}
+          fillRule={shape.booleanFillRule ?? "nonzero"}
+          stroke={shape.stroke !== "transparent" ? shape.stroke : undefined}
+          strokeWidth={shape.strokeWidth || undefined}
+          style={{ filter: filterCss, opacity: shape.opacity }}
+        />
+      </svg>
     )
   }
 
@@ -416,11 +437,18 @@ export function Canvas({
         ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
         return
       }
+      const world = clientToWorld(e.clientX, e.clientY)
+      if (tool === "pen" && !previewMode) {
+        useDesignStore.getState().addPathPoint(world.x, world.y, e.detail === 2)
+        return
+      }
+      if (tool === "inspect") {
+        return
+      }
       if (tool !== "select" || previewMode) {
         select(null)
         return
       }
-      const world = clientToWorld(e.clientX, e.clientY)
       marqueeDrag.current = {
         ox: e.clientX,
         oy: e.clientY,
@@ -659,17 +687,34 @@ export function Canvas({
 
         {file.shapes.map((shape) => {
           if (shape.visible === false) return null
+          if (shape.isMask) return null
+          const activeBp = file.activeBreakpoint
+          if (
+            activeBp &&
+            shape.type === "frame" &&
+            shape.breakpoint &&
+            shape.breakpoint !== activeBp
+          ) {
+            return null
+          }
           const isSelected =
             shape.id === selectedId || selectedIds.includes(shape.id)
           const isPrimary = shape.id === selectedId
           const isEditing = shape.id === editingTextId
           const isFrame = shape.type === "frame"
+          const mask = shape.maskId
+            ? file.shapes.find((s) => s.id === shape.maskId)
+            : null
+          const clipPath = mask
+            ? `path('${(mask.pathData || `M0 0H${mask.w}V${mask.h}H0Z`).replace(/'/g, "")}')`
+            : undefined
 
           return (
             <div
               key={shape.id}
               onPointerDown={(e) => {
                 if (tool === "hand" || spaceDown || e.button === 1) return
+                if (tool === "pen") return
                 e.stopPropagation()
                 marqueeDrag.current = null
                 setMarquee(null)
@@ -743,6 +788,14 @@ export function Canvas({
                 width: shape.w,
                 height: shape.h,
                 opacity: shape.opacity,
+                clipPath:
+                  mask && !mask.pathData
+                    ? `inset(${Math.max(0, shape.y - mask.y)}px ${Math.max(0, mask.x + mask.w - (shape.x + shape.w))}px ${Math.max(0, mask.y + mask.h - (shape.y + shape.h))}px ${Math.max(0, shape.x - mask.x)}px)`
+                    : clipPath,
+                WebkitClipPath:
+                  mask && !mask.pathData
+                    ? `inset(${Math.max(0, shape.y - mask.y)}px ${Math.max(0, mask.x + mask.w - (shape.x + shape.w))}px ${Math.max(0, mask.y + mask.h - (shape.y + shape.h))}px ${Math.max(0, shape.x - mask.x)}px)`
+                    : clipPath,
                 mixBlendMode: (shape.blendMode ?? "normal") as React.CSSProperties["mixBlendMode"],
                 transform: [
                   shape.rotation ? `rotate(${shape.rotation}deg)` : "",
@@ -753,15 +806,17 @@ export function Canvas({
                   .join(" ") || undefined,
                 transformOrigin: "center center",
                 cursor:
-                  tool === "eyedropper"
+                  tool === "eyedropper" || tool === "pen"
                     ? "crosshair"
-                    : isFrame
-                      ? "default"
-                      : shape.locked
-                        ? "not-allowed"
-                        : isEditing
-                          ? "text"
-                          : "move",
+                    : tool === "inspect"
+                      ? "help"
+                      : isFrame
+                        ? "default"
+                        : shape.locked
+                          ? "not-allowed"
+                          : isEditing
+                            ? "text"
+                            : "move",
               }}
             >
               <div

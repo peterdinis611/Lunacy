@@ -101,4 +101,32 @@ export default defineSchema({
   })
     .index("by_file", ["fileId"])
     .index("by_file_shape", ["fileId", "shapeId"]),
+  libraries: defineTable({
+    userId: v.id("users"),
+    orgId: v.optional(v.id("orgs")),
+    name: v.string(),
+    shapes: v.any(),
+    tokens: v.optional(v.any()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_org", ["orgId"]),
+  notifications: defineTable({
+    userId: v.id("users"),
+    fileId: v.optional(v.id("files")),
+    kind: v.string(),
+    body: v.string(),
+    fromName: v.string(),
+    readAt: v.optional(v.number()),
+    createdAt: v.number(),
+  }).index("by_user", ["userId", "createdAt"]),
+  auditLog: defineTable({
+    fileId: v.id("files"),
+    userId: v.string(),
+    userName: v.string(),
+    action: v.string(),
+    meta: v.optional(v.any()),
+    createdAt: v.number(),
+  }).index("by_file", ["fileId", "createdAt"]),
 })

@@ -54,7 +54,7 @@ export const add = mutation({
       throw new Error("Not allowed")
     }
 
-    return await ctx.db.insert("comments", {
+    const commentId = await ctx.db.insert("comments", {
       fileId: args.fileId,
       shapeId: args.shapeId,
       userId: authId ?? args.guestId ?? "guest",
@@ -62,6 +62,29 @@ export const add = mutation({
       body,
       createdAt: Date.now(),
     })
+
+    // @mentions → notifications (match users by display name)
+    const mentions = [...body.matchAll(/@([a-zA-Z0-9._-]+)/g)].map((m) =>
+      m[1]!.toLowerCase(),
+    )
+    if (mentions.length > 0) {
+      const users = await ctx.db.query("users").collect()
+      for (const user of users) {
+        const name = (user.name || "").toLowerCase()
+        if (!name || !mentions.some((m) => name.includes(m))) continue
+        if (authId && user._id === authId) continue
+        await ctx.db.insert("notifications", {
+          userId: user._id,
+          fileId: args.fileId,
+          kind: "mention",
+          body: `${args.authorName.trim() || "Someone"} mentioned you: ${body.slice(0, 120)}`,
+          fromName: args.authorName.trim() || "Guest",
+          createdAt: Date.now(),
+        })
+      }
+    }
+
+    return commentId
   },
 })
 

@@ -21,6 +21,13 @@ import {
   defaultLayout,
 } from "@/lib/auto-layout"
 import { removeToken, tokensFromPalette, upsertToken } from "@/lib/tokens"
+import { booleanCompoundPath, pointsToPath } from "@/lib/path-geometry"
+import {
+  aiAutoLayoutSelection,
+  aiFillCopy,
+  aiRenameLayers,
+  aiSuggestFromPrompt,
+} from "@/lib/ai-assist"
 
 type HistorySnapshot = Shape[]
 
@@ -151,6 +158,23 @@ type DesignStore = {
 
   toggleExportSlice: (id: string, name?: string) => void
 
+  booleanOperate: (op: "union" | "subtract" | "intersect") => string | null
+  setMaskFromSelection: () => void
+  clearMask: (id: string) => void
+  addPathPoint: (x: number, y: number, close?: boolean) => void
+  updatePathPoint: (
+    shapeId: string,
+    index: number,
+    point: { x: number; y: number; cx?: number; cy?: number },
+  ) => void
+  setActiveBreakpoint: (bp: string) => void
+  addBreakpointFrame: (bp: "desktop" | "tablet" | "mobile") => string
+  importShapes: (shapes: Omit<Shape, "id">[]) => void
+  aiRenameLayers: () => void
+  aiFillCopy: () => void
+  aiLayoutBoard: () => void
+  aiInsertFromPrompt: (prompt: string) => void
+
   activeFile: () => DesignFile | null
   selectedShape: () => Shape | null
   activeBoard: () => Shape | null
@@ -170,7 +194,9 @@ const defaultShape = (type: ShapeType): Omit<Shape, "id" | "name"> => ({
           ? 260
           : type === "arrow"
             ? 220
-            : 180,
+            : type === "path"
+              ? 200
+              : 180,
   h:
     type === "text"
       ? 56
@@ -183,6 +209,8 @@ const defaultShape = (type: ShapeType): Omit<Shape, "id" | "name"> => ({
             : type === "arrow"
               ? 72
               : type === "diamond"
+                ? 160
+              : type === "path"
                 ? 160
                 : 120,
   fill:
@@ -229,6 +257,9 @@ const defaultShape = (type: ShapeType): Omit<Shape, "id" | "name"> => ({
   lineHeight: 1.2,
   visible: true,
   locked: false,
+  pathPoints: type === "path" ? [] : undefined,
+  pathClosed: type === "path" ? false : undefined,
+  booleanFillRule: type === "path" ? "nonzero" : undefined,
 })
 
 const MAX_HISTORY = 40
@@ -505,6 +536,7 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           line: "Čiara",
           text: "Text",
           image: "Obrázok",
+          path: "Cesta",
         }
 
         const shape: Shape = {
@@ -1479,6 +1511,244 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         )
       },
 
+      booleanOperate: (op) => {
+        const file = get().activeFile()
+        if (!file) return null
+        const ids = get().mutableSelectedIds()
+        if (ids.length < 2) return null
+        const selected = file.shapes.filter((s) => ids.includes(s.id))
+        const compound = booleanCompoundPath(selected, op)
+        const id = nanoid(8)
+        const result: Shape = {
+          ...defaultShape("path"),
+          id,
+          name: `Boolean ${op}`,
+          x: compound.x,
+          y: compound.y,
+          w: compound.w,
+          h: compound.h,
+          fill: selected[0]?.fill ?? "#ff3270",
+          stroke: selected[0]?.stroke ?? "transparent",
+          strokeWidth: selected[0]?.strokeWidth ?? 0,
+          pathData: compound.pathData,
+          booleanFillRule: op === "union" ? "nonzero" : "evenodd",
+          booleanOp: op,
+        }
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: [
+                    ...f.shapes.filter((sh) => !ids.includes(sh.id)),
+                    result,
+                  ],
+                }
+              : f,
+          ),
+          selectedId: id,
+          selectedIds: [id],
+        }))
+        return id
+      },
+
+      setMaskFromSelection: () => {
+        const file = get().activeFile()
+        if (!file) return
+        const ids = get().mutableSelectedIds()
+        if (ids.length < 2) return
+        const [maskId, ...targets] = ids
+        if (!maskId) return
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.map((sh) => {
+                    if (sh.id === maskId) return { ...sh, isMask: true }
+                    if (targets.includes(sh.id)) return { ...sh, maskId }
+                    return sh
+                  }),
+                }
+              : f,
+          ),
+        }))
+      },
+
+      clearMask: (id) => {
+        get().updateShape(id, { maskId: undefined, isMask: undefined }, true)
+      },
+
+      addPathPoint: (x, y, close = false) => {
+        const file = get().activeFile()
+        if (!file) return
+        const selected = get().selectedShape()
+        if (selected?.type === "path" && !selected.pathClosed) {
+          const points = [...(selected.pathPoints ?? []), { x: x - selected.x, y: y - selected.y, kind: "line" as const }]
+          const pathData = pointsToPath(points, close)
+          get().updateShape(
+            selected.id,
+            {
+              pathPoints: points,
+              pathData,
+              pathClosed: close,
+              w: Math.max(8, ...points.map((p) => p.x), selected.w),
+              h: Math.max(8, ...points.map((p) => p.y), selected.h),
+            },
+            true,
+          )
+          return
+        }
+        const id = get().addShape({
+          type: "path",
+          x,
+          y,
+          w: 8,
+          h: 8,
+          pathPoints: [{ x: 0, y: 0, kind: "line" }],
+          pathData: "M0 0",
+          pathClosed: false,
+          fill: "transparent",
+          stroke: "#ff3270",
+          strokeWidth: 2,
+        })
+        get().select(id)
+      },
+
+      updatePathPoint: (shapeId, index, point) => {
+        const file = get().activeFile()
+        const shape = file?.shapes.find((s) => s.id === shapeId)
+        if (!shape?.pathPoints) return
+        const points = shape.pathPoints.map((p, i) =>
+          i === index ? { ...p, ...point } : p,
+        )
+        get().updateShape(
+          shapeId,
+          {
+            pathPoints: points,
+            pathData: pointsToPath(points, shape.pathClosed ?? true),
+          },
+          true,
+        )
+      },
+
+      setActiveBreakpoint: (bp) => {
+        const file = get().activeFile()
+        if (!file) return
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, activeBreakpoint: bp, updatedAt: Date.now() }
+              : f,
+          ),
+        }))
+      },
+
+      addBreakpointFrame: (bp) => {
+        const sizes = {
+          desktop: { w: 1280, h: 800 },
+          tablet: { w: 768, h: 1024 },
+          mobile: { w: 390, h: 844 },
+        }[bp]
+        const file = get().activeFile()
+        const offset = (file?.shapes.filter((s) => s.type === "frame").length ?? 0) * 80
+        return get().addShape({
+          type: "frame",
+          name: `${bp} · ${sizes.w}×${sizes.h}`,
+          x: 40 + offset,
+          y: 40,
+          w: sizes.w,
+          h: sizes.h,
+          fill: "#ffffff",
+          breakpoint: bp,
+        })
+      },
+
+      importShapes: (shapes) => {
+        const file = get().activeFile()
+        if (!file || shapes.length === 0) return
+        const withIds = shapes.map((s) => ({
+          ...defaultShape(s.type),
+          ...s,
+          id: nanoid(8),
+          name: s.name || s.type,
+        }))
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  shapes: [...f.shapes, ...withIds],
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+          selectedIds: withIds.map((s) => s.id),
+          selectedId: withIds[withIds.length - 1]?.id ?? null,
+        }))
+      },
+
+      aiRenameLayers: () => {
+        const file = get().activeFile()
+        if (!file) return
+        const shapes = aiRenameLayers(file.shapes)
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id ? { ...f, shapes, updatedAt: Date.now() } : f,
+          ),
+        }))
+      },
+
+      aiFillCopy: () => {
+        const file = get().activeFile()
+        if (!file) return
+        const ids = get().mutableSelectedIds()
+        const shapes = aiFillCopy(file.shapes, ids)
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id ? { ...f, shapes, updatedAt: Date.now() } : f,
+          ),
+        }))
+      },
+
+      aiLayoutBoard: () => {
+        const board = get().activeBoard()
+        const file = get().activeFile()
+        if (!board || !file) return
+        const shapes = aiAutoLayoutSelection(file.shapes, board.id)
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id ? { ...f, shapes, updatedAt: Date.now() } : f,
+          ),
+        }))
+      },
+
+      aiInsertFromPrompt: (prompt) => {
+        const partials = aiSuggestFromPrompt(prompt)
+        get().importShapes(partials as Omit<Shape, "id">[])
+      },
+
       activeFile: () => {
         const { files, activeFileId } = get()
         return files.find((f) => f.id === activeFileId) ?? null
@@ -1494,7 +1764,12 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       activeBoard: () => {
         const file = get().activeFile()
         if (!file) return null
-        return file.shapes.find((s) => s.type === "frame") ?? null
+        const frames = file.shapes.filter((s) => s.type === "frame")
+        if (file.activeBreakpoint) {
+          const match = frames.find((s) => s.breakpoint === file.activeBreakpoint)
+          if (match) return match
+        }
+        return frames[0] ?? null
       },
 
       mutableSelectedIds: () => {

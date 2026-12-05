@@ -20,6 +20,8 @@ export function ShareDialog({
   })
   const createShare = useMutation(api.shares.create)
   const revokeShare = useMutation(api.shares.revoke)
+  const recordAudit = useMutation(api.audit.record)
+  const me = useQuery(api.users.me)
   const [copied, setCopied] = useState<"link" | "embed" | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -38,6 +40,11 @@ export function ShareDialog({
     setBusy(true)
     try {
       await createShare({ fileId: fileId as Id<"files"> })
+      await recordAudit({
+        fileId: fileId as Id<"files">,
+        action: "share.create",
+        userName: me?.name || me?.username || "You",
+      })
     } finally {
       setBusy(false)
     }

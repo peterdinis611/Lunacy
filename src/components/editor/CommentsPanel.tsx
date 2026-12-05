@@ -91,7 +91,7 @@ export function CommentsPanel({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={3}
-            placeholder="Add a comment…"
+            placeholder="Add a comment… use @name to mention"
             className="w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 py-1.5 text-xs"
           />
           <button

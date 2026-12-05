@@ -15,6 +15,8 @@ export type Tool =
   | "hand"
   | "eyedropper"
   | "prototype"
+  | "pen"
+  | "inspect"
 
 export type ShapeType =
   | "frame"
@@ -29,6 +31,7 @@ export type ShapeType =
   | "line"
   | "text"
   | "image"
+  | "path"
 
 export type TextAlign = "left" | "center" | "right"
 
@@ -81,6 +84,16 @@ export type PrototypeLink = {
   label?: string
 }
 
+export type PathPoint = {
+  x: number
+  y: number
+  cx?: number
+  cy?: number
+  kind?: "line" | "curve"
+}
+
+export type BreakpointId = "desktop" | "tablet" | "mobile" | string
+
 export type Shape = {
   id: string
   type: ShapeType
@@ -117,17 +130,11 @@ export type Shape = {
   locked?: boolean
   visible?: boolean
   groupId?: string
-  /** Master component id (same on master + can identify library). */
   componentId?: string
-  /** Instance points at master componentId. */
   instanceOf?: string
-  /** Nested master under another component. */
   parentComponentId?: string
-  /** Variant key e.g. "primary/md". */
   variant?: string
-  /** Variant property map e.g. { intent: "primary", size: "md" }. */
   variantProps?: Record<string, string>
-  /** Field overrides on an instance (fill/text/…). */
   overrides?: Partial<
     Pick<
       Shape,
@@ -143,19 +150,26 @@ export type Shape = {
       | "radius"
     >
   >
-  /** Token refs — resolve via file.tokens. */
   fillToken?: string
   strokeToken?: string
   fontToken?: string
   radiusToken?: string
   spacingToken?: string
-  /** Auto-layout for frames / groups. */
   layout?: AutoLayout
-  /** Pin constraints relative to parent frame. */
   constraints?: Constraints
-  /** Export this shape as a named slice. */
   exportSlice?: boolean
   exportName?: string
+  /** Vector path */
+  pathData?: string
+  pathPoints?: PathPoint[]
+  pathClosed?: boolean
+  booleanFillRule?: "nonzero" | "evenodd"
+  booleanOp?: "union" | "subtract" | "intersect"
+  /** Shape used as mask for others that reference this id via maskId */
+  isMask?: boolean
+  maskId?: string
+  /** Responsive: which breakpoint frame this belongs to / represents */
+  breakpoint?: BreakpointId
 }
 
 export type DesignFile = {
@@ -166,6 +180,7 @@ export type DesignFile = {
   tokens?: DesignToken[]
   prototypeLinks?: PrototypeLink[]
   orgId?: string
+  activeBreakpoint?: BreakpointId
 }
 
 export type SidebarTab =
@@ -183,6 +198,10 @@ export type SidebarTab =
   | "tokens"
   | "search"
   | "prototype"
+  | "libraries"
+  | "a11y"
+  | "ai"
+  | "audit"
 
 export type StyleClipboard = Pick<
   Shape,

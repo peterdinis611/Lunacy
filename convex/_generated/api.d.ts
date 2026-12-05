@@ -9,10 +9,13 @@
  */
 
 import type * as assets from "../assets.js";
+import type * as audit from "../audit.js";
 import type * as auth from "../auth.js";
 import type * as comments from "../comments.js";
 import type * as files from "../files.js";
+import type * as libraries from "../libraries.js";
 import type * as locks from "../locks.js";
+import type * as notifications from "../notifications.js";
 import type * as orgs from "../orgs.js";
 import type * as presence from "../presence.js";
 import type * as shares from "../shares.js";
@@ -27,10 +30,13 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   assets: typeof assets;
+  audit: typeof audit;
   auth: typeof auth;
   comments: typeof comments;
   files: typeof files;
+  libraries: typeof libraries;
   locks: typeof locks;
+  notifications: typeof notifications;
   orgs: typeof orgs;
   presence: typeof presence;
   shares: typeof shares;
@@ -38,27 +44,11 @@ declare const fullApi: ApiFromModules<{
   versions: typeof versions;
 }>;
 
-/**
- * A utility for referencing Convex functions in your app's public API.
- *
- * Usage:
- * ```js
- * const myFunctionReference = api.myModule.myFunction;
- * ```
- */
 export declare const api: FilterApi<
   typeof fullApi,
   FunctionReference<any, "public">
 >;
 
-/**
- * A utility for referencing Convex functions in your app's internal API.
- *
- * Usage:
- * ```js
- * const myFunctionReference = internal.myModule.myFunction;
- * ```
- */
 export declare const internal: FilterApi<
   typeof fullApi,
   FunctionReference<any, "internal">

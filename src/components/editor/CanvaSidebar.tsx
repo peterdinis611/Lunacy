@@ -31,6 +31,9 @@ import {
   Type,
   Unlock,
   Upload,
+  Accessibility,
+  BookCopy,
+  ScrollText,
   Variable,
   WandSparkles,
 } from "lucide-react"
@@ -54,6 +57,10 @@ import { QuotesBrowser } from "./QuotesBrowser"
 import { TokensPanel } from "./TokensPanel"
 import { SearchReplacePanel } from "./SearchReplacePanel"
 import { PrototypePanel } from "./PrototypePanel"
+import { LibrariesPanel } from "./LibrariesPanel"
+import { A11yPanel } from "./A11yPanel"
+import { AiAssistPanel } from "./AiAssistPanel"
+import { AuditPanel } from "./AuditPanel"
 
 const NAV_GROUPS: {
   id: string
@@ -86,6 +93,10 @@ const NAV_GROUPS: {
       { id: "layers", label: "Vrstvy", icon: Layers, hint: "L" },
       { id: "search", label: "Search", icon: Search },
       { id: "prototype", label: "Prototype", icon: Play },
+      { id: "libraries", label: "Libraries", icon: BookCopy },
+      { id: "a11y", label: "A11y", icon: Accessibility },
+      { id: "ai", label: "AI", icon: Sparkles },
+      { id: "audit", label: "Audit", icon: ScrollText },
     ],
   },
 ]
@@ -1120,6 +1131,12 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
             {sidebarTab === "tokens" && <TokensPanel />}
             {sidebarTab === "search" && <SearchReplacePanel />}
             {sidebarTab === "prototype" && <PrototypePanel />}
+            {sidebarTab === "libraries" && <LibrariesPanel />}
+            {sidebarTab === "a11y" && <A11yPanel />}
+            {sidebarTab === "ai" && <AiAssistPanel />}
+            {sidebarTab === "audit" && file?.id ? (
+              <AuditPanel fileId={file.id} />
+            ) : null}
 
             {sidebarTab === "uploads" && (
               <div className="space-y-4">

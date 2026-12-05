@@ -40,6 +40,8 @@ export function VersionsPanel({
     fileId: fileId as Id<"files">,
   })
   const restore = useMutation(api.versions.restore)
+  const recordAudit = useMutation(api.audit.record)
+  const me = useQuery(api.users.me)
   const hydrateFile = useDesignStore((s) => s.hydrateFile)
   const file = useDesignStore((s) => s.activeFile())
   const [selectedId, setSelectedId] = useState<Id<"fileVersions"> | null>(null)
@@ -127,6 +129,11 @@ export function VersionsPanel({
                   name: file.name,
                   updatedAt: Date.now(),
                   shapes: result.shapes as Shape[],
+                })
+                void recordAudit({
+                  fileId: fileId as Id<"files">,
+                  action: "version.restore",
+                  userName: me?.name || me?.username || "You",
                 })
                 onClose()
               }}

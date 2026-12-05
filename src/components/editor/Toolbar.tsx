@@ -5,6 +5,8 @@ import {
   Frame,
   Hand,
   MousePointer2,
+  PenTool,
+  Ruler,
   Square,
   Type,
   ZoomIn,
@@ -20,6 +22,8 @@ const TOOLS: { id: Tool; icon: typeof Square; label: string; key: string }[] = [
   { id: "rect", icon: Square, label: "Rectangle", key: "R" },
   { id: "ellipse", icon: Circle, label: "Ellipse", key: "O" },
   { id: "text", icon: Type, label: "Text", key: "T" },
+  { id: "pen", icon: PenTool, label: "Pen", key: "P" },
+  { id: "inspect", icon: Ruler, label: "Inspect", key: "I" },
 ]
 
 export function Toolbar() {

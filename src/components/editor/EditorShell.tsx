@@ -39,6 +39,8 @@ import { ConflictDialog } from "./ConflictDialog"
 import { ShapeLocksLayer } from "./ShapeLocksLayer"
 import { PresentOverlay } from "./PresentOverlay"
 import { LayoutConstraintsBar } from "./LayoutConstraintsBar"
+import { InspectOverlay } from "./InspectOverlay"
+import { NotificationsBell } from "./NotificationsBell"
 import {
   copyCssSnippet,
   copyTailwindSnippet,
@@ -46,6 +48,8 @@ import {
   exportNamedSlices,
   exportPdfPreset,
 } from "@/lib/export-pipeline"
+import { downloadExportPack } from "@/lib/export-pack"
+import { importFigmaishJson, importSvgMarkup } from "@/lib/svg-import"
 import { BRAND_ACCENT, BRAND_PREFIX } from "@/lib/site"
 import type { DesignFile, Shape } from "@/lib/types"
 import { BottomBar } from "./BottomBar"
@@ -112,7 +116,10 @@ export function EditorShell({ fileId }: { fileId: string }) {
   } | null>(null)
   const createVersion = useMutation(api.versions.create)
   const mergeShapes = useMutation(api.locks.mergeShapes)
+  const recordAudit = useMutation(api.audit.record)
+  const me = useQuery(api.users.me)
   const lastVersionAtRef = useRef(0)
+  const svgImportRef = useRef<HTMLInputElement | null>(null)
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error" | "dirty">(
     "saved",
   )
@@ -196,6 +203,11 @@ export function EditorShell({ fileId }: { fileId: string }) {
         result && "updatedAt" in result ? result.updatedAt : Date.now()
       setSaveState("saved")
       setConflict(null)
+      void recordAudit({
+        fileId: current.id as Id<"files">,
+        action: "save",
+        userName: me?.name || me?.username || "You",
+      })
       const now = Date.now()
       if (now - lastVersionAtRef.current >= 120_000) {
         lastVersionAtRef.current = now
@@ -225,7 +237,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
       }
       return false
     }
-  }, [saveFile, createVersion])
+  }, [saveFile, createVersion, recordAudit, me])
 
   const fitBoard = useCallback(() => {
     const vp = viewportRef.current
@@ -535,6 +547,34 @@ export function EditorShell({ fileId }: { fileId: string }) {
           e.target.value = ""
         }}
       />
+      <input
+        ref={svgImportRef}
+        type="file"
+        accept=".svg,image/svg+xml,.json,application/json"
+        className="hidden"
+        onChange={(e) => {
+          const picked = e.target.files?.[0]
+          if (!picked) return
+          const reader = new FileReader()
+          reader.onload = () => {
+            const text = String(reader.result ?? "")
+            const shapes = picked.name.endsWith(".json")
+              ? importFigmaishJson(text)
+              : importSvgMarkup(text)
+            useDesignStore.getState().importShapes(shapes)
+            if (file) {
+              void recordAudit({
+                fileId: file.id as Id<"files">,
+                action: "import",
+                userName: me?.name || me?.username || "You",
+                meta: { file: picked.name, count: shapes.length },
+              })
+            }
+          }
+          reader.readAsText(picked)
+          e.target.value = ""
+        }}
+      />
       <EditorHotkeys
         onFitBoard={fitBoard}
         onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
@@ -647,6 +687,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
               onTeams={() => setTeamsOpen(true)}
               onExportExtra={(kind) => void runExport(kind)}
               onPresent={() => useDesignStore.getState().setPresentMode(true)}
+              onExportPack={() => file && void downloadExportPack(file)}
+              onImportSvg={() => svgImportRef.current?.click()}
               onFitBoard={fitBoard}
               onOpenShortcuts={() => setShortcutsOpen(true)}
               onDuplicateFile={() => void duplicateCurrentFile()}
@@ -770,6 +812,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
               {Math.round(board.h)}
             </span>
           ) : null}
+
+          <NotificationsBell />
 
           <button
             type="button"
@@ -905,6 +949,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
             <PresenceLayer fileId={file.id} viewportRef={viewportRef} />
             <ShapeLocksLayer fileId={file.id} />
             <PresentOverlay />
+            <InspectOverlay />
           </div>
           {!hideChrome ? <BottomBar onFitBoard={fitBoard} /> : null}
         </div>

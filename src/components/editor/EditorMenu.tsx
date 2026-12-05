@@ -35,6 +35,7 @@ import {
   MessageSquare,
   PanelLeft,
   Pencil,
+  PenTool,
   Play,
   RotateCw,
   Ruler,
@@ -101,6 +102,8 @@ export function EditorMenu({
   onTeams,
   onExportExtra,
   onPresent,
+  onExportPack,
+  onImportSvg,
   onFitBoard,
   onOpenShortcuts,
   onDuplicateFile,
@@ -120,6 +123,8 @@ export function EditorMenu({
     kind: "pdf" | "batch" | "slices" | "css" | "tailwind",
   ) => void
   onPresent: () => void
+  onExportPack: () => void
+  onImportSvg: () => void
   onFitBoard: () => void
   onOpenShortcuts: () => void
   onDuplicateFile: () => void
@@ -154,6 +159,11 @@ export function EditorMenu({
     (s) => s.createComponentFromSelection,
   )
   const detachInstance = useDesignStore((s) => s.detachInstance)
+  const booleanOperate = useDesignStore((s) => s.booleanOperate)
+  const setMaskFromSelection = useDesignStore((s) => s.setMaskFromSelection)
+  const addBreakpointFrame = useDesignStore((s) => s.addBreakpointFrame)
+  const setActiveBreakpoint = useDesignStore((s) => s.setActiveBreakpoint)
+  const setTool = useDesignStore((s) => s.setTool)
   const bringToFront = useDesignStore((s) => s.bringToFront)
   const sendToBack = useDesignStore((s) => s.sendToBack)
   const bringForward = useDesignStore((s) => s.bringForward)
@@ -333,6 +343,17 @@ export function EditorMenu({
             label: "Copy Tailwind snippet",
             onSelect: () => onExportExtra("tailwind"),
           },
+          {
+            type: "item",
+            label: "Download export pack",
+            onSelect: onExportPack,
+          },
+          {
+            type: "item",
+            label: "Import SVG / Figma JSON",
+            icon: <Upload className="size-3.5" />,
+            onSelect: onImportSvg,
+          },
           { type: "sep" },
           {
             type: "item",
@@ -455,6 +476,31 @@ export function EditorMenu({
             onSelect: () => {
               if (primaryId) detachInstance(primaryId)
             },
+          },
+          { type: "sep" },
+          {
+            type: "item",
+            label: "Boolean · Union",
+            disabled: !canMutate || mutableIds.length < 2,
+            onSelect: () => booleanOperate("union"),
+          },
+          {
+            type: "item",
+            label: "Boolean · Subtract",
+            disabled: !canMutate || mutableIds.length < 2,
+            onSelect: () => booleanOperate("subtract"),
+          },
+          {
+            type: "item",
+            label: "Boolean · Intersect",
+            disabled: !canMutate || mutableIds.length < 2,
+            onSelect: () => booleanOperate("intersect"),
+          },
+          {
+            type: "item",
+            label: "Use as mask",
+            disabled: !canMutate || mutableIds.length < 2,
+            onSelect: () => setMaskFromSelection(),
           },
           {
             type: "item",
@@ -588,6 +634,49 @@ export function EditorMenu({
             checked: previewMode,
             icon: <Expand className="size-3" />,
             onSelect: togglePreviewMode,
+          },
+          { type: "sep" },
+          {
+            type: "item",
+            label: "Pen tool",
+            icon: <PenTool className="size-3.5" />,
+            onSelect: () => setTool("pen"),
+          },
+          {
+            type: "item",
+            label: "Inspect mode",
+            icon: <Ruler className="size-3.5" />,
+            onSelect: () => setTool("inspect"),
+          },
+          { type: "sep" },
+          {
+            type: "item",
+            label: "Add Desktop frame",
+            onSelect: () => {
+              addBreakpointFrame("desktop")
+              setActiveBreakpoint("desktop")
+            },
+          },
+          {
+            type: "item",
+            label: "Add Tablet frame",
+            onSelect: () => {
+              addBreakpointFrame("tablet")
+              setActiveBreakpoint("tablet")
+            },
+          },
+          {
+            type: "item",
+            label: "Add Mobile frame",
+            onSelect: () => {
+              addBreakpointFrame("mobile")
+              setActiveBreakpoint("mobile")
+            },
+          },
+          {
+            type: "item",
+            label: "Show all breakpoints",
+            onSelect: () => setActiveBreakpoint(""),
           },
           { type: "sep" },
           {

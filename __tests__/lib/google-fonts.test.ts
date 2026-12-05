@@ -1,0 +1,63 @@
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest"
+import { fontFamilyCss, loadGoogleFont } from "@/lib/google-fonts"
+
+describe("fontFamilyCss", () => {
+  it("quotes the family name", () => {
+    expect(fontFamilyCss("Playfair Display")).toBe(
+      `"Playfair Display", sans-serif`,
+    )
+  })
+})
+
+describe("loadGoogleFont", () => {
+  beforeEach(() => {
+    document.head.innerHTML = ""
+    const createElement = document.createElement.bind(document)
+    vi.spyOn(document, "createElement").mockImplementation(((
+      tagName: string,
+      options?: ElementCreationOptions,
+    ) => {
+      const el = createElement(tagName, options)
+      if (tagName.toLowerCase() === "link") {
+        const link = el as HTMLLinkElement
+        let href = ""
+        Object.defineProperty(link, "href", {
+          configurable: true,
+          get: () => href,
+          set: (value: string) => {
+            href = value
+          },
+        })
+      }
+      return el
+    }) as typeof document.createElement)
+  })
+
+  afterEach(() => {
+    document.head.innerHTML = ""
+    vi.restoreAllMocks()
+  })
+
+  it("injects a stylesheet once per family", () => {
+    const family = `Test Font ${Math.random().toString(36).slice(2, 8)}`
+    loadGoogleFont(family, [400, 700])
+    loadGoogleFont(family, [400, 700])
+
+    const links = [
+      ...document.head.querySelectorAll("link[rel='stylesheet']"),
+    ] as HTMLLinkElement[]
+    expect(links).toHaveLength(1)
+    expect(links[0]!.href).toContain("fonts.googleapis.com/css2")
+    expect(links[0]!.href).toContain("wght@400;700")
+  })
+
+  it("loads a second family as another link", () => {
+    const a = `Alpha ${Math.random().toString(36).slice(2, 8)}`
+    const b = `Beta ${Math.random().toString(36).slice(2, 8)}`
+    loadGoogleFont(a)
+    loadGoogleFont(b)
+    expect(document.head.querySelectorAll("link[rel='stylesheet']")).toHaveLength(
+      2,
+    )
+  })
+})

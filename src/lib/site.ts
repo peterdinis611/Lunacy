@@ -3,7 +3,7 @@ export const SITE_NAME = "Lunacy"
 export const BRAND_PREFIX = "luna"
 export const BRAND_ACCENT = "cy"
 
-function publicOrigin(value: string | undefined) {
+export function resolvePublicOrigin(value: string | undefined) {
   if (!value) return undefined
 
   try {
@@ -14,4 +14,4 @@ function publicOrigin(value: string | undefined) {
   }
 }
 
-export const siteOrigin = publicOrigin(process.env.SITE_URL)
+export const siteOrigin = resolvePublicOrigin(process.env.SITE_URL)

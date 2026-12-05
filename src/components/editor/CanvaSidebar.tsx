@@ -33,7 +33,6 @@ import {
 } from "lucide-react"
 import { useDesignStore } from "@/store/design-store"
 import {
-  BACKGROUND_GRADIENTS,
   BOARD_PRESETS,
   COLOR_SWATCHES,
   DESIGN_TEMPLATES,
@@ -47,6 +46,8 @@ import { FontPicker } from "./FontPicker"
 import { MediaBrowser } from "./MediaBrowser"
 import { IconBrowser } from "./IconBrowser"
 import { ColorHarmonies } from "./ColorHarmonies"
+import { GradientBrowser } from "./GradientBrowser"
+import { QuotesBrowser } from "./QuotesBrowser"
 
 const NAV_GROUPS: {
   id: string
@@ -785,6 +786,26 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                     </button>
                   </div>
                 </div>
+
+                <QuotesBrowser
+                  onInsert={(quote) => {
+                    const text = `„${quote.text}“`
+                    const author = `— ${quote.author}`
+                    addShape({
+                      type: "text",
+                      name: "Citát",
+                      text: `${text}\n${author}`,
+                      w: Math.min(420, 48 + text.length * 7),
+                      h: 96,
+                      fontSize: 20,
+                      fontFamily: "Georgia, 'Times New Roman', serif",
+                      fontStyle: "italic",
+                      fontWeight: 400,
+                      fill: "#ffb020",
+                      lineHeight: 1.35,
+                    })
+                  }}
+                />
               </div>
             )}
 
@@ -805,35 +826,12 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                   </p>
                 </div>
 
-                <div>
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Gradienty
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {BACKGROUND_GRADIENTS.map((bg) => (
-                      <button
-                        key={bg.id}
-                        type="button"
-                        onClick={() => setBoardBackground(bg.fill, bg.gradient)}
-                        className={[
-                          "group overflow-hidden rounded-xl border text-left transition hover:border-[var(--accent)]",
-                          board?.gradient === bg.gradient ||
-                          (!board?.gradient && !bg.gradient && board?.fill === bg.fill)
-                            ? "border-[var(--accent)] ring-1 ring-[var(--accent)]/40"
-                            : "border-[var(--line)]",
-                        ].join(" ")}
-                      >
-                        <div
-                          className="h-14 w-full"
-                          style={{ background: bg.gradient ?? bg.fill }}
-                        />
-                        <div className="bg-[var(--ink)] px-2 py-1.5 text-[10px] font-medium text-[var(--fg)]">
-                          {bg.name}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <GradientBrowser
+                  activeCss={board?.gradient}
+                  onPick={({ fill, gradient }) =>
+                    setBoardBackground(fill, gradient)
+                  }
+                />
 
                 <div>
                   <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">

@@ -33,19 +33,19 @@ function scorePassword(
 ): {
   level: 0 | 1 | 2 | 3 | 4
   label: string
-  tone: "is-weak" | "is-mid" | "is-strong"
+  tone: "weak" | "mid" | "strong"
 } {
-  if (!value) return { level: 0, label: dict.strengthEmpty, tone: "is-weak" }
+  if (!value) return { level: 0, label: dict.strengthEmpty, tone: "weak" }
   let score = 0
   if (value.length >= 8) score += 1
   if (value.length >= 12) score += 1
   if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1
   if (/\d/.test(value) || /[^A-Za-z0-9]/.test(value)) score += 1
   const level = Math.min(4, Math.max(1, score)) as 1 | 2 | 3 | 4
-  if (level <= 1) return { level, label: dict.strengthWeak, tone: "is-weak" }
-  if (level === 2) return { level, label: dict.strengthBasic, tone: "is-mid" }
-  if (level === 3) return { level, label: dict.strengthGood, tone: "is-mid" }
-  return { level, label: dict.strengthStrong, tone: "is-strong" }
+  if (level <= 1) return { level, label: dict.strengthWeak, tone: "weak" }
+  if (level === 2) return { level, label: dict.strengthBasic, tone: "mid" }
+  if (level === 3) return { level, label: dict.strengthGood, tone: "mid" }
+  return { level, label: dict.strengthStrong, tone: "strong" }
 }
 
 function authErrorMessage(
@@ -66,6 +66,12 @@ function authErrorMessage(
   }
   return template
 }
+
+const strengthBarTone = {
+  weak: "bg-[var(--warn)]",
+  mid: "bg-[var(--accent)]",
+  strong: "bg-[var(--accent-2)]",
+} as const
 
 export function AuthView({ mode }: { mode: AuthMode }) {
   const { dict } = useI18n()
@@ -154,22 +160,31 @@ export function AuthView({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <div className="auth-page">
-      <header className="auth-topbar">
-        <Link className="auth-wordmark" href="/">
-          <i className="auth-mark-box" aria-hidden="true" />
-          <span className="auth-wordmark-text">
+    <div className="auth-page relative isolate flex min-h-svh flex-col bg-[#121216] font-[family-name:var(--font-outfit)] text-[var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
+      <header className="flex items-center justify-between gap-4 border-b border-[var(--line)] bg-[color-mix(in_srgb,#121216_92%,transparent)] px-4 py-3.5 sm:px-6 sm:py-[18px]">
+        <Link
+          className="inline-flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.03em] text-[var(--fg)] no-underline"
+          href="/"
+        >
+          <i
+            className="relative grid size-[22px] place-items-center border-[1.5px] border-[var(--fg)] after:block after:size-2 after:bg-[var(--accent)]"
+            aria-hidden="true"
+          />
+          <span>
             {BRAND_PREFIX}
-            <em>{BRAND_ACCENT}</em>
+            <em className="not-italic text-[var(--accent)]">{BRAND_ACCENT}</em>
           </span>
         </Link>
-        <nav className="auth-top-nav" aria-label={t.navAria}>
-          <LocaleSwitcher className="auth-locale" />
-          <Link className="auth-top-link auth-top-link-hide-sm" href="/">
+        <nav className="flex items-center gap-2.5" aria-label={t.navAria}>
+          <LocaleSwitcher />
+          <Link
+            className="hidden min-h-10 items-center gap-1.5 border border-transparent px-3 text-sm font-medium text-[var(--muted)] no-underline transition hover:bg-[var(--panel-2)] hover:text-[var(--fg)] sm:inline-flex"
+            href="/"
+          >
             {t.home}
           </Link>
           <Link
-            className="auth-top-link auth-top-link-primary"
+            className="inline-flex min-h-10 items-center gap-1.5 border border-[var(--line-strong)] px-3 text-sm font-medium text-[var(--fg)] no-underline transition hover:border-[var(--accent)]"
             href="/workspace"
           >
             {t.workspace}
@@ -178,56 +193,56 @@ export function AuthView({ mode }: { mode: AuthMode }) {
         </nav>
       </header>
 
-      <main className="auth-split">
+      <main className="grid flex-1 grid-cols-1 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <section
-          className="auth-stage"
+          className="auth-stage-grid relative order-2 flex flex-col justify-between gap-5 overflow-hidden p-7 md:order-none md:gap-6 md:border-r md:border-[var(--line)] md:p-[clamp(24px,3.2vw,44px)]"
           onMouseMove={handleStageMove}
           aria-label={t.stageAria}
         >
           <div>
-            <span className="auth-kicker">
-              <i className="auth-kicker-dot" aria-hidden="true" />
+            <span className="inline-flex items-center gap-2.5 font-[family-name:var(--font-plex)] text-[11px] font-semibold tracking-[0.16em] text-[var(--accent-2)] uppercase">
+              <i className="size-[7px] bg-[var(--accent-2)]" aria-hidden="true" />
               {isRegister ? t.kickerRegister : t.kickerLogin}
             </span>
-            <h1 className="auth-headline">
+            <h1 className="mt-3.5 max-w-[11ch] text-[clamp(34px,9vw,52px)] font-bold tracking-[-0.045em] text-[var(--fg)] md:text-[clamp(40px,5vw,72px)] md:leading-[0.94]">
               {isRegister ? (
                 <>
-                  <span className="auth-headline-line">
+                  <span className="auth-headline-line block overflow-hidden pb-[0.08em]">
                     <span style={{ ["--i" as string]: 0 }}>{t.headlineRegister1}</span>
                   </span>
-                  <span className="auth-headline-line">
+                  <span className="auth-headline-line block overflow-hidden pb-[0.08em]">
                     <span style={{ ["--i" as string]: 1 }}>{t.headlineRegister2}</span>
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="auth-headline-line">
+                  <span className="auth-headline-line block overflow-hidden pb-[0.08em]">
                     <span style={{ ["--i" as string]: 0 }}>{t.headlineLogin1}</span>
                   </span>
-                  <span className="auth-headline-line">
+                  <span className="auth-headline-line block overflow-hidden pb-[0.08em]">
                     <span style={{ ["--i" as string]: 1 }}>{t.headlineLogin2}</span>
                   </span>
                 </>
               )}
             </h1>
-            <p className="auth-lead">
+            <p className="mt-[18px] max-w-[40ch] text-[17px] leading-normal text-[var(--muted)]">
               {isRegister ? t.leadRegister : t.leadLogin}
             </p>
           </div>
 
-          <div className="auth-board-wrap">
-            <span className="auth-handle auth-handle-tl" aria-hidden="true" />
-            <span className="auth-handle auth-handle-tr" aria-hidden="true" />
-            <span className="auth-handle auth-handle-bl" aria-hidden="true" />
-            <span className="auth-handle auth-handle-br" aria-hidden="true" />
+          <div className="auth-board-wrap relative w-full max-w-[520px] border border-dashed border-[color-mix(in_srgb,var(--accent)_65%,var(--line-strong))] bg-[color-mix(in_srgb,#121216_72%,transparent)] p-4 md:max-w-none lg:max-w-[520px]">
+            <span className="absolute -top-[5px] -left-[5px] size-[9px] border-[1.5px] border-[#121216] bg-[var(--fg)]" aria-hidden="true" />
+            <span className="absolute -top-[5px] -right-[5px] size-[9px] border-[1.5px] border-[#121216] bg-[var(--fg)]" aria-hidden="true" />
+            <span className="absolute -bottom-[5px] -left-[5px] size-[9px] border-[1.5px] border-[#121216] bg-[var(--fg)]" aria-hidden="true" />
+            <span className="absolute -right-[5px] -bottom-[5px] size-[9px] border-[1.5px] border-[#121216] bg-[var(--fg)]" aria-hidden="true" />
 
-            <div className="auth-board-head">
+            <div className="mb-2.5 flex items-center justify-between gap-3 font-[family-name:var(--font-plex)] text-[11px] text-[var(--muted)]">
               <span>{t.boardMeta}</span>
               <span>{t.boardSync}</span>
             </div>
 
             <svg
-              className="auth-board-svg"
+              className="block aspect-[16/10] w-full border border-[var(--line)] bg-[#f4f4f7]"
               viewBox="0 0 720 450"
               role="img"
               aria-label={t.boardAria.replace("{name}", specimenLabel)}
@@ -304,52 +319,69 @@ export function AuthView({ mode }: { mode: AuthMode }) {
             </svg>
           </div>
 
-          <div className="auth-stage-foot">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4 font-[family-name:var(--font-plex)] text-[11px] tracking-[0.06em] text-[var(--muted)]">
             <span>{t.stageFoot}</span>
-            <span className="auth-coords">
+            <span className="font-variant-numeric tabular-nums text-[var(--fg)]">
               X: {String(coords.x).padStart(3, "0")} &nbsp; Y:{" "}
               {String(coords.y).padStart(3, "0")}
             </span>
           </div>
         </section>
 
-        <section className="auth-form-col">
-          <div className="auth-form-shell">
-            <div className="auth-mode-tabs" role="navigation" aria-label={t.modeAria}>
+        <section className="order-1 flex flex-col justify-center border-b border-[var(--line)] bg-[var(--panel)] px-5 py-7 md:order-none md:border-b-0 md:p-[clamp(24px,3.5vw,48px)]">
+          <div className="auth-form-shell mx-auto w-full max-w-[440px]">
+            <div
+              className="mb-7 grid grid-cols-2 border border-[var(--line)] bg-[#121216]"
+              role="navigation"
+              aria-label={t.modeAria}
+            >
               <Link
                 href="/login"
-                className="auth-mode-tab"
                 aria-current={!isRegister ? "page" : undefined}
+                className={[
+                  "flex min-h-[46px] items-center justify-center border-b-2 text-[15px] font-semibold no-underline transition",
+                  !isRegister
+                    ? "border-[var(--accent)] bg-[var(--panel-2)] text-[var(--fg)]"
+                    : "border-transparent text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]",
+                ].join(" ")}
               >
                 {t.loginTab}
               </Link>
               <Link
                 href="/register"
-                className="auth-mode-tab"
                 aria-current={isRegister ? "page" : undefined}
+                className={[
+                  "flex min-h-[46px] items-center justify-center border-b-2 text-[15px] font-semibold no-underline transition",
+                  isRegister
+                    ? "border-[var(--accent)] bg-[var(--panel-2)] text-[var(--fg)]"
+                    : "border-transparent text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]",
+                ].join(" ")}
               >
                 {t.registerTab}
               </Link>
             </div>
 
             {!isLoading && isAuthenticated && me ? (
-              <div className="auth-session-box">
-                <div className="auth-session-row">
-                  <div>
-                    <p className="auth-session-tag">{t.sessionActive}</p>
-                    <p className="auth-session-name">
-                      {userLabel} ({me.username})
-                    </p>
-                  </div>
+              <div className="mb-[22px] flex flex-col gap-3 border border-[color-mix(in_srgb,var(--accent-2)_48%,var(--line))] bg-[color-mix(in_srgb,var(--accent-2)_8%,#121216)] px-4 py-3.5">
+                <div>
+                  <p className="font-[family-name:var(--font-plex)] text-[11px] tracking-[0.12em] text-[var(--accent-2)] uppercase">
+                    {t.sessionActive}
+                  </p>
+                  <p className="text-[15px] font-semibold text-[var(--fg)]">
+                    {userLabel} ({me.username})
+                  </p>
                 </div>
-                <div className="auth-session-actions">
-                  <Link href="/workspace" className="auth-session-go">
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/workspace"
+                    className="inline-flex min-h-9 items-center gap-1.5 bg-[var(--accent-2)] px-3 text-[13px] font-bold text-[#121216] no-underline"
+                  >
                     {t.continueWorkspace}
                     <ArrowRight className="size-3.5" />
                   </Link>
                   <button
                     type="button"
-                    className="auth-session-out"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[var(--line-strong)] bg-transparent px-3 text-[13px] font-medium text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--fg)]"
                     onClick={async () => {
                       await signOut()
                       router.refresh()
@@ -362,73 +394,71 @@ export function AuthView({ mode }: { mode: AuthMode }) {
               </div>
             ) : null}
 
-            <h2 className="auth-form-title">
+            <h2 className="m-0 text-[28px] leading-tight font-bold tracking-[-0.03em]">
               {isRegister
                 ? t.titleRegister
                 : t.titleLogin.replace("{site}", SITE_NAME)}
             </h2>
-            <p className="auth-form-sub">
+            <p className="mt-2 mb-6 text-[15px] leading-snug text-[var(--muted)]">
               {isRegister
                 ? t.subRegister
                 : t.subLogin.replace("{site}", SITE_NAME)}
             </p>
 
-            <form className="auth-form" onSubmit={onSubmit} noValidate>
+            <form className="flex flex-col gap-[18px]" onSubmit={onSubmit} noValidate>
               {isRegister ? (
-                <div className="auth-field">
-                  <div className="auth-label-row">
-                    <label className="auth-label" htmlFor="auth-name">
+                <div className="flex flex-col gap-[7px]">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <label className="text-sm font-semibold text-[var(--fg)]" htmlFor="auth-name">
                       {t.nameLabel}
                     </label>
-                    <span className="auth-label-hint">{t.nameHint}</span>
+                    <span className="font-[family-name:var(--font-plex)] text-[11px] text-[var(--muted)]">
+                      {t.nameHint}
+                    </span>
                   </div>
-                  <div className="auth-input-wrap">
-                    <input
-                      id="auth-name"
-                      name="name"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      placeholder={t.namePlaceholder}
-                      className="auth-input"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                  </div>
+                  <input
+                    id="auth-name"
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    placeholder={t.namePlaceholder}
+                    className="min-h-12 w-full rounded-none border border-[var(--line-strong)] bg-[#121216] px-3.5 text-[15px] text-[var(--fg)] outline-none transition placeholder:text-[#6b6b7a] hover:border-[#545466] focus:border-[var(--accent)] focus:bg-[#101015]"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
                 </div>
               ) : null}
 
-              <div className="auth-field">
-                <div className="auth-label-row">
-                  <label className="auth-label" htmlFor="auth-email">
-                    {t.emailLabel}
-                  </label>
-                </div>
-                <div className="auth-input-wrap">
-                  <input
-                    id="auth-email"
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    required
-                    placeholder={t.emailPlaceholder}
-                    className="auth-input"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
+              <div className="flex flex-col gap-[7px]">
+                <label className="text-sm font-semibold text-[var(--fg)]" htmlFor="auth-email">
+                  {t.emailLabel}
+                </label>
+                <input
+                  id="auth-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  placeholder={t.emailPlaceholder}
+                  className="min-h-12 w-full rounded-none border border-[var(--line-strong)] bg-[#121216] px-3.5 text-[15px] text-[var(--fg)] outline-none transition placeholder:text-[#6b6b7a] hover:border-[#545466] focus:border-[var(--accent)] focus:bg-[#101015]"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
 
-              <div className="auth-field">
-                <div className="auth-label-row">
-                  <label className="auth-label" htmlFor="auth-password">
+              <div className="flex flex-col gap-[7px]">
+                <div className="flex items-baseline justify-between gap-3">
+                  <label className="text-sm font-semibold text-[var(--fg)]" htmlFor="auth-password">
                     {t.passwordLabel}
                   </label>
                   {isRegister ? (
-                    <span className="auth-label-hint">{t.passwordHint}</span>
+                    <span className="font-[family-name:var(--font-plex)] text-[11px] text-[var(--muted)]">
+                      {t.passwordHint}
+                    </span>
                   ) : null}
                 </div>
-                <div className="auth-input-wrap">
+                <div className="relative flex items-center">
                   <input
                     id="auth-password"
                     name="password"
@@ -436,13 +466,13 @@ export function AuthView({ mode }: { mode: AuthMode }) {
                     autoComplete={isRegister ? "new-password" : "current-password"}
                     required
                     placeholder="••••••••"
-                    className="auth-input auth-input-password"
+                    className="min-h-12 w-full rounded-none border border-[var(--line-strong)] bg-[#121216] py-0 pr-12 pl-3.5 text-[15px] text-[var(--fg)] outline-none transition placeholder:text-[#6b6b7a] hover:border-[#545466] focus:border-[var(--accent)] focus:bg-[#101015]"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
                   <button
                     type="button"
-                    className="auth-eye"
+                    className="absolute right-1 grid size-10 cursor-pointer place-items-center border-0 bg-transparent text-[var(--muted)] transition hover:text-[var(--fg)]"
                     aria-label={showPassword ? t.hidePassword : t.showPassword}
                     onClick={() => setShowPassword((v) => !v)}
                   >
@@ -456,19 +486,20 @@ export function AuthView({ mode }: { mode: AuthMode }) {
 
                 {isRegister ? (
                   <>
-                    <div className="auth-strength" aria-hidden="true">
+                    <div className="mt-0.5 grid grid-cols-4 gap-1" aria-hidden="true">
                       {[1, 2, 3, 4].map((step) => (
                         <span
                           key={step}
-                          className={
+                          className={[
+                            "h-1 transition-colors",
                             step <= strength.level
-                              ? `auth-strength-bar ${strength.tone}`
-                              : "auth-strength-bar"
-                          }
+                              ? strengthBarTone[strength.tone]
+                              : "bg-[var(--line)]",
+                          ].join(" ")}
                         />
                       ))}
                     </div>
-                    <div className="auth-strength-meta">
+                    <div className="flex justify-between font-[family-name:var(--font-plex)] text-[11px] text-[var(--muted)]">
                       <span>{t.strengthLabel}</span>
                       <span>{strength.label}</span>
                     </div>
@@ -477,30 +508,29 @@ export function AuthView({ mode }: { mode: AuthMode }) {
               </div>
 
               {isRegister ? (
-                <div className="auth-field">
-                  <div className="auth-label-row">
-                    <label className="auth-label" htmlFor="auth-confirm">
-                      {t.confirmLabel}
-                    </label>
-                  </div>
-                  <div className="auth-input-wrap">
-                    <input
-                      id="auth-confirm"
-                      name="confirm"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      required
-                      placeholder="••••••••"
-                      className="auth-input"
-                      value={confirm}
-                      onChange={(e) => setConfirm(e.target.value)}
-                    />
-                  </div>
+                <div className="flex flex-col gap-[7px]">
+                  <label className="text-sm font-semibold text-[var(--fg)]" htmlFor="auth-confirm">
+                    {t.confirmLabel}
+                  </label>
+                  <input
+                    id="auth-confirm"
+                    name="confirm"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    placeholder="••••••••"
+                    className="min-h-12 w-full rounded-none border border-[var(--line-strong)] bg-[#121216] px-3.5 text-[15px] text-[var(--fg)] outline-none transition placeholder:text-[#6b6b7a] hover:border-[#545466] focus:border-[var(--accent)] focus:bg-[#101015]"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                  />
                 </div>
               ) : null}
 
               {error ? (
-                <div className="auth-error" role="alert">
+                <div
+                  className="flex items-start gap-2.5 border border-[color-mix(in_srgb,var(--accent)_70%,transparent)] bg-[color-mix(in_srgb,var(--accent)_12%,#121216)] px-3.5 py-3 text-sm leading-snug text-[var(--fg)]"
+                  role="alert"
+                >
                   <AlertCircle className="mt-0.5 size-4 shrink-0 text-[var(--accent)]" />
                   <span>{error}</span>
                 </div>
@@ -508,8 +538,8 @@ export function AuthView({ mode }: { mode: AuthMode }) {
 
               <button
                 type="submit"
-                className="auth-submit"
                 disabled={pending || isLoading}
+                className="inline-flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-none border-0 bg-[var(--accent)] px-[18px] text-base font-bold tracking-[-0.01em] text-[#121216] transition hover:bg-[#ff4b82] active:translate-y-px disabled:cursor-wait disabled:opacity-60"
               >
                 <span>
                   {pending
@@ -524,7 +554,9 @@ export function AuthView({ mode }: { mode: AuthMode }) {
               </button>
             </form>
 
-            <p className="auth-local-note">{t.note}</p>
+            <p className="mt-[18px] font-[family-name:var(--font-plex)] text-[11px] leading-relaxed text-[#7c7c8d]">
+              {t.note}
+            </p>
           </div>
         </section>
       </main>

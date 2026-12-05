@@ -71,7 +71,7 @@ const sk: Dictionary = {
       },
       {
         title: "Stock fotky & art",
-        body: "Pexels, Pixabay, Unsplash plus public-domain diela z Met a Art Institute.",
+        body: "Picsum fotky plus public-domain diela z Met, Art Institute a Cleveland Museum.",
       },
       {
         title: "Iconify & avatary",

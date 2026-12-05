@@ -238,6 +238,107 @@ func fetchMet(query string, page, limit int) (artResponse, bool) {
 	}, true
 }
 
+func fetchCleveland(query string, page, limit int) (artResponse, bool) {
+	skip := (page - 1) * limit
+	if skip < 0 {
+		skip = 0
+	}
+	u := fmt.Sprintf(
+		"https://openaccess-api.clevelandart.org/api/artworks/?q=%s&has_image=1&cc0=1&limit=%d&skip=%d",
+		url.QueryEscape(query), limit, skip,
+	)
+	req, err := http.NewRequest(http.MethodGet, u, nil)
+	if err != nil {
+		return artResponse{}, false
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "lunacy-editor/1.0")
+
+	res, err := artHTTP.Do(req)
+	if err != nil {
+		return artResponse{}, false
+	}
+	defer res.Body.Close()
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return artResponse{}, false
+	}
+
+	var data struct {
+		Info struct {
+			Total int `json:"total"`
+		} `json:"info"`
+		Data []struct {
+			ID           int    `json:"id"`
+			Title        string `json:"title"`
+			CreationDate string `json:"creation_date"`
+			URL          string `json:"url"`
+			Creators     []struct {
+				Description string `json:"description"`
+			} `json:"creators"`
+			Images *struct {
+				Web *struct {
+					URL    string `json:"url"`
+					Width  string `json:"width"`
+					Height string `json:"height"`
+				} `json:"web"`
+				Print *struct {
+					URL string `json:"url"`
+				} `json:"print"`
+			} `json:"images"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&data); err != nil {
+		return artResponse{}, false
+	}
+
+	items := make([]artItem, 0, len(data.Data))
+	for _, row := range data.Data {
+		if row.Images == nil || row.Images.Web == nil || row.Images.Web.URL == "" {
+			continue
+		}
+		src := row.Images.Web.URL
+		if row.Images.Print != nil && row.Images.Print.URL != "" {
+			src = row.Images.Print.URL
+		}
+		artist := "Unknown"
+		if len(row.Creators) > 0 && row.Creators[0].Description != "" {
+			artist = row.Creators[0].Description
+		}
+		w, h := 0, 0
+		if row.Images.Web.Width != "" {
+			w, _ = strconv.Atoi(row.Images.Web.Width)
+		}
+		if row.Images.Web.Height != "" {
+			h, _ = strconv.Atoi(row.Images.Web.Height)
+		}
+		pageURL := row.URL
+		if pageURL == "" {
+			pageURL = fmt.Sprintf("https://www.clevelandart.org/art/%d", row.ID)
+		}
+		items = append(items, artItem{
+			ID:          fmt.Sprintf("cma-%d", row.ID),
+			Src:         src,
+			Thumb:       row.Images.Web.URL,
+			Title:       row.Title,
+			Artist:      artist,
+			Date:        row.CreationDate,
+			PageURL:     pageURL,
+			Provider:    "cma",
+			License:     "CC0",
+			Attribution: fmt.Sprintf("\"%s\" by %s, CC0, via Cleveland Museum of Art", row.Title, artist),
+			Width:       w,
+			Height:      h,
+		})
+	}
+
+	return artResponse{
+		Items:  items,
+		Source: "cma",
+		Total:  data.Info.Total,
+		Page:   page,
+	}, true
+}
+
 func GET(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if q == "" {
@@ -253,27 +354,34 @@ func GET(w http.ResponseWriter, r *http.Request) {
 		limit = 18
 	}
 
+	cache := "public, s-maxage=1800, stale-while-revalidate=86400"
+
 	switch source {
 	case "met":
 		if payload, ok := fetchMet(q, page, limit); ok {
-			writeArtJSON(w, http.StatusOK, payload, "public, s-maxage=1800, stale-while-revalidate=86400")
+			writeArtJSON(w, http.StatusOK, payload, cache)
+			return
+		}
+	case "cma", "cleveland":
+		if payload, ok := fetchCleveland(q, page, limit); ok {
+			writeArtJSON(w, http.StatusOK, payload, cache)
 			return
 		}
 	case "aic", "":
 		if payload, ok := fetchAIC(q, page, limit); ok {
-			writeArtJSON(w, http.StatusOK, payload, "public, s-maxage=1800, stale-while-revalidate=86400")
+			writeArtJSON(w, http.StatusOK, payload, cache)
 			return
 		}
 		if source == "aic" {
 			break
 		}
 		if payload, ok := fetchMet(q, page, limit); ok {
-			writeArtJSON(w, http.StatusOK, payload, "public, s-maxage=1800, stale-while-revalidate=86400")
+			writeArtJSON(w, http.StatusOK, payload, cache)
 			return
 		}
 	default:
 		if payload, ok := fetchAIC(q, page, limit); ok {
-			writeArtJSON(w, http.StatusOK, payload, "public, s-maxage=1800, stale-while-revalidate=86400")
+			writeArtJSON(w, http.StatusOK, payload, cache)
 			return
 		}
 	}

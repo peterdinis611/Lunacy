@@ -14,7 +14,7 @@ import {
 } from "@/lib/media-apis"
 
 type MediaMode = "photos" | "art" | "avatars"
-type ArtSource = "aic" | "met"
+type ArtSource = "aic" | "met" | "cma"
 
 function Attribution({
   text,
@@ -171,6 +171,7 @@ export function MediaBrowser({
             [
               ["aic", "Art Institute"],
               ["met", "The Met"],
+              ["cma", "Cleveland"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -327,8 +328,13 @@ export function MediaBrowser({
       )}
       {mode === "art" && artQuery.data?.source && artQuery.data.source !== "none" && (
         <p className="font-mono text-[10px] text-[var(--muted)]">
-          Zdroj: {artQuery.data.source === "aic" ? "Art Institute of Chicago" : "The Met"} ·
-          public domain
+          Zdroj:{" "}
+          {artQuery.data.source === "aic"
+            ? "Art Institute of Chicago"
+            : artQuery.data.source === "cma"
+              ? "Cleveland Museum of Art"
+              : "The Met"}{" "}
+          · public domain
         </p>
       )}
     </div>

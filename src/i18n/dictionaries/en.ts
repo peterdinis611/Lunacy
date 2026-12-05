@@ -71,7 +71,7 @@ const en: Dictionary = {
       },
       {
         title: "Stock photos & art",
-        body: "Pexels, Pixabay, Unsplash plus public-domain works from The Met and AIC.",
+        body: "Picsum photos plus public-domain works from The Met, AIC, and Cleveland Museum.",
       },
       {
         title: "Iconify & avatars",

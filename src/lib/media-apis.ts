@@ -92,6 +92,36 @@ export type AvatarsResponse = {
   error?: string
 }
 
+export type GradientItem = {
+  id: string
+  name: string
+  colors: string[]
+  css: string
+  fill: string
+}
+
+export type GradientsResponse = {
+  gradients: GradientItem[]
+  source: string
+  total: number
+  error?: string
+}
+
+export type QuoteItem = {
+  id: string
+  text: string
+  author: string
+  tags?: string[]
+  length?: number
+}
+
+export type QuotesResponse = {
+  quotes: QuoteItem[]
+  source: string
+  total: number
+  error?: string
+}
+
 async function getJSON<T>(url: string): Promise<T> {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Request failed: ${url}`)
@@ -122,7 +152,7 @@ export function fetchIcons(opts: { q: string; prefix?: string; limit?: number })
 
 export function fetchArt(opts: {
   q: string
-  source?: "aic" | "met" | "auto"
+  source?: "aic" | "met" | "cma" | "auto"
   page?: number
   limit?: number
 }) {
@@ -132,6 +162,21 @@ export function fetchArt(opts: {
   if (opts.page) params.set("page", String(opts.page))
   if (opts.limit) params.set("limit", String(opts.limit))
   return getJSON<ArtResponse>(`/api/art?${params}`)
+}
+
+export function fetchGradients(opts: { q?: string; limit?: number } = {}) {
+  const params = new URLSearchParams()
+  if (opts.q) params.set("q", opts.q)
+  if (opts.limit) params.set("limit", String(opts.limit))
+  return getJSON<GradientsResponse>(`/api/gradients?${params}`)
+}
+
+export function fetchQuotes(opts: { q?: string; limit?: number; page?: number } = {}) {
+  const params = new URLSearchParams()
+  if (opts.q) params.set("q", opts.q)
+  if (opts.limit) params.set("limit", String(opts.limit))
+  if (opts.page) params.set("page", String(opts.page))
+  return getJSON<QuotesResponse>(`/api/quotes?${params}`)
 }
 
 export function fetchColorHarmonies(opts: { hex: string; remote?: boolean }) {

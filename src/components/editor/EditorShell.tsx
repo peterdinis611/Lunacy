@@ -1,0 +1,628 @@
+"use client"
+
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  Check,
+  ChevronDown,
+  Cloud,
+  CloudOff,
+  Download,
+  FileCode2,
+  FileJson,
+  ImageDown,
+  Keyboard,
+  RefreshCw,
+  Redo2,
+  Save,
+  Undo2,
+} from "lucide-react"
+import { useMutation, useQuery } from "convex/react"
+import { api } from "@convex/_generated/api"
+import type { Id } from "@convex/_generated/dataModel"
+import { useDesignStore } from "@/store/design-store"
+import { exportFileJson, exportFilePng, exportFileSvg } from "@/lib/export-board"
+import { BRAND_ACCENT, BRAND_PREFIX } from "@/lib/site"
+import type { Shape } from "@/lib/types"
+import { BottomBar } from "./BottomBar"
+import { Canvas } from "./Canvas"
+import { CanvaSidebar } from "./CanvaSidebar"
+import { ContextBar } from "./ContextBar"
+import { EditorHotkeys } from "./EditorHotkeys"
+import { EditorMenu } from "./EditorMenu"
+import { ShortcutsPanel } from "./ShortcutsPanel"
+
+const AUTO_REFRESH_KEY = "lunacy_editor_autorefresh"
+
+export function EditorShell({ fileId }: { fileId: string }) {
+  const remoteFile = useQuery(
+    api.files.get,
+    fileId ? { id: fileId as Id<"files"> } : "skip",
+  )
+  const saveFile = useMutation(api.files.save)
+  const renameRemote = useMutation(api.files.rename)
+  const createFile = useMutation(api.files.create)
+  const router = useRouter()
+
+  const hydrateFile = useDesignStore((s) => s.hydrateFile)
+  const clearActiveFile = useDesignStore((s) => s.clearActiveFile)
+  const file = useDesignStore((s) => s.activeFile())
+  const board = useDesignStore((s) => s.activeBoard())
+  const renameFile = useDesignStore((s) => s.renameFile)
+  const revision = useDesignStore((s) => s.revision)
+  const setZoom = useDesignStore((s) => s.setZoom)
+  const setPan = useDesignStore((s) => s.setPan)
+  const undo = useDesignStore((s) => s.undo)
+  const redo = useDesignStore((s) => s.redo)
+  const canUndo = useDesignStore((s) => s.past.length > 0)
+  const canRedo = useDesignStore((s) => s.future.length > 0)
+  const addShape = useDesignStore((s) => s.addShape)
+  const showRulers = useDesignStore((s) => s.showRulers)
+  const focusMode = useDesignStore((s) => s.focusMode)
+  const previewMode = useDesignStore((s) => s.previewMode)
+  const setFocusMode = useDesignStore((s) => s.setFocusMode)
+  const setPreviewMode = useDesignStore((s) => s.setPreviewMode)
+  const showGrid = useDesignStore((s) => s.showGrid)
+  const toggleGrid = useDesignStore((s) => s.toggleGrid)
+
+  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const exportMenuRef = useRef<HTMLDivElement | null>(null)
+  const importInputRef = useRef<HTMLInputElement | null>(null)
+  const hydratedIdRef = useRef<string | null>(null)
+  const lastRemoteUpdatedAtRef = useRef<number>(0)
+  const lastSavedRevisionRef = useRef(0)
+  const gridBeforePreview = useRef<boolean | null>(null)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [exportBusy, setExportBusy] = useState<string | null>(null)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false)
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error" | "dirty">(
+    "saved",
+  )
+  const [autoRefresh, setAutoRefresh] = useState(true)
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(AUTO_REFRESH_KEY)
+      if (stored === "0") setAutoRefresh(false)
+      if (stored === "1") setAutoRefresh(true)
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  function toggleAutoRefresh() {
+    setAutoRefresh((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(AUTO_REFRESH_KEY, next ? "1" : "0")
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }
+
+  const persistFile = useCallback(async () => {
+    const current = useDesignStore.getState().activeFile()
+    if (!current) return false
+    setSaveState("saving")
+    try {
+      await saveFile({
+        id: current.id as Id<"files">,
+        shapes: current.shapes,
+        name: current.name,
+      })
+      lastSavedRevisionRef.current = useDesignStore.getState().revision
+      lastRemoteUpdatedAtRef.current = Date.now()
+      setSaveState("saved")
+      return true
+    } catch {
+      setSaveState("error")
+      return false
+    }
+  }, [saveFile])
+
+  const fitBoard = useCallback(() => {
+    const vp = viewportRef.current
+    const activeBoard = useDesignStore.getState().activeBoard()
+    if (!vp || !activeBoard) return
+    const pad = 76
+    const availW = Math.max(200, vp.clientWidth - pad * 2)
+    const availH = Math.max(200, vp.clientHeight - pad * 2)
+    const nextZoom = Math.min(
+      1.15,
+      Math.max(0.25, Math.min(availW / activeBoard.w, availH / activeBoard.h)),
+    )
+    const panX = Math.round(
+      (vp.clientWidth - activeBoard.w * nextZoom) / 2 - activeBoard.x * nextZoom,
+    )
+    const panY = Math.round(
+      (vp.clientHeight - activeBoard.h * nextZoom) / 2 - activeBoard.y * nextZoom,
+    )
+    setZoom(nextZoom)
+    setPan(panX, panY)
+  }, [setPan, setZoom])
+
+  useEffect(() => {
+    if (!remoteFile) return
+
+    const isFirstHydrate = hydratedIdRef.current !== remoteFile.id
+    const remoteNewer =
+      remoteFile.updatedAt > lastRemoteUpdatedAtRef.current &&
+      revision === lastSavedRevisionRef.current &&
+      saveState === "saved"
+
+    // Initial load, or pull remote changes when autorefresh is on and local is clean.
+    if (!isFirstHydrate && !(autoRefresh && remoteNewer)) return
+
+    hydrateFile({
+      id: remoteFile.id,
+      name: remoteFile.name,
+      updatedAt: remoteFile.updatedAt,
+      shapes: (remoteFile.shapes as Shape[]) ?? [],
+    })
+    hydratedIdRef.current = remoteFile.id
+    lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
+    lastSavedRevisionRef.current = useDesignStore.getState().revision
+    setSaveState("saved")
+
+    if (!isFirstHydrate) return
+    const id = requestAnimationFrame(() => fitBoard())
+    return () => cancelAnimationFrame(id)
+  }, [
+    remoteFile,
+    hydrateFile,
+    fitBoard,
+    autoRefresh,
+    revision,
+    saveState,
+  ])
+
+  useEffect(() => {
+    return () => {
+      clearActiveFile()
+      hydratedIdRef.current = null
+    }
+  }, [clearActiveFile])
+
+  useEffect(() => {
+    if (!file || revision === 0) return
+    if (hydratedIdRef.current !== file.id) return
+    if (revision === lastSavedRevisionRef.current) return
+
+    if (!autoRefresh) {
+      setSaveState("dirty")
+      return
+    }
+
+    setSaveState("saving")
+    const timer = window.setTimeout(() => {
+      void persistFile()
+    }, 450)
+
+    return () => window.clearTimeout(timer)
+  }, [revision, file?.id, autoRefresh, persistFile])
+
+  // Periodic safety sync while autorefresh is on.
+  useEffect(() => {
+    if (!autoRefresh || !file) return
+    const timer = window.setInterval(() => {
+      const state = useDesignStore.getState()
+      if (state.revision === lastSavedRevisionRef.current) return
+      if (hydratedIdRef.current !== file.id) return
+      void persistFile()
+    }, 15_000)
+    return () => window.clearInterval(timer)
+  }, [autoRefresh, file?.id, persistFile])
+
+  // Turning autorefresh back on flushes any pending local edits.
+  useEffect(() => {
+    if (!autoRefresh || !file) return
+    if (revision === 0) return
+    if (revision === lastSavedRevisionRef.current) return
+    void persistFile()
+  }, [autoRefresh]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportOpen(false)
+      }
+    }
+    window.addEventListener("mousedown", close)
+    return () => window.removeEventListener("mousedown", close)
+  }, [])
+
+  async function runExport(kind: "png" | "svg" | "json") {
+    if (!file) return
+    setExportBusy(kind)
+    try {
+      if (kind === "png") await exportFilePng(file)
+      if (kind === "svg") exportFileSvg(file)
+      if (kind === "json") exportFileJson(file)
+    } finally {
+      setExportBusy(null)
+      setExportOpen(false)
+    }
+  }
+
+  async function duplicateCurrentFile() {
+    if (!file) return
+    const id = await createFile({
+      name: `${file.name} kópia`,
+      shapes: structuredClone(file.shapes),
+    })
+    router.push(`/file/${id}`)
+  }
+
+  function renameCurrentFile() {
+    if (!file) return
+    const next = window.prompt("Nový názov súboru", file.name)
+    if (!next?.trim()) return
+    renameFile(file.id, next.trim())
+    void renameRemote({ id: file.id as Id<"files">, name: next.trim() })
+  }
+
+  function importImageFile(fileList: FileList | null) {
+    const picked = fileList?.[0]
+    if (!picked) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const src = String(reader.result ?? "")
+      if (!src) return
+      const isSvg =
+        picked.type === "image/svg+xml" || picked.name.toLowerCase().endsWith(".svg")
+      addShape({
+        type: "image",
+        name: picked.name.replace(/\.[^.]+$/, "") || (isSvg ? "SVG" : "Obrázok"),
+        src,
+        w: isSvg ? 160 : 280,
+        h: isSvg ? 160 : 200,
+        fill: "transparent",
+        radius: 0,
+      })
+    }
+    reader.readAsDataURL(picked)
+  }
+
+  useEffect(() => {
+    if (previewMode) {
+      if (gridBeforePreview.current === null) {
+        gridBeforePreview.current = showGrid
+      }
+      if (showGrid) toggleGrid()
+    } else if (gridBeforePreview.current !== null) {
+      if (gridBeforePreview.current !== showGrid) toggleGrid()
+      gridBeforePreview.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewMode])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && (focusMode || previewMode)) {
+        setFocusMode(false)
+        setPreviewMode(false)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [focusMode, previewMode, setFocusMode, setPreviewMode])
+
+  if (remoteFile === undefined) {
+    return (
+      <div className="app-shell flex h-full items-center justify-center bg-[var(--ink)] text-sm text-[var(--muted)]">
+        Načítavam súbor…
+      </div>
+    )
+  }
+
+  if (remoteFile === null || !file) {
+    return (
+      <div className="app-shell flex h-full items-center justify-center bg-[var(--ink)] text-sm text-[var(--muted)]">
+        Súbor sa nenašiel.{" "}
+        <Link href="/workspace" className="ml-2 font-medium text-[var(--accent)] hover:underline">
+          Späť na súbory
+        </Link>
+      </div>
+    )
+  }
+
+  const hideChrome = focusMode || previewMode
+
+  return (
+    <div
+      className={[
+        "app-shell relative flex h-full flex-col bg-[var(--ink)]",
+        previewMode ? "editor-preview-mode" : "",
+        focusMode ? "editor-focus-mode" : "",
+      ].join(" ")}
+    >
+      <input
+        ref={importInputRef}
+        type="file"
+        accept="image/*,.svg,image/svg+xml"
+        className="hidden"
+        onChange={(e) => {
+          importImageFile(e.target.files)
+          e.target.value = ""
+        }}
+      />
+      <EditorHotkeys
+        onFitBoard={fitBoard}
+        onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
+        onExportJson={() => void runExport("json")}
+      />
+      <ShortcutsPanel open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      {whatsNewOpen ? (
+        <div className="editor-whatsnew">
+          <div className="editor-whatsnew-card">
+            <h3>Čo je nové</h3>
+            <ul>
+              <li>Rozšírené menu: Súbor, Úpravy, Zobrazenie, Usporiadať, Vložiť</li>
+              <li>Kopírovať / vložiť tvary, skupiny, zamknutie, otočenie 90°</li>
+              <li>Focus režim, náhľad, pravítka, zmena veľkosti dosky</li>
+              <li>Import obrázka / SVG zo Súbor menu</li>
+            </ul>
+            <button type="button" onClick={() => setWhatsNewOpen(false)}>
+              Rozumiem
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {!hideChrome ? (
+      <header className="editor-top editor-chrome-in">
+        <div className="editor-top-left">
+          <Link href="/workspace" className="editor-brand" title="Späť na súbory">
+            <span className="editor-brand-tile" aria-hidden="true">
+              L
+            </span>
+            <span className="editor-brand-name">
+              {BRAND_PREFIX}
+              <em>{BRAND_ACCENT}</em>
+            </span>
+          </Link>
+
+          <div className="editor-top-cluster">
+            <EditorMenu
+              onExport={(kind) => void runExport(kind)}
+              onFitBoard={fitBoard}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+              onDuplicateFile={() => void duplicateCurrentFile()}
+              onRenameFile={renameCurrentFile}
+              onImportImage={() => importInputRef.current?.click()}
+              onWhatsNew={() => setWhatsNewOpen(true)}
+              exportBusy={exportBusy}
+            />
+          </div>
+
+          <div className="editor-history">
+            <button
+              type="button"
+              title="Späť (⌘Z)"
+              disabled={!canUndo}
+              onClick={undo}
+              className="editor-icon-btn"
+            >
+              <Undo2 className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              title="Znova (⌘⇧Z)"
+              disabled={!canRedo}
+              onClick={redo}
+              className="editor-icon-btn"
+            >
+              <Redo2 className="size-3.5" />
+            </button>
+          </div>
+
+          <div className="editor-title-wrap">
+            <input
+              aria-label="Názov dizajnu"
+              value={file.name}
+              onChange={(e) => {
+                const name = e.target.value
+                renameFile(file.id, name)
+                void renameRemote({ id: file.id as Id<"files">, name })
+              }}
+              className="editor-title-input"
+            />
+          </div>
+
+          <div className="editor-sync">
+            <button
+              type="button"
+              onClick={toggleAutoRefresh}
+              title={
+                autoRefresh
+                  ? "Autorefresh zapnutý — automatické ukladanie a sync"
+                  : "Autorefresh vypnutý — ukladaj manuálne"
+              }
+              aria-pressed={autoRefresh}
+              className={[
+                "editor-sync-auto",
+                autoRefresh ? "is-on" : "",
+              ].join(" ")}
+            >
+              <RefreshCw
+                className={[
+                  "size-3",
+                  autoRefresh && saveState === "saving" ? "animate-spin" : "",
+                ].join(" ")}
+              />
+              Auto
+            </button>
+            <span
+              className={[
+                "editor-sync-status",
+                saveState === "error"
+                  ? "is-error"
+                  : saveState === "dirty"
+                    ? "is-dirty"
+                    : saveState === "saving"
+                      ? "is-saving"
+                      : "is-saved",
+              ].join(" ")}
+            >
+              {saveState === "saving" ? (
+                <>
+                  <Cloud className="size-3" />
+                  Ukladám
+                </>
+              ) : saveState === "error" ? (
+                <>
+                  <CloudOff className="size-3" />
+                  Chyba
+                </>
+              ) : saveState === "dirty" ? (
+                <>
+                  <CloudOff className="size-3" />
+                  Neuložené
+                </>
+              ) : (
+                <>
+                  <Check className="size-3" />
+                  Uložené
+                </>
+              )}
+            </span>
+            {!autoRefresh && saveState !== "saved" ? (
+              <button
+                type="button"
+                onClick={() => void persistFile()}
+                disabled={saveState === "saving"}
+                className="editor-sync-save"
+              >
+                <Save className="size-3" />
+                Uložiť
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="editor-top-right">
+          {board ? (
+            <span className="editor-dims">
+              {Math.round(board.w)}
+              <i>×</i>
+              {Math.round(board.h)}
+            </span>
+          ) : null}
+
+          <button
+            type="button"
+            title="Klávesové skratky (⌘/)"
+            onClick={() => setShortcutsOpen(true)}
+            className="editor-icon-btn"
+          >
+            <Keyboard className="size-3.5" />
+          </button>
+
+          <div ref={exportMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setExportOpen((v) => !v)}
+              className="editor-export-btn"
+              aria-expanded={exportOpen}
+            >
+              <Download className="size-3.5" />
+              <span>Exportovať</span>
+              <ChevronDown className="size-3.5 opacity-80" />
+            </button>
+
+            {exportOpen ? (
+              <div className="editor-popover editor-popover-end">
+                <button
+                  type="button"
+                  disabled={exportBusy !== null}
+                  onClick={() => runExport("png")}
+                  className="editor-popover-item"
+                >
+                  <ImageDown className="size-4 text-[var(--accent)]" />
+                  <span>
+                    <strong>
+                      {exportBusy === "png" ? "Generujem PNG…" : "Stiahnuť PNG"}
+                    </strong>
+                    <small>Vysoké rozlíšenie 2×</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={exportBusy !== null}
+                  onClick={() => runExport("svg")}
+                  className="editor-popover-item"
+                >
+                  <FileCode2 className="size-4 text-[var(--accent-2)]" />
+                  <span>
+                    <strong>Stiahnuť SVG</strong>
+                    <small>Čistý vektorový formát</small>
+                  </span>
+                </button>
+                <div className="editor-popover-sep" />
+                <button
+                  type="button"
+                  disabled={exportBusy !== null}
+                  onClick={() => runExport("json")}
+                  className="editor-popover-item"
+                >
+                  <FileJson className="size-4 text-[var(--muted)]" />
+                  <span>
+                    <strong>Export JSON</strong>
+                    <small>Záloha projektu</small>
+                  </span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </header>
+      ) : (
+        <button
+          type="button"
+          className="editor-exit-focus"
+          onClick={() => {
+            setFocusMode(false)
+            setPreviewMode(false)
+          }}
+        >
+          Esc · Ukončiť {previewMode ? "náhľad" : "focus"}
+        </button>
+      )}
+
+      <div className="editor-chrome-in-delay relative flex min-h-0 flex-1">
+        {!hideChrome ? <CanvaSidebar onFitBoard={fitBoard} /> : null}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {!hideChrome ? <ContextBar /> : null}
+          <div className="relative min-h-0 flex-1">
+            {showRulers && board ? (
+              <>
+                <div className="editor-ruler editor-ruler-x" aria-hidden="true">
+                  {Array.from({ length: Math.ceil(board.w / 50) + 1 }).map((_, i) => (
+                    <span key={i} style={{ left: i * 50 }}>
+                      {i * 50}
+                    </span>
+                  ))}
+                </div>
+                <div className="editor-ruler editor-ruler-y" aria-hidden="true">
+                  {Array.from({ length: Math.ceil(board.h / 50) + 1 }).map((_, i) => (
+                    <span key={i} style={{ top: i * 50 }}>
+                      {i * 50}
+                    </span>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            <Canvas viewportRef={viewportRef} />
+          </div>
+          {!hideChrome ? <BottomBar onFitBoard={fitBoard} /> : null}
+        </div>
+      </div>
+    </div>
+  )
+}

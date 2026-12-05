@@ -1,0 +1,50 @@
+[
+ {
+  "file": "public/media/design-for-a-wall-decoration-over-an.jpg",
+  "media": "image",
+  "ref": "met:339082",
+  "title": "Design for a Wall Decoration over an Arched Doorway with Grimani Arms",
+  "creator": "Bernardino India",
+  "creatorUrl": null,
+  "date": "1528–90",
+  "license": "public domain (CC0)",
+  "licenseCode": "cc0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "creditRequired": false,
+  "page": "https://www.metmuseum.org/art/collection/search/339082",
+  "via": "The Metropolitan Museum of Art",
+  "image": "https://images.metmuseum.org/CRDImages/dp/original/DP810230.jpg",
+  "width": 3460,
+  "height": 1924,
+  "bytes": 1600526,
+  "credit": "\"Design for a Wall Decoration over an Arched Doorway with Grimani Arms\" by Bernardino India, 1528–90, public domain (CC0), via The Metropolitan Museum of Art",
+  "notes": [],
+  "saved": "2026-12-04T18:43:48.390Z"
+ },
+ {
+  "file": "public/media/writing-with-fountain-pen.webm",
+  "media": "video",
+  "poster": "public/media/writing-with-fountain-pen-poster.jpg",
+  "ref": "commons:126755573",
+  "title": "Writing with fountain pen",
+  "creator": "Wasiul Bahar",
+  "creatorUrl": null,
+  "date": "2022-12-18",
+  "license": "CC BY-SA 4.0",
+  "licenseCode": "by-sa",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "creditRequired": true,
+  "page": "https://commons.wikimedia.org/wiki/File:Writing_with_fountain_pen.mpg",
+  "via": "Wikimedia Commons",
+  "video": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/73/Writing_with_fountain_pen.mpg/Writing_with_fountain_pen.mpg.480p.vp9.webm",
+  "width": 854,
+  "height": 436,
+  "duration": 0.4,
+  "bytes": 436385,
+  "credit": "\"Writing with fountain pen\" by Wasiul Bahar, CC BY-SA 4.0, via Wikimedia Commons",
+  "notes": [
+   "Share-alike: an altered version (recoloured, combined with other pictures) must be shared under the same licence."
+  ],
+  "saved": "2026-12-04T18:43:50.340Z"
+ }
+]

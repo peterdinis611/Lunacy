@@ -1,0 +1,15 @@
+import type { Metadata } from "next"
+import { Dashboard } from "@/components/dashboard/Dashboard"
+import { getRequestDictionary } from "@/i18n/server"
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getRequestDictionary()
+  return {
+    title: dict.meta.workspaceTitle,
+    robots: { index: false, follow: true },
+  }
+}
+
+export default function WorkspacePage() {
+  return <Dashboard />
+}

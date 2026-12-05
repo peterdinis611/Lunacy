@@ -1,0 +1,919 @@
+"use client"
+
+import { create } from "zustand"
+import { nanoid } from "nanoid"
+import type {
+  DesignFile,
+  Shape,
+  ShapeType,
+  SidebarTab,
+  StyleClipboard,
+  Tool,
+} from "@/lib/types"
+
+type HistorySnapshot = Shape[]
+
+type DesignStore = {
+  files: DesignFile[]
+  activeFileId: string | null
+  tool: Tool
+  selectedId: string | null
+  editingTextId: string | null
+  sidebarTab: SidebarTab | null
+  zoom: number
+  panX: number
+  panY: number
+  snapToGuides: boolean
+  showGrid: boolean
+  showRulers: boolean
+  focusMode: boolean
+  previewMode: boolean
+  selectedIds: string[]
+  shapeClipboard: Shape[] | null
+  styleClipboard: StyleClipboard | null
+  past: HistorySnapshot[]
+  future: HistorySnapshot[]
+
+  hydrateFile: (file: DesignFile) => void
+  renameFile: (id: string, name: string) => void
+  openFile: (id: string) => void
+  clearActiveFile: () => void
+  revision: number
+
+  setTool: (tool: Tool) => void
+  setSidebarTab: (tab: SidebarTab | null) => void
+  select: (id: string | null) => void
+  selectAll: () => void
+  setEditingTextId: (id: string | null) => void
+  setZoom: (zoom: number) => void
+  zoomBy: (delta: number) => void
+  setPan: (x: number, y: number) => void
+  toggleSnap: () => void
+  toggleGrid: () => void
+  toggleRulers: () => void
+  toggleFocusMode: () => void
+  togglePreviewMode: () => void
+  setFocusMode: (on: boolean) => void
+  setPreviewMode: (on: boolean) => void
+
+  snapshotHistory: () => void
+  undo: () => void
+  redo: () => void
+
+  addShape: (partial: Partial<Shape> & { type: ShapeType }) => string
+  updateShape: (id: string, patch: Partial<Shape>, recordHistory?: boolean) => void
+  removeShape: (id: string) => void
+  duplicateShape: (id: string) => string | null
+  flipShape: (id: string, axis: "x" | "y") => void
+  rotateShapeBy: (id: string, degrees: number) => void
+  toggleLock: (id: string) => void
+  copyShapes: () => void
+  pasteShapes: () => void
+  groupSelected: () => void
+  ungroupSelected: () => void
+  copyStyle: (id: string) => void
+  pasteStyle: (id: string) => void
+  invertShapeColors: (id: string) => void
+  desaturateShape: (id: string) => void
+  bringForward: (id: string) => void
+  sendBackward: (id: string) => void
+  bringToFront: (id: string) => void
+  sendToBack: (id: string) => void
+  alignShape: (
+    id: string,
+    alignment: "left" | "centerX" | "right" | "top" | "centerY" | "bottom"
+  ) => void
+  alignSelected: (
+    alignment: "left" | "centerX" | "right" | "top" | "centerY" | "bottom"
+  ) => void
+  distributeSelected: (axis: "horizontal" | "vertical") => void
+
+  applyTemplate: (shapes: Omit<Shape, "id">[]) => void
+  setBoardBackground: (fill: string, gradient?: string) => void
+  resizeBoard: (w: number, h: number) => void
+
+  activeFile: () => DesignFile | null
+  selectedShape: () => Shape | null
+  activeBoard: () => Shape | null
+  mutableSelectedIds: () => string[]
+}
+
+const defaultShape = (type: ShapeType): Omit<Shape, "id" | "name"> => ({
+  type,
+  x: 160,
+  y: 160,
+  w:
+    type === "text"
+      ? 280
+      : type === "line"
+        ? 220
+        : type === "image"
+          ? 260
+          : type === "arrow"
+            ? 220
+            : 180,
+  h:
+    type === "text"
+      ? 56
+      : type === "line"
+        ? 4
+        : type === "image"
+          ? 200
+          : type === "ellipse" || type === "star" || type === "hexagon" || type === "heart"
+            ? 160
+            : type === "arrow"
+              ? 72
+              : type === "diamond"
+                ? 160
+                : 120,
+  fill:
+    type === "frame"
+      ? "#ffffff"
+      : type === "text"
+        ? "#f4f4f7"
+        : type === "ellipse"
+          ? "#31efb8"
+          : type === "star"
+            ? "#ffb020"
+            : type === "triangle"
+              ? "#38bdf8"
+              : type === "hexagon"
+                ? "#a855f7"
+                : type === "diamond"
+                  ? "#22c55e"
+                  : type === "arrow"
+                    ? "#ff3270"
+                    : type === "heart"
+                      ? "#ff3270"
+                      : "#ff3270",
+  stroke: type === "frame" ? "#343442" : type === "line" ? "#f4f4f7" : "transparent",
+  strokeWidth: type === "frame" ? 1 : type === "line" ? 4 : 0,
+  radius: type === "ellipse" ? 999 : type === "frame" || type === "line" ? 0 : 12,
+  opacity: 1,
+  rotation: 0,
+  shadow: false,
+  glow: false,
+  blur: 0,
+  flipX: false,
+  flipY: false,
+  blendMode: "normal",
+  brightness: 100,
+  contrast: 100,
+  saturate: 100,
+  text: type === "text" ? "Klikni dvakrát pre úpravu" : undefined,
+  fontSize: 32,
+  fontFamily: "var(--font-outfit), sans-serif",
+  fontWeight: 600,
+  fontStyle: "normal",
+  textAlign: "left",
+  letterSpacing: 0,
+  lineHeight: 1.2,
+  visible: true,
+  locked: false,
+})
+
+const MAX_HISTORY = 40
+
+function pushPast(past: HistorySnapshot[], current: Shape[]): HistorySnapshot[] {
+  const next = [...past, structuredClone(current)]
+  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next
+}
+
+export const useDesignStore = create<DesignStore>()((set, get) => ({
+      files: [],
+      activeFileId: null,
+      tool: "select",
+      selectedId: null,
+      editingTextId: null,
+      sidebarTab: "templates",
+      zoom: 1,
+      panX: 80,
+      panY: 48,
+      snapToGuides: true,
+      showGrid: false,
+      showRulers: false,
+      focusMode: false,
+      previewMode: false,
+      selectedIds: [],
+      shapeClipboard: null,
+      styleClipboard: null,
+      past: [],
+      future: [],
+      revision: 0,
+
+      hydrateFile: (file) =>
+        set({
+          files: [structuredClone(file)],
+          activeFileId: file.id,
+          selectedId: null,
+          selectedIds: [],
+          editingTextId: null,
+          tool: "select",
+          past: [],
+          future: [],
+          revision: 0,
+          focusMode: false,
+          previewMode: false,
+        }),
+
+      renameFile: (id, name) =>
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === id ? { ...f, name, updatedAt: Date.now() } : f
+          ),
+        })),
+
+      clearActiveFile: () =>
+        set({
+          files: [],
+          activeFileId: null,
+          selectedId: null,
+          selectedIds: [],
+          editingTextId: null,
+          past: [],
+          future: [],
+          revision: 0,
+          focusMode: false,
+          previewMode: false,
+        }),
+
+      openFile: (id) =>
+        set({
+          activeFileId: id,
+          selectedId: null,
+          selectedIds: [],
+          editingTextId: null,
+          tool: "select",
+          zoom: 1,
+          panX: 60,
+          panY: 40,
+          past: [],
+          future: [],
+        }),
+
+      setTool: (tool) =>
+        set({
+          tool,
+          selectedId: tool === "select" ? get().selectedId : null,
+          selectedIds: tool === "select" ? get().selectedIds : [],
+          editingTextId: null,
+        }),
+
+      setSidebarTab: (sidebarTab) => set({ sidebarTab }),
+
+      select: (id) =>
+        set((s) => ({
+          selectedId: id,
+          selectedIds: id ? [id] : [],
+          editingTextId: s.editingTextId === id ? s.editingTextId : null,
+          tool: "select",
+        })),
+
+      selectAll: () => {
+        const file = get().activeFile()
+        if (!file) return
+        const ids = file.shapes
+          .filter((s) => s.type !== "frame" && s.visible !== false)
+          .map((s) => s.id)
+        set({
+          selectedIds: ids,
+          selectedId: ids[ids.length - 1] ?? null,
+          tool: "select",
+          editingTextId: null,
+        })
+      },
+
+      setEditingTextId: (editingTextId) => set({ editingTextId }),
+      setZoom: (zoom) => set({ zoom: Math.min(2.5, Math.max(0.25, zoom)) }),
+      zoomBy: (delta) => {
+        const current = get().zoom
+        get().setZoom(Number((current + delta).toFixed(2)))
+      },
+      setPan: (panX, panY) => set({ panX, panY }),
+      toggleSnap: () => set((s) => ({ snapToGuides: !s.snapToGuides })),
+      toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
+      toggleRulers: () => set((s) => ({ showRulers: !s.showRulers })),
+      toggleFocusMode: () =>
+        set((s) => ({
+          focusMode: !s.focusMode,
+          previewMode: s.focusMode ? s.previewMode : false,
+        })),
+      togglePreviewMode: () =>
+        set((s) => ({
+          previewMode: !s.previewMode,
+          focusMode: !s.previewMode ? true : s.focusMode,
+        })),
+      setFocusMode: (focusMode) => set({ focusMode }),
+      setPreviewMode: (previewMode) => set({ previewMode, focusMode: previewMode }),
+
+      snapshotHistory: () => {
+        const file = get().activeFile()
+        if (!file) return
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+        }))
+      },
+
+      undo: () => {
+        const { past, future } = get()
+        const file = get().activeFile()
+        if (!file || past.length === 0) return
+        const previous = past[past.length - 1]!
+        set((s) => ({
+          past: s.past.slice(0, -1),
+          future: [structuredClone(file.shapes), ...future].slice(0, MAX_HISTORY),
+          selectedId: null,
+          editingTextId: null,
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, shapes: previous, updatedAt: Date.now() }
+              : f
+          ),
+        }))
+      },
+
+      redo: () => {
+        const { past, future } = get()
+        const file = get().activeFile()
+        if (!file || future.length === 0) return
+        const next = future[0]!
+        set((s) => ({
+          past: pushPast(past, file.shapes),
+          future: s.future.slice(1),
+          selectedId: null,
+          editingTextId: null,
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, shapes: next, updatedAt: Date.now() }
+              : f
+          ),
+        }))
+      },
+
+      addShape: (partial) => {
+        const id = nanoid(8)
+        const file = get().activeFile()
+        const board = get().activeBoard()
+        const base = defaultShape(partial.type)
+
+        const w = partial.w ?? base.w
+        const h = partial.h ?? base.h
+        const offset = ((file?.shapes.length ?? 0) % 6) * 14
+        const defaultX = board
+          ? Math.round(board.x + (board.w - w) / 2 + offset - 28)
+          : base.x + offset
+        const defaultY = board
+          ? Math.round(board.y + (board.h - h) / 2 + offset - 28)
+          : base.y + offset
+
+        const labelMap: Record<ShapeType, string> = {
+          frame: "Board",
+          rect: "Obdĺžnik",
+          ellipse: "Kruh",
+          triangle: "Trojuholník",
+          star: "Hviezda",
+          hexagon: "Šesťuholník",
+          diamond: "Kosoštvorec",
+          arrow: "Šípka",
+          heart: "Srdce",
+          line: "Čiara",
+          text: "Text",
+          image: "Obrázok",
+        }
+
+        const shape: Shape = {
+          id,
+          name: partial.name ?? `${labelMap[partial.type]} ${(file?.shapes.length ?? 0) + 1}`,
+          ...base,
+          x: partial.x ?? defaultX,
+          y: partial.y ?? defaultY,
+          ...partial,
+        }
+
+        const fileId = get().activeFileId
+        if (!fileId || !file) return id
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === fileId
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: [...f.shapes, shape],
+                }
+              : f
+          ),
+          selectedId: id,
+          tool: "select",
+        }))
+        return id
+      },
+
+      updateShape: (id, patch, recordHistory = false) => {
+        const file = get().activeFile()
+        if (!file) return
+        set((s) => ({
+          ...(recordHistory
+            ? { past: pushPast(s.past, file.shapes), future: [] }
+            : {}),
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.map((sh) => {
+                    if (sh.id !== id) return sh
+                    const next: Shape = { ...sh, ...patch }
+                    // Explicitly clear optional fields when patch sets them to undefined
+                    // (spread alone keeps the old key in some cases / JSON round-trips).
+                    if ("gradient" in patch && patch.gradient == null) {
+                      delete next.gradient
+                    }
+                    return next
+                  }),
+                }
+              : f
+          ),
+        }))
+      },
+
+      removeShape: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.filter((sh) => sh.id !== id),
+                }
+              : f
+          ),
+          selectedId: s.selectedId === id ? null : s.selectedId,
+          selectedIds: s.selectedIds.filter((sid) => sid !== id),
+          editingTextId: s.editingTextId === id ? null : s.editingTextId,
+        }))
+      },
+
+      duplicateShape: (id) => {
+        const file = get().activeFile()
+        if (!file) return null
+        const target = file.shapes.find((s) => s.id === id)
+        if (!target) return null
+        const copyId = nanoid(8)
+        const copy: Shape = {
+          ...structuredClone(target),
+          id: copyId,
+          name: `${target.name} kópia`,
+          x: target.x + 24,
+          y: target.y + 24,
+          locked: false,
+        }
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: [...f.shapes, copy],
+                }
+              : f
+          ),
+          selectedId: copyId,
+        }))
+        return copyId
+      },
+
+      flipShape: (id, axis) => {
+        const shape = get().selectedShape()
+        const file = get().activeFile()
+        const target = file?.shapes.find((s) => s.id === id) ?? shape
+        if (!target || target.type === "frame") return
+        if (axis === "x") {
+          get().updateShape(id, { flipX: !target.flipX }, true)
+        } else {
+          get().updateShape(id, { flipY: !target.flipY }, true)
+        }
+      },
+
+      rotateShapeBy: (id, degrees) => {
+        const file = get().activeFile()
+        const target = file?.shapes.find((s) => s.id === id)
+        if (!target || target.type === "frame") return
+        const next = ((target.rotation ?? 0) + degrees) % 360
+        get().updateShape(id, { rotation: next < 0 ? next + 360 : next }, true)
+      },
+
+      toggleLock: (id) => {
+        const file = get().activeFile()
+        const target = file?.shapes.find((s) => s.id === id)
+        if (!target || target.type === "frame") return
+        get().updateShape(id, { locked: !target.locked }, true)
+      },
+
+      copyShapes: () => {
+        const file = get().activeFile()
+        if (!file) return
+        const ids = get().mutableSelectedIds()
+        const shapes = file.shapes.filter((s) => ids.includes(s.id))
+        if (shapes.length === 0) return
+        set({ shapeClipboard: structuredClone(shapes) })
+      },
+
+      pasteShapes: () => {
+        const file = get().activeFile()
+        const clip = get().shapeClipboard
+        if (!file || !clip?.length) return
+        const pasted: Shape[] = clip.map((s) => ({
+          ...structuredClone(s),
+          id: nanoid(8),
+          name: `${s.name} kópia`,
+          x: s.x + 28,
+          y: s.y + 28,
+          locked: false,
+          groupId: undefined,
+        }))
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: [...f.shapes, ...pasted],
+                }
+              : f
+          ),
+          selectedIds: pasted.map((p) => p.id),
+          selectedId: pasted[pasted.length - 1]?.id ?? null,
+          tool: "select",
+        }))
+      },
+
+      groupSelected: () => {
+        const file = get().activeFile()
+        const ids = get().mutableSelectedIds()
+        if (!file || ids.length < 2) return
+        const groupId = nanoid(8)
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.map((sh) =>
+                    ids.includes(sh.id) ? { ...sh, groupId } : sh
+                  ),
+                }
+              : f
+          ),
+        }))
+      },
+
+      ungroupSelected: () => {
+        const file = get().activeFile()
+        const ids = get().mutableSelectedIds()
+        if (!file || ids.length === 0) return
+        const groupIds = new Set(
+          file.shapes
+            .filter((s) => ids.includes(s.id) && s.groupId)
+            .map((s) => s.groupId as string),
+        )
+        if (groupIds.size === 0) return
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: f.shapes.map((sh) => {
+                    if (!sh.groupId || !groupIds.has(sh.groupId)) return sh
+                    const next = { ...sh }
+                    delete next.groupId
+                    return next
+                  }),
+                }
+              : f
+          ),
+        }))
+      },
+
+      copyStyle: (id) => {
+        const file = get().activeFile()
+        const shape = file?.shapes.find((s) => s.id === id)
+        if (!shape) return
+        set({
+          styleClipboard: {
+            fill: shape.fill,
+            gradient: shape.gradient,
+            stroke: shape.stroke,
+            strokeWidth: shape.strokeWidth,
+            radius: shape.radius,
+            opacity: shape.opacity,
+            shadow: shape.shadow,
+            glow: shape.glow,
+            blur: shape.blur,
+            fontSize: shape.fontSize,
+            fontFamily: shape.fontFamily,
+            fontWeight: shape.fontWeight,
+            fontStyle: shape.fontStyle,
+            textAlign: shape.textAlign,
+            letterSpacing: shape.letterSpacing,
+            lineHeight: shape.lineHeight,
+          },
+        })
+      },
+
+      pasteStyle: (id) => {
+        const clip = get().styleClipboard
+        const file = get().activeFile()
+        const shape = file?.shapes.find((s) => s.id === id)
+        if (!clip || !shape || shape.type === "frame") return
+        const patch: Partial<Shape> = {
+          fill: clip.fill,
+          gradient: clip.gradient,
+          stroke: clip.stroke,
+          strokeWidth: clip.strokeWidth,
+          radius: clip.radius,
+          opacity: clip.opacity,
+          shadow: clip.shadow,
+          glow: clip.glow,
+          blur: clip.blur,
+        }
+        if (shape.type === "text") {
+          patch.fontSize = clip.fontSize
+          patch.fontFamily = clip.fontFamily
+          patch.fontWeight = clip.fontWeight
+          patch.fontStyle = clip.fontStyle
+          patch.textAlign = clip.textAlign
+          patch.letterSpacing = clip.letterSpacing
+          patch.lineHeight = clip.lineHeight
+        }
+        get().updateShape(id, patch, true)
+      },
+
+      invertShapeColors: (id) => {
+        const file = get().activeFile()
+        const shape = file?.shapes.find((s) => s.id === id)
+        if (!shape || shape.type === "frame" || shape.type === "image") return
+        const invertHex = (value: string) => {
+          if (!value.startsWith("#") || (value.length !== 7 && value.length !== 4)) {
+            return value === "transparent" ? "#000000" : value
+          }
+          const hex =
+            value.length === 4
+              ? `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}`
+              : value
+          const num = parseInt(hex.slice(1), 16)
+          const inverted = (0xffffff ^ num).toString(16).padStart(6, "0")
+          return `#${inverted}`
+        }
+        get().updateShape(
+          id,
+          {
+            fill: invertHex(shape.fill),
+            stroke:
+              shape.stroke && shape.stroke !== "transparent"
+                ? invertHex(shape.stroke)
+                : shape.stroke,
+            gradient: undefined,
+          },
+          true,
+        )
+      },
+
+      desaturateShape: (id) => {
+        const shape = get().activeFile()?.shapes.find((s) => s.id === id)
+        if (!shape || shape.type === "frame") return
+        get().updateShape(id, { saturate: 0 }, true)
+      },
+
+      bringForward: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        const i = file.shapes.findIndex((s) => s.id === id)
+        if (i < 0 || i >= file.shapes.length - 1) return
+        const shapes = [...file.shapes]
+        ;[shapes[i], shapes[i + 1]] = [shapes[i + 1]!, shapes[i]!]
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id ? { ...f, shapes, updatedAt: Date.now() } : f
+          ),
+        }))
+      },
+
+      sendBackward: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        const i = file.shapes.findIndex((s) => s.id === id)
+        // Keep shapes above the primary board frame at index 0
+        const minIdx = file.shapes[0]?.type === "frame" && i > 0 ? 1 : 0
+        if (i <= minIdx) return
+        const shapes = [...file.shapes]
+        ;[shapes[i - 1], shapes[i]] = [shapes[i]!, shapes[i - 1]!]
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id ? { ...f, shapes, updatedAt: Date.now() } : f
+          ),
+        }))
+      },
+
+      bringToFront: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        const target = file.shapes.find((s) => s.id === id)
+        if (!target) return
+        const shapes = [...file.shapes.filter((s) => s.id !== id), target]
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id ? { ...f, shapes, updatedAt: Date.now() } : f
+          ),
+        }))
+      },
+
+      sendToBack: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        const target = file.shapes.find((s) => s.id === id)
+        if (!target) return
+        const rest = file.shapes.filter((s) => s.id !== id)
+        const hasBaseFrame = rest[0]?.type === "frame" && target.type !== "frame"
+        const shapes = hasBaseFrame
+          ? [rest[0]!, target, ...rest.slice(1)]
+          : [target, ...rest]
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id ? { ...f, shapes, updatedAt: Date.now() } : f
+          ),
+        }))
+      },
+
+      alignShape: (id, alignment) => {
+        const file = get().activeFile()
+        const board = get().activeBoard()
+        if (!file || !board) return
+        const shape = file.shapes.find((s) => s.id === id)
+        if (!shape || shape.id === board.id) return
+        const patch: Partial<Shape> = {}
+        if (alignment === "left") patch.x = board.x + 24
+        if (alignment === "centerX") patch.x = Math.round(board.x + (board.w - shape.w) / 2)
+        if (alignment === "right") patch.x = Math.round(board.x + board.w - shape.w - 24)
+        if (alignment === "top") patch.y = board.y + 24
+        if (alignment === "centerY") patch.y = Math.round(board.y + (board.h - shape.h) / 2)
+        if (alignment === "bottom") patch.y = Math.round(board.y + board.h - shape.h - 24)
+        get().updateShape(id, patch, true)
+      },
+
+      alignSelected: (alignment) => {
+        const ids = get().mutableSelectedIds()
+        if (ids.length === 0) return
+        get().snapshotHistory()
+        for (const id of ids) {
+          get().alignShape(id, alignment)
+        }
+      },
+
+      distributeSelected: (axis) => {
+        const file = get().activeFile()
+        const ids = get().mutableSelectedIds()
+        if (!file || ids.length < 3) return
+        const shapes = file.shapes
+          .filter((s) => ids.includes(s.id))
+          .sort((a, b) => (axis === "horizontal" ? a.x - b.x : a.y - b.y))
+        if (shapes.length < 3) return
+        const first = shapes[0]!
+        const last = shapes[shapes.length - 1]!
+        get().snapshotHistory()
+        if (axis === "horizontal") {
+          const span = last.x + last.w - first.x
+          const totalW = shapes.reduce((sum, s) => sum + s.w, 0)
+          const gap = (span - totalW) / (shapes.length - 1)
+          let cursor = first.x
+          shapes.forEach((s, i) => {
+            if (i === 0) {
+              cursor = s.x + s.w + gap
+              return
+            }
+            get().updateShape(s.id, { x: Math.round(cursor) }, false)
+            cursor += s.w + gap
+          })
+        } else {
+          const span = last.y + last.h - first.y
+          const totalH = shapes.reduce((sum, s) => sum + s.h, 0)
+          const gap = (span - totalH) / (shapes.length - 1)
+          let cursor = first.y
+          shapes.forEach((s, i) => {
+            if (i === 0) {
+              cursor = s.y + s.h + gap
+              return
+            }
+            get().updateShape(s.id, { y: Math.round(cursor) }, false)
+            cursor += s.h + gap
+          })
+        }
+        set((s) => ({ revision: s.revision + 1 }))
+      },
+
+      applyTemplate: (templateShapes) => {
+        const file = get().activeFile()
+        if (!file) return
+        const hydrated: Shape[] = templateShapes.map((sh) => ({
+          ...structuredClone(sh),
+          id: nanoid(8),
+        }))
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          selectedId: null,
+          editingTextId: null,
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, shapes: hydrated, updatedAt: Date.now() }
+              : f
+          ),
+        }))
+      },
+
+      setBoardBackground: (fill, gradient) => {
+        const board = get().activeBoard()
+        if (!board) return
+        get().updateShape(
+          board.id,
+          {
+            fill,
+            gradient: gradient && gradient.trim() ? gradient : undefined,
+          },
+          true,
+        )
+      },
+
+      resizeBoard: (w, h) => {
+        const board = get().activeBoard()
+        if (!board) return
+        get().updateShape(board.id, { w, h }, true)
+      },
+
+      activeFile: () => {
+        const { files, activeFileId } = get()
+        return files.find((f) => f.id === activeFileId) ?? null
+      },
+
+      selectedShape: () => {
+        const file = get().activeFile()
+        const { selectedId } = get()
+        if (!file || !selectedId) return null
+        return file.shapes.find((s) => s.id === selectedId) ?? null
+      },
+
+      activeBoard: () => {
+        const file = get().activeFile()
+        if (!file) return null
+        return file.shapes.find((s) => s.type === "frame") ?? null
+      },
+
+      mutableSelectedIds: () => {
+        const file = get().activeFile()
+        const { selectedIds, selectedId } = get()
+        const ids = selectedIds.length > 0 ? selectedIds : selectedId ? [selectedId] : []
+        if (!file) return []
+        return ids.filter((id) => {
+          const shape = file.shapes.find((s) => s.id === id)
+          return shape && shape.type !== "frame"
+        })
+      },
+}))

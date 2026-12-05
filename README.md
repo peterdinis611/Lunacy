@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lunacy (Next.js)
 
-## Getting Started
+Lokálny **SVG-first vektorový editor** priamo v prehliadači.
 
-First, run the development server:
+- Dashboard súborov + lokálne účty (`/login`, `/register`) v prehliadači (`localStorage`)
+
+## Spustenie
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+→ [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## SEO pri nasadení
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Pred produkčným buildom nastav `SITE_URL` na verejnú adresu aplikácie (vrátane `https://`). Z nej sa vytvorí kanonická URL, odkaz na náhľad pri zdieľaní a sitemap. Bez nastavenej domény stránka neposiela kanonickú URL ani obrázok s odkazom na localhost. Workspace a jednotlivé lokálne súbory používajú `noindex`.
 
-## Learn More
+## Čo vie
 
-To learn more about Next.js, take a look at the following resources:
+- Dashboard súborov (localStorage)
+- Editor: boards, rect, ellipse, text
+- Layers + properties panel
+- Pan (H) / zoom / drag
+- Export JSON
+- Klávesy: `V` select · `H` hand · `F` board · `R` rect · `O` ellipse · `T` text · `⌫` delete
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stack
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 · React 19 · Tailwind v4 · Zustand · Lucide

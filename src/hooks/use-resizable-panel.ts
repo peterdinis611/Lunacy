@@ -92,10 +92,18 @@ export function useResizablePanel({
     [width, edge, minWidth, maxWidth, persist],
   )
 
+  const setTo = useCallback(
+    (next: number) => {
+      persist(next)
+    },
+    [persist],
+  )
+
   return {
     width,
     dragging,
     reset,
+    setTo,
     onResizePointerDown,
     style: { width } as const,
   }

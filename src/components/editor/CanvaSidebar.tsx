@@ -1,6 +1,11 @@
 "use client"
 
-import { useRef, useState } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react"
 import {
   ArrowRight,
   ChevronLeft,
@@ -135,13 +140,34 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
   const [uploads, setUploads] = useState<{ id: string; name: string; src: string; w: number; h: number }[]>([])
   const [moreOpen, setMoreOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const lastDrawerTabRef = useRef<SidebarTab>("elements")
   const drawerResize = useResizablePanel({
     storageKey: "lunacy_left_drawer_w",
-    defaultWidth: 280,
-    minWidth: 220,
-    maxWidth: 520,
+    defaultWidth: 300,
+    minWidth: 240,
+    maxWidth: 640,
     edge: "left",
   })
+
+  const drawerOpen = Boolean(sidebarTab && sidebarTab !== "layers")
+
+  useEffect(() => {
+    if (sidebarTab && sidebarTab !== "layers") {
+      lastDrawerTabRef.current = sidebarTab
+    }
+  }, [sidebarTab])
+
+  function ensureDrawerOpen() {
+    if (!drawerOpen) {
+      setSidebarTab(lastDrawerTabRef.current || "elements")
+      setMoreOpen(false)
+    }
+  }
+
+  function onLeftResizePointerDown(e: ReactPointerEvent<HTMLElement>) {
+    ensureDrawerOpen()
+    drawerResize.onResizePointerDown(e)
+  }
 
   function applyBrandPalette(colors: string[]) {
     const [primary, secondary, accent] = colors
@@ -337,10 +363,15 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
   const moreActive = MORE_NAV.some((item) => item.id === sidebarTab)
 
   return (
-    <div className="flex h-full shrink-0 select-none">
+    <div
+      className={[
+        "editor-left-chrome relative flex h-full shrink-0 select-none",
+        drawerResize.dragging ? "is-resizing" : "",
+      ].join(" ")}
+    >
       <nav
         aria-label="Kategórie editora"
-        className="editor-rail editor-rail-in scrollbar-thin relative flex w-14 flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] bg-[#0e0e13] px-1 py-2"
+        className="editor-rail editor-rail-in scrollbar-thin relative z-0 flex w-[4.25rem] flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] bg-[#0e0e13] px-1 py-2"
       >
         {PRIMARY_NAV.map(({ id, label, icon: Icon, hint }) => {
           const active = sidebarTab === id
@@ -422,10 +453,10 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
         </div>
       </nav>
 
-      {sidebarTab && sidebarTab !== "layers" && (
+      {drawerOpen && sidebarTab ? (
         <aside
           className={[
-            "editor-drawer relative flex h-full min-w-0 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--panel)]",
+            "editor-drawer relative z-0 flex h-full min-w-0 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--panel)]",
             drawerResize.dragging ? "is-resizing" : "",
           ].join(" ")}
           style={{ width: drawerResize.width }}
@@ -439,22 +470,27 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                 {NAV_ITEMS.find((t) => t.id === sidebarTab)?.label}
               </h2>
             </div>
-            <button
-              type="button"
-              title="Zbaliť panel"
-              onClick={() => setSidebarTab(null)}
-              className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                title="Širší panel"
+                onClick={() =>
+                  drawerResize.setTo(Math.min(640, drawerResize.width + 80))
+                }
+                className="inline-flex h-7 items-center rounded-md px-1.5 font-mono text-[10px] text-[var(--muted)] transition hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
+              >
+                ↔
+              </button>
+              <button
+                type="button"
+                title="Zbaliť panel"
+                onClick={() => setSidebarTab(null)}
+                className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+            </div>
           </div>
-          <PanelResizeHandle
-            edge="left"
-            dragging={drawerResize.dragging}
-            onPointerDown={drawerResize.onResizePointerDown}
-            onDoubleClick={drawerResize.reset}
-            label="Šírka ľavého panelu"
-          />
 
           <div className="scrollbar-thin flex-1 overflow-y-auto p-2.5" key={sidebarTab}>
             {sidebarTab === "templates" && (
@@ -1239,7 +1275,18 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
 
           </div>
         </aside>
-      )}
+      ) : null}
+
+      <PanelResizeHandle
+        edge="left"
+        dragging={drawerResize.dragging}
+        onPointerDown={onLeftResizePointerDown}
+        onDoubleClick={() => {
+          ensureDrawerOpen()
+          drawerResize.reset()
+        }}
+        label="Roztiahnuť ľavý panel"
+      />
     </div>
   )
 }

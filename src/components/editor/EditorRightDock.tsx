@@ -4,12 +4,21 @@ import { useState } from "react"
 import { ChevronRight, Layers, SlidersHorizontal } from "lucide-react"
 import { PropertiesPanel } from "./PropertiesPanel"
 import { LayersPanel } from "./LayersPanel"
+import { PanelResizeHandle } from "./PanelResizeHandle"
+import { useResizablePanel } from "@/hooks/use-resizable-panel"
 
 type DockTab = "design" | "layers"
 
 export function EditorRightDock() {
   const [open, setOpen] = useState(true)
   const [tab, setTab] = useState<DockTab>("design")
+  const dockResize = useResizablePanel({
+    storageKey: "lunacy_right_dock_w",
+    defaultWidth: 280,
+    minWidth: 220,
+    maxWidth: 520,
+    edge: "right",
+  })
 
   if (!open) {
     return (
@@ -49,7 +58,20 @@ export function EditorRightDock() {
   }
 
   return (
-    <aside className="editor-right-dock flex h-full w-[248px] shrink-0 flex-col border-l border-[var(--line)] bg-[var(--panel)]">
+    <aside
+      className={[
+        "editor-right-dock relative flex h-full min-w-0 shrink-0 flex-col border-l border-[var(--line)] bg-[var(--panel)]",
+        dockResize.dragging ? "is-resizing" : "",
+      ].join(" ")}
+      style={{ width: dockResize.width }}
+    >
+      <PanelResizeHandle
+        edge="right"
+        dragging={dockResize.dragging}
+        onPointerDown={dockResize.onResizePointerDown}
+        onDoubleClick={dockResize.reset}
+        label="Šírka pravého panelu"
+      />
       <div className="flex h-9 items-center gap-0.5 border-b border-[var(--line)] px-1.5">
         {(
           [

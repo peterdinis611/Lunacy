@@ -107,7 +107,7 @@ export function ContextBar() {
   const board = useDesignStore((s) => s.activeBoard())
   const updateShape = useDesignStore((s) => s.updateShape)
   const removeShape = useDesignStore((s) => s.removeShape)
-  const duplicateShape = useDesignStore((s) => s.duplicateShape)
+  const duplicateSelection = useDesignStore((s) => s.duplicateSelection)
   const flipShape = useDesignStore((s) => s.flipShape)
   const copyStyle = useDesignStore((s) => s.copyStyle)
   const pasteStyle = useDesignStore((s) => s.pasteStyle)
@@ -894,7 +894,7 @@ export function ContextBar() {
       <div className="flex shrink-0 items-center gap-0.5 border-l border-[var(--line)] pl-1.5 sm:pl-2">
         <ChipButton
           title="Duplikovať (⌘D)"
-          onClick={() => duplicateShape(shape.id)}
+          onClick={() => duplicateSelection()}
           className="size-8 justify-center px-0"
         >
           <Copy className="size-3.5" />

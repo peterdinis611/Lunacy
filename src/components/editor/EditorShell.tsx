@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Redo2,
   Save,
+  Search,
   Undo2,
 } from "lucide-react"
 import { useMutation, useQuery } from "convex/react"
@@ -61,6 +62,7 @@ import { EditorRightDock } from "./EditorRightDock"
 import { EditorHotkeys } from "./EditorHotkeys"
 import { EditorMenu } from "./EditorMenu"
 import { ShortcutsPanel } from "./ShortcutsPanel"
+import { EditorPreload } from "@/components/preload"
 
 const AUTO_REFRESH_KEY = "lunacy_editor_autorefresh"
 
@@ -75,6 +77,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
   const router = useRouter()
 
   const hydrateFile = useDesignStore((s) => s.hydrateFile)
+  const setSidebarTab = useDesignStore((s) => s.setSidebarTab)
   const clearActiveFile = useDesignStore((s) => s.clearActiveFile)
   const file = useDesignStore((s) => s.activeFile())
   const board = useDesignStore((s) => s.activeBoard())
@@ -282,19 +285,17 @@ export function EditorShell({ fileId }: { fileId: string }) {
       let updatedAt = remoteFile.updatedAt
       let activeBoardId =
         (remoteFile as { activeBoardId?: string }).activeBoardId ?? undefined
+      let restoredFromDraft = false
       if (isFirstHydrate) {
         try {
           const { loadDraft } = await import("@/lib/offline-draft")
           const draft = await loadDraft(remoteFile.id)
+          // Prefer newer offline work silently — never block with native confirm.
           if (draft && draft.savedAt > remoteFile.updatedAt) {
-            const useLocal = window.confirm(
-              "A newer offline draft was found. Use local draft?",
-            )
-            if (useLocal) {
-              shapes = draft.shapes
-              updatedAt = draft.savedAt
-              activeBoardId = draft.activeBoardId
-            }
+            shapes = draft.shapes
+            updatedAt = draft.savedAt
+            activeBoardId = draft.activeBoardId
+            restoredFromDraft = true
           }
         } catch {
           /* ignore draft restore */
@@ -315,9 +316,13 @@ export function EditorShell({ fileId }: { fileId: string }) {
       hydratedIdRef.current = remoteFile.id
       lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
       lastSavedRevisionRef.current = useDesignStore.getState().revision
-      setSaveState("saved")
+      setSaveState(restoredFromDraft ? "dirty" : "saved")
       if (isFirstHydrate) {
         requestAnimationFrame(() => fitBoard())
+      }
+      if (restoredFromDraft) {
+        // Push recovered offline work back to the server without prompting.
+        void persistFile(true)
       }
     })()
 
@@ -331,6 +336,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
     autoRefresh,
     revision,
     saveState,
+    persistFile,
   ])
 
   useEffect(() => {
@@ -517,11 +523,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
   }, [focusMode, previewMode, setFocusMode, setPreviewMode])
 
   if (remoteFile === undefined) {
-    return (
-      <div className="app-shell flex h-full items-center justify-center bg-[var(--ink)] text-sm text-[var(--muted)]">
-        Načítavam súbor…
-      </div>
-    )
+    return <EditorPreload label="Načítavam súbor…" />
   }
 
   if (remoteFile === null || !file) {
@@ -827,6 +829,22 @@ export function EditorShell({ fileId }: { fileId: string }) {
           ) : null}
 
           <NotificationsBell />
+
+          <button
+            type="button"
+            title="Hľadať (⌘F)"
+            onClick={() => {
+              setSidebarTab("search")
+              requestAnimationFrame(() => {
+                document
+                  .querySelector<HTMLInputElement>("[data-editor-search-input]")
+                  ?.focus()
+              })
+            }}
+            className="editor-icon-btn"
+          >
+            <Search className="size-3.5" />
+          </button>
 
           <button
             type="button"

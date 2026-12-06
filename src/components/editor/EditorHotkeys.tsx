@@ -17,7 +17,7 @@ export function EditorHotkeys({
   const addShape = useDesignStore((s) => s.addShape)
   const removeSelected = useDesignStore((s) => s.removeSelected)
   const nudgeSelected = useDesignStore((s) => s.nudgeSelected)
-  const duplicateShape = useDesignStore((s) => s.duplicateShape)
+  const duplicateSelection = useDesignStore((s) => s.duplicateSelection)
   const undo = useDesignStore((s) => s.undo)
   const redo = useDesignStore((s) => s.redo)
   const setZoom = useDesignStore((s) => s.setZoom)
@@ -53,9 +53,21 @@ export function EditorHotkeys({
     {
       hotkey: "Mod+D",
       callback: () => {
-        if (selectedId) duplicateShape(selectedId)
+        duplicateSelection()
       },
-      options: { enabled: canEdit && Boolean(selectedId) },
+      options: { enabled: canEdit },
+    },
+    {
+      hotkey: "Mod+F",
+      callback: () => {
+        setSidebarTab("search")
+        requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLInputElement>("[data-editor-search-input]")
+            ?.focus()
+        })
+      },
+      options: { enabled: canEdit },
     },
     {
       hotkey: "Mod+C",
@@ -142,12 +154,17 @@ export function EditorHotkeys({
     },
     {
       hotkey: "L",
-      callback: () => setSidebarTab(null),
+      callback: () => setSidebarTab("layers"),
       options: { enabled: canEdit },
     },
     {
       hotkey: "B",
       callback: () => setSidebarTab("brand"),
+      options: { enabled: canEdit },
+    },
+    {
+      hotkey: "P",
+      callback: () => setTool("pen"),
       options: { enabled: canEdit },
     },
 

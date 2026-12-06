@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react"
 import {
   Check,
   Copy,
@@ -81,7 +81,7 @@ export function BoardSwitcher({ onFocusBoard }: { onFocusBoard?: () => void }) {
     setRenamingId(null)
   }
 
-  const handleAdd = (e: React.MouseEvent) => {
+  const handleAdd = (e: ReactMouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
     const id = addBoard({

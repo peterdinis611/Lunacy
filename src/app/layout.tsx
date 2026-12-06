@@ -6,6 +6,7 @@ import { getRequestDictionary } from "@/i18n/server"
 import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth"
 import { AppProviders } from "@/components/providers/AppProviders"
 import { RegisterSW } from "@/components/pwa/RegisterSW"
+import { PreloadScreen } from "@/components/preload"
 import "./globals.css"
 
 const outfit = Outfit({
@@ -56,7 +57,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${outfit.variable} ${plex.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <Suspense fallback={null}>
+        <Suspense fallback={<PreloadScreen label="Štartujem Lunacy…" />}>
           <ConvexAuthNextjsServerProvider>
             <AppProviders>{children}</AppProviders>
           </ConvexAuthNextjsServerProvider>

@@ -235,8 +235,28 @@ export function Dashboard() {
         </div>
 
         {files === undefined ? (
-          <div className="dash-reveal dash-reveal-3 rounded-2xl border border-dashed border-[var(--line-strong)] bg-[var(--panel)]/40 px-6 py-16 text-center text-sm text-[var(--muted)]">
-            {dict.dashboard.loading}
+          <div
+            className="dash-reveal dash-reveal-3 preload-file-grid"
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+            aria-label={dict.dashboard.loading}
+          >
+            {Array.from({ length: 6 }).map((_, i) => (
+              <article
+                key={i}
+                className="preload-file-card"
+                style={{ animationDelay: `${80 + i * 60}ms` }}
+              >
+                <div className="preload-file-thumb">
+                  <span className="preload-scan is-soft" />
+                  <span className="preload-shape is-a" />
+                  <span className="preload-shape is-c" />
+                </div>
+                <span className="preload-bar is-md" />
+                <span className="preload-bar is-sm" />
+              </article>
+            ))}
           </div>
         ) : files.length === 0 ? (
           <button

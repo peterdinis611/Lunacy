@@ -50,6 +50,8 @@ import { LibrariesPanel } from "./LibrariesPanel"
 import { A11yPanel } from "./A11yPanel"
 import { AiAssistPanel } from "./AiAssistPanel"
 import { AuditPanel } from "./AuditPanel"
+import { PanelResizeHandle } from "./PanelResizeHandle"
+import { useResizablePanel } from "@/hooks/use-resizable-panel"
 
 /** Primary rail — always visible. Secondary lives under “Viac”. */
 const PRIMARY_NAV: {
@@ -63,6 +65,7 @@ const PRIMARY_NAV: {
   { id: "text", label: "Text", icon: Type, hint: "T" },
   { id: "photos", label: "Photos", icon: ImageIcon },
   { id: "uploads", label: "Upload", icon: Upload },
+  { id: "search", label: "Search", icon: Search, hint: "⌘F" },
   { id: "brand", label: "Brand", icon: SwatchBook, hint: "B" },
   { id: "tokens", label: "Tokens", icon: Variable },
 ]
@@ -76,7 +79,6 @@ const MORE_NAV: {
   { id: "background", label: "Pozadie", icon: Palette },
   { id: "effects", label: "Efekty", icon: WandSparkles },
   { id: "adjust", label: "Úpravy", icon: SlidersHorizontal },
-  { id: "search", label: "Search", icon: Search },
   { id: "prototype", label: "Prototype", icon: Play },
   { id: "libraries", label: "Libraries", icon: BookCopy },
   { id: "a11y", label: "A11y", icon: Accessibility },
@@ -99,7 +101,8 @@ function groupForTab(tab: SidebarTab) {
     tab === "text" ||
     tab === "icons" ||
     tab === "photos" ||
-    tab === "uploads"
+    tab === "uploads" ||
+    tab === "search"
   ) {
     return "create"
   }
@@ -132,6 +135,13 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
   const [uploads, setUploads] = useState<{ id: string; name: string; src: string; w: number; h: number }[]>([])
   const [moreOpen, setMoreOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const drawerResize = useResizablePanel({
+    storageKey: "lunacy_left_drawer_w",
+    defaultWidth: 280,
+    minWidth: 220,
+    maxWidth: 520,
+    edge: "left",
+  })
 
   function applyBrandPalette(colors: string[]) {
     const [primary, secondary, accent] = colors
@@ -413,7 +423,13 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
       </nav>
 
       {sidebarTab && sidebarTab !== "layers" && (
-        <aside className="editor-drawer relative flex h-full w-[260px] flex-col border-r border-[var(--line)] bg-[var(--panel)]">
+        <aside
+          className={[
+            "editor-drawer relative flex h-full min-w-0 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--panel)]",
+            drawerResize.dragging ? "is-resizing" : "",
+          ].join(" ")}
+          style={{ width: drawerResize.width }}
+        >
           <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2">
             <div className="min-w-0">
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
@@ -432,6 +448,13 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
               <ChevronLeft className="size-4" />
             </button>
           </div>
+          <PanelResizeHandle
+            edge="left"
+            dragging={drawerResize.dragging}
+            onPointerDown={drawerResize.onResizePointerDown}
+            onDoubleClick={drawerResize.reset}
+            label="Šírka ľavého panelu"
+          />
 
           <div className="scrollbar-thin flex-1 overflow-y-auto p-2.5" key={sidebarTab}>
             {sidebarTab === "templates" && (
@@ -440,7 +463,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                   <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
                     Hotové šablóny
                   </p>
-                  <div className="editor-stagger grid grid-cols-2 gap-1.5">
+                  <div className="editor-stagger grid grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-1.5">
                     {DESIGN_TEMPLATES.map((tpl) => (
                       <button
                         key={tpl.id}
@@ -488,7 +511,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                   <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
                     Rozmer plátna
                   </p>
-                  <div className="editor-stagger grid grid-cols-2 gap-1.5">
+                  <div className="editor-stagger grid grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-1.5">
                     {BOARD_PRESETS.map((p) => {
                       const active = board?.w === p.w && board?.h === p.h
                       return (
@@ -535,7 +558,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                         {category.label}
                       </p>
                       {isGrid ? (
-                        <div className="editor-stagger grid grid-cols-3 gap-2">
+                        <div className="editor-stagger grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2">
                           {items.map((preset) => (
                             <button
                               key={preset.id}

@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { Dashboard } from "@/components/dashboard/Dashboard"
+import { WorkspacePreload } from "@/components/preload"
 import { getRequestDictionary } from "@/i18n/server"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,5 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function WorkspacePage() {
-  return <Dashboard />
+  return (
+    <Suspense fallback={<WorkspacePreload />}>
+      <Dashboard />
+    </Suspense>
+  )
 }

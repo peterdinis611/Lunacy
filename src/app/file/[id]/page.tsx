@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { getRequestDictionary } from "@/i18n/server"
+import { EditorPreload } from "@/components/preload"
 import { FileEditor } from "./file-editor"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,11 +21,7 @@ export default async function FilePage({
 
   return (
     <Suspense
-      fallback={
-        <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">
-          {dict.meta.editorLoading}
-        </div>
-      }
+      fallback={<EditorPreload label={dict.meta.editorLoading} />}
     >
       <FileEditor params={params} />
     </Suspense>

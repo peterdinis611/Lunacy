@@ -8,6 +8,7 @@ import type { Id } from "@convex/_generated/dataModel"
 import { buildBoardSvg } from "@/lib/export-board"
 import type { DesignFile, Shape } from "@/lib/types"
 import { BRAND_ACCENT, BRAND_PREFIX, SITE_NAME } from "@/lib/site"
+import { PreloadScreen } from "@/components/preload"
 
 export function ShareViewer({
   token,
@@ -44,9 +45,10 @@ export function ShareViewer({
 
   if (data === undefined) {
     return (
-      <div className="grid min-h-svh place-items-center bg-[#121216] text-sm text-[var(--muted)]">
-        Loading shared board…
-      </div>
+      <PreloadScreen
+        label={embed ? "Loading embed…" : "Loading shared board…"}
+        variant="shell"
+      />
     )
   }
 

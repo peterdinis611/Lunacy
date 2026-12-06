@@ -88,6 +88,9 @@ type DesignStore = {
   nudgeSelected: (dx: number, dy: number) => void
   moveSelected: (dx: number, dy: number, recordHistory?: boolean) => void
   duplicateShape: (id: string) => string | null
+  /** Duplicate current selection, or the active board when nothing is selected. */
+  duplicateSelection: () => string | null
+  focusShape: (id: string) => void
   flipShape: (id: string, axis: "x" | "y") => void
   rotateShapeBy: (id: string, degrees: number) => void
   toggleLock: (id: string) => void
@@ -746,6 +749,9 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         if (!file) return null
         const target = file.shapes.find((s) => s.id === id)
         if (!target) return null
+        if (target.type === "frame") {
+          return get().duplicateBoard(id)
+        }
         const copyId = nanoid(8)
         const copy: Shape = {
           ...structuredClone(target),
@@ -754,6 +760,8 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           x: target.x + 24,
           y: target.y + 24,
           locked: false,
+          componentId: undefined,
+          instanceOf: target.instanceOf,
         }
         set((s) => ({
           past: pushPast(s.past, file.shapes),
@@ -769,8 +777,82 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
               : f
           ),
           selectedId: copyId,
+          selectedIds: [copyId],
         }))
         return copyId
+      },
+
+      duplicateSelection: () => {
+        const file = get().activeFile()
+        if (!file) return null
+        const ids = get().mutableSelectedIds()
+        if (ids.length === 0) {
+          const board = get().activeBoard()
+          if (!board) return null
+          return get().duplicateBoard(board.id)
+        }
+        if (ids.length === 1) {
+          return get().duplicateShape(ids[0]!)
+        }
+        const targets = file.shapes.filter(
+          (s) => ids.includes(s.id) && s.type !== "frame",
+        )
+        if (targets.length === 0) return null
+        const copies = targets.map((target) => {
+          const copyId = nanoid(8)
+          return {
+            ...structuredClone(target),
+            id: copyId,
+            name: `${target.name} kópia`,
+            x: target.x + 24,
+            y: target.y + 24,
+            locked: false,
+            componentId: undefined,
+          } satisfies Shape
+        })
+        const newIds = copies.map((c) => c.id)
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  updatedAt: Date.now(),
+                  shapes: [...f.shapes, ...copies],
+                }
+              : f,
+          ),
+          selectedId: newIds[newIds.length - 1] ?? null,
+          selectedIds: newIds,
+        }))
+        return newIds[0] ?? null
+      },
+
+      focusShape: (id) => {
+        const file = get().activeFile()
+        const shape = file?.shapes.find((s) => s.id === id)
+        if (!shape) return
+        if (shape.type === "frame") {
+          get().setActiveBoard(id)
+        } else {
+          const board = file!.shapes.find(
+            (b) =>
+              b.type === "frame" &&
+              shape.x >= b.x &&
+              shape.y >= b.y &&
+              shape.x + shape.w <= b.x + b.w + 1 &&
+              shape.y + shape.h <= b.y + b.h + 1,
+          )
+          if (board) get().setActiveBoard(board.id)
+          get().select(id)
+        }
+        const zoom = get().zoom
+        get().setPan(
+          Math.round(120 - shape.x * zoom),
+          Math.round(80 - shape.y * zoom),
+        )
       },
 
       flipShape: (id, axis) => {

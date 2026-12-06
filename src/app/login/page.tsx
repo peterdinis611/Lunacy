@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import { AuthView } from "@/components/auth/AuthView"
+import { AuthPreload } from "@/components/preload"
 import { getRequestDictionary } from "@/i18n/server"
 import "../auth.css"
 
@@ -12,5 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function LoginPage() {
-  return <AuthView mode="login" />
+  return (
+    <Suspense fallback={<AuthPreload label="Pripravujem prihlásenie…" />}>
+      <AuthView mode="login" />
+    </Suspense>
+  )
 }

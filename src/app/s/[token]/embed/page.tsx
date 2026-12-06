@@ -1,4 +1,6 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
+import { PreloadScreen } from "@/components/preload"
 import { ShareViewer } from "../share-viewer"
 
 export const metadata: Metadata = {
@@ -12,5 +14,11 @@ export default async function ShareEmbedPage({
   params: Promise<{ token: string }>
 }) {
   const { token } = await params
-  return <ShareViewer token={token} embed />
+  return (
+    <Suspense
+      fallback={<PreloadScreen label="Loading embed…" variant="shell" />}
+    >
+      <ShareViewer token={token} embed />
+    </Suspense>
+  )
 }

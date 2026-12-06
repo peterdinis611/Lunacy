@@ -41,6 +41,7 @@ import {
   RotateCw,
   Ruler,
   Scaling,
+  Search,
   Share2,
   Sparkles,
   Type,
@@ -146,7 +147,7 @@ export function EditorMenu({
   const selectedShape = useDesignStore((s) => s.selectedShape())
   const selectedIds = useDesignStore((s) => s.selectedIds)
   const mutableSelectedIds = useDesignStore((s) => s.mutableSelectedIds)
-  const duplicateShape = useDesignStore((s) => s.duplicateShape)
+  const duplicateSelection = useDesignStore((s) => s.duplicateSelection)
   const removeShape = useDesignStore((s) => s.removeShape)
   const copyStyle = useDesignStore((s) => s.copyStyle)
   const pasteStyle = useDesignStore((s) => s.pasteStyle)
@@ -428,8 +429,22 @@ export function EditorMenu({
             type: "item",
             label: "Duplikovať",
             shortcut: `${mod}D`,
-            disabled: !primaryId || !canMutate,
-            onSelect: () => primaryId && duplicateShape(primaryId),
+            disabled: !canMutate,
+            onSelect: () => duplicateSelection(),
+          },
+          {
+            type: "item",
+            label: "Hľadať",
+            shortcut: `${mod}F`,
+            icon: <Search className="size-3.5" />,
+            onSelect: () => {
+              setSidebarTab("search")
+              requestAnimationFrame(() => {
+                document
+                  .querySelector<HTMLInputElement>("[data-editor-search-input]")
+                  ?.focus()
+              })
+            },
           },
           { type: "sep" },
           {

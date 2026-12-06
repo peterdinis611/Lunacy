@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type iconItem struct {
@@ -137,11 +138,37 @@ func fetchIconify(query, prefix string, limit int) (iconsResponse, bool) {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
-	query := strings.TrimSpace(r.URL.Query().Get("q"))
-	prefix := strings.TrimSpace(r.URL.Query().Get("prefix"))
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit <= 0 {
-		limit = 48
+	if !apikit.RequireMethod(w, r, http.MethodGet) {
+		return
+	}
+
+	query, err := apikit.QueryString(r, "q", 64)
+	if err != nil {
+		apikit.WriteError(w, http.StatusBadRequest, "invalid_q", err.Error(), nil)
+		return
+	}
+	prefix, err := apikit.QueryString(r, "prefix", 32)
+	if err != nil {
+		apikit.WriteError(w, http.StatusBadRequest, "invalid_prefix", err.Error(), nil)
+		return
+	}
+	if prefix != "" {
+		for _, c := range prefix {
+			ok := (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'
+			if !ok {
+				apikit.WriteError(w, http.StatusBadRequest, "invalid_prefix",
+					"prefix may only contain a-z, 0-9, and -", nil)
+				return
+			}
+		}
+	}
+	limit, err := apikit.QueryInt(r, "limit", 48, 1, 96)
+	if err != nil {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_limit", err.Error(), nil)
+			return
+		}
+		limit = apikit.QueryIntClamp(r, "limit", 48, 1, 96)
 	}
 
 	if payload, ok := fetchIconify(query, prefix, limit); ok {

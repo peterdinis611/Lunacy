@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type photoItem struct {
@@ -40,19 +41,6 @@ func writePhotosJSON(w http.ResponseWriter, status int, payload photosResponse, 
 	w.Header().Set("Cache-Control", cache)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(payload)
-}
-
-func clampInt(v, min, max, fallback int) int {
-	if v <= 0 {
-		return fallback
-	}
-	if v < min {
-		return min
-	}
-	if v > max {
-		return max
-	}
-	return v
 }
 
 func fetchPicsum(query string, page, perPage int) (photosResponse, bool) {
@@ -139,14 +127,34 @@ func fetchPicsum(query string, page, perPage int) (photosResponse, bool) {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if !apikit.RequireMethod(w, r, http.MethodGet) {
+		return
+	}
+
+	q, err := apikit.QueryString(r, "q", 80)
+	if err != nil {
+		apikit.WriteError(w, http.StatusBadRequest, "invalid_q", err.Error(), nil)
+		return
+	}
 	if q == "" {
 		q = "design"
 	}
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	perPage, _ := strconv.Atoi(r.URL.Query().Get("perPage"))
-	page = clampInt(page, 1, 100, 1)
-	perPage = clampInt(perPage, 1, 40, 24)
+	page, err := apikit.QueryInt(r, "page", 1, 1, 100)
+	if err != nil {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_page", err.Error(), nil)
+			return
+		}
+		page = apikit.QueryIntClamp(r, "page", 1, 1, 100)
+	}
+	perPage, err := apikit.QueryInt(r, "perPage", 24, 1, 40)
+	if err != nil {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_perPage", err.Error(), nil)
+			return
+		}
+		perPage = apikit.QueryIntClamp(r, "perPage", 24, 1, 40)
+	}
 
 	if payload, ok := fetchPicsum(q, page, perPage); ok {
 		writePhotosJSON(w, http.StatusOK, payload, "public, s-maxage=600, stale-while-revalidate=3600")

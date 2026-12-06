@@ -7,9 +7,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type avatarStyle struct {
@@ -78,19 +79,37 @@ func validStyle(id string) bool {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
-	style := strings.TrimSpace(r.URL.Query().Get("style"))
-	if style == "" || !validStyle(style) {
-		style = "avataaars"
-	}
-	count, _ := strconv.Atoi(r.URL.Query().Get("count"))
-	if count < 1 {
-		count = 12
-	}
-	if count > 24 {
-		count = 24
+	if !apikit.RequireMethod(w, r, http.MethodGet) {
+		return
 	}
 
-	seedParam := strings.TrimSpace(r.URL.Query().Get("seed"))
+	style := strings.TrimSpace(r.URL.Query().Get("style"))
+	if style != "" && !validStyle(style) {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_style",
+				"Unknown avatar style", map[string]string{"style": style})
+			return
+		}
+		style = "avataaars"
+	}
+	if style == "" {
+		style = "avataaars"
+	}
+
+	count, err := apikit.QueryInt(r, "count", 12, 1, 24)
+	if err != nil {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_count", err.Error(), nil)
+			return
+		}
+		count = apikit.QueryIntClamp(r, "count", 12, 1, 24)
+	}
+
+	seedParam, err := apikit.QueryString(r, "seed", 64)
+	if err != nil {
+		apikit.WriteError(w, http.StatusBadRequest, "invalid_seed", err.Error(), nil)
+		return
+	}
 	avatars := make([]avatarItem, 0, count)
 	for i := 0; i < count; i++ {
 		seed := seedParam

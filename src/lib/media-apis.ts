@@ -194,6 +194,109 @@ export function fetchAvatars(opts: { style?: string; seed?: string; count?: numb
   return getJSON<AvatarsResponse>(`/api/avatars?${params}`)
 }
 
+export type PaletteItem = {
+  id: string
+  name: string
+  tags: string[]
+  colors: string[]
+}
+
+export type PalettesResponse = {
+  palettes: PaletteItem[]
+  source: string
+  total: number
+  page: number
+  perPage: number
+}
+
+export type PatternItem = {
+  id: string
+  name: string
+  kind: string
+  css: string
+  previewCss: string
+  description: string
+}
+
+export type PatternsResponse = {
+  patterns: PatternItem[]
+  source: string
+  total: number
+  color: string
+  size: number
+}
+
+export type ContrastResponse = {
+  foreground: string
+  background: string
+  ratio: number
+  ratioLabel: string
+  aa: { normal: boolean; large: boolean; ui: boolean }
+  aaa: { normal: boolean; large: boolean }
+  suggestion?: Record<string, string>
+}
+
+export type LoremResponse = {
+  text: string
+  format: string
+  words: number
+  source: string
+}
+
+export type EmojiItem = { emoji: string; name: string; tags: string[] }
+export type EmojiResponse = { items: EmojiItem[]; source: string; total: number }
+
+export function fetchPalettes(opts: { q?: string; tag?: string; page?: number; perPage?: number } = {}) {
+  const params = new URLSearchParams()
+  if (opts.q) params.set("q", opts.q)
+  if (opts.tag) params.set("tag", opts.tag)
+  if (opts.page) params.set("page", String(opts.page))
+  if (opts.perPage) params.set("perPage", String(opts.perPage))
+  return getJSON<PalettesResponse>(`/api/palettes?${params}`)
+}
+
+export function fetchPatterns(opts: {
+  q?: string
+  kind?: string
+  color?: string
+  size?: number
+  limit?: number
+} = {}) {
+  const params = new URLSearchParams()
+  if (opts.q) params.set("q", opts.q)
+  if (opts.kind) params.set("kind", opts.kind)
+  if (opts.color) params.set("color", opts.color.replace(/^#/, ""))
+  if (opts.size) params.set("size", String(opts.size))
+  if (opts.limit) params.set("limit", String(opts.limit))
+  return getJSON<PatternsResponse>(`/api/patterns?${params}`)
+}
+
+export function fetchContrast(opts: { fg: string; bg: string }) {
+  const params = new URLSearchParams()
+  params.set("fg", opts.fg.replace(/^#/, ""))
+  params.set("bg", opts.bg.replace(/^#/, ""))
+  return getJSON<ContrastResponse>(`/api/contrast?${params}`)
+}
+
+export function fetchLorem(opts: {
+  format?: "word" | "words" | "sentence" | "paragraph" | "title" | "headline"
+  count?: number
+  seed?: string
+} = {}) {
+  const params = new URLSearchParams()
+  if (opts.format) params.set("format", opts.format)
+  if (opts.count) params.set("count", String(opts.count))
+  if (opts.seed) params.set("seed", opts.seed)
+  return getJSON<LoremResponse>(`/api/lorem?${params}`)
+}
+
+export function fetchEmoji(opts: { q?: string; limit?: number } = {}) {
+  const params = new URLSearchParams()
+  if (opts.q) params.set("q", opts.q)
+  if (opts.limit) params.set("limit", String(opts.limit))
+  return getJSON<EmojiResponse>(`/api/emoji?${params}`)
+}
+
 /** Fit remote image into a max board-friendly size while keeping aspect ratio. */
 export function fitMediaSize(w: number, h: number, maxDim = 360) {
   const width = w > 0 ? w : maxDim

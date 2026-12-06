@@ -308,20 +308,52 @@ func fetchColorAPI(seed, mode string, count int) (colorsResponse, bool) {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		writeColorsJSON(w, http.StatusMethodNotAllowed, colorsResponse{
+			Error: "Method not allowed",
+		}, "no-store")
+		return
+	}
+
 	raw := r.URL.Query().Get("hex")
 	if raw == "" {
 		raw = r.URL.Query().Get("seed")
 	}
 	seed, ok := normalizeHex(raw)
 	if !ok {
+		if strings.TrimSpace(raw) != "" && (r.URL.Query().Get("strict") == "1") {
+			writeColorsJSON(w, http.StatusBadRequest, colorsResponse{
+				Error: "Invalid hex color. Use #RGB or #RRGGBB.",
+			}, "no-store")
+			return
+		}
 		seed = "E85D04"
+	}
+	allowedModes := map[string]bool{
+		"analogic": true, "complement": true, "triad": true,
+		"quad": true, "monochrome": true,
 	}
 	mode := strings.TrimSpace(r.URL.Query().Get("mode"))
 	if mode == "" {
 		mode = "analogic"
+	} else if !allowedModes[mode] {
+		if r.URL.Query().Get("strict") == "1" {
+			writeColorsJSON(w, http.StatusBadRequest, colorsResponse{
+				Error: "Invalid mode. Use analogic, complement, triad, quad, or monochrome.",
+			}, "no-store")
+			return
+		}
+		mode = "analogic"
 	}
 	count, _ := strconv.Atoi(r.URL.Query().Get("count"))
 	if count < 3 || count > 8 {
+		if r.URL.Query().Get("count") != "" && r.URL.Query().Get("strict") == "1" {
+			writeColorsJSON(w, http.StatusBadRequest, colorsResponse{
+				Error: "count must be between 3 and 8",
+			}, "no-store")
+			return
+		}
 		count = 5
 	}
 	preferAPI := r.URL.Query().Get("remote") == "1"

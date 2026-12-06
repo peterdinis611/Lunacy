@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type quoteItem struct {
@@ -145,14 +146,30 @@ func fetchZenQuotes(limit int) ([]quoteItem, int, bool) {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	if limit < 1 || limit > 24 {
-		limit = 12
+	if !apikit.RequireMethod(w, r, http.MethodGet) {
+		return
 	}
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	if page < 1 {
-		page = 1
+
+	q, err := apikit.QueryString(r, "q", 80)
+	if err != nil {
+		apikit.WriteError(w, http.StatusBadRequest, "invalid_q", err.Error(), nil)
+		return
+	}
+	limit, err := apikit.QueryInt(r, "limit", 12, 1, 24)
+	if err != nil {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_limit", err.Error(), nil)
+			return
+		}
+		limit = apikit.QueryIntClamp(r, "limit", 12, 1, 24)
+	}
+	page, err := apikit.QueryInt(r, "page", 1, 1, 100)
+	if err != nil {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_page", err.Error(), nil)
+			return
+		}
+		page = apikit.QueryIntClamp(r, "page", 1, 1, 100)
 	}
 	skip := (page - 1) * limit
 

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type gradientItem struct {
@@ -192,13 +194,22 @@ func filterGradients(items []gradientItem, q string, limit int) []gradientItem {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	limit := 48
-	if raw := r.URL.Query().Get("limit"); raw != "" {
-		var n int
-		if _, err := fmt.Sscanf(raw, "%d", &n); err == nil && n >= 8 && n <= 120 {
-			limit = n
+	if !apikit.RequireMethod(w, r, http.MethodGet) {
+		return
+	}
+
+	q, err := apikit.QueryString(r, "q", 64)
+	if err != nil {
+		apikit.WriteError(w, http.StatusBadRequest, "invalid_q", err.Error(), nil)
+		return
+	}
+	limit, err := apikit.QueryInt(r, "limit", 48, 8, 120)
+	if err != nil {
+		if apikit.Strict(r) {
+			apikit.WriteError(w, http.StatusBadRequest, "invalid_limit", err.Error(), nil)
+			return
 		}
+		limit = apikit.QueryIntClamp(r, "limit", 48, 8, 120)
 	}
 
 	source := "uigradients"

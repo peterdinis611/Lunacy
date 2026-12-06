@@ -129,6 +129,13 @@ export function EditorShell({ fileId }: { fileId: string }) {
     "saved",
   )
   const [autoRefresh, setAutoRefresh] = useState(true)
+  const revisionRef = useRef(revision)
+  const saveStateRef = useRef(saveState)
+  const persistFileRef = useRef<(force?: boolean) => Promise<boolean>>(
+    async () => false,
+  )
+  revisionRef.current = revision
+  saveStateRef.current = saveState
 
   useEffect(() => {
     try {
@@ -246,6 +253,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
     }
   }, [saveFile, createVersion, recordAudit, me])
 
+  persistFileRef.current = persistFile
+
   const fitBoard = useCallback(() => {
     const vp = viewportRef.current
     const activeBoard = useDesignStore.getState().activeBoard()
@@ -273,8 +282,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
     const isFirstHydrate = hydratedIdRef.current !== remoteFile.id
     const remoteNewer =
       remoteFile.updatedAt > lastRemoteUpdatedAtRef.current &&
-      revision === lastSavedRevisionRef.current &&
-      saveState === "saved"
+      revisionRef.current === lastSavedRevisionRef.current &&
+      saveStateRef.current === "saved"
 
     // Initial load, or pull remote changes when autorefresh is on and local is clean.
     if (!isFirstHydrate && !(autoRefresh && remoteNewer)) return
@@ -322,22 +331,14 @@ export function EditorShell({ fileId }: { fileId: string }) {
       }
       if (restoredFromDraft) {
         // Push recovered offline work back to the server without prompting.
-        void persistFile(true)
+        void persistFileRef.current(true)
       }
     })()
 
     return () => {
       cancelled = true
     }
-  }, [
-    remoteFile,
-    hydrateFile,
-    fitBoard,
-    autoRefresh,
-    revision,
-    saveState,
-    persistFile,
-  ])
+  }, [remoteFile, hydrateFile, fitBoard, autoRefresh])
 
   useEffect(() => {
     return () => {

@@ -31,6 +31,7 @@ export default defineSchema({
     shapes: v.any(),
     tokens: v.optional(v.any()),
     prototypeLinks: v.optional(v.any()),
+    activeBoardId: v.optional(v.string()),
     orgId: v.optional(v.id("orgs")),
     updatedAt: v.number(),
   })

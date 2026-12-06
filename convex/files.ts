@@ -117,6 +117,7 @@ export const get = query({
         shapes: file.shapes,
         tokens: file.tokens ?? [],
         prototypeLinks: file.prototypeLinks ?? [],
+        activeBoardId: file.activeBoardId,
         orgId: file.orgId,
         role,
       }
@@ -198,6 +199,7 @@ export const save = mutation({
     name: v.optional(v.string()),
     tokens: v.optional(v.any()),
     prototypeLinks: v.optional(v.any()),
+    activeBoardId: v.optional(v.string()),
     baseUpdatedAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
@@ -215,6 +217,7 @@ export const save = mutation({
         shapes: file.shapes,
         tokens: file.tokens ?? [],
         prototypeLinks: file.prototypeLinks ?? [],
+        activeBoardId: file.activeBoardId,
       }
     }
 
@@ -229,6 +232,9 @@ export const save = mutation({
     if (args.tokens !== undefined) patch.tokens = args.tokens
     if (args.prototypeLinks !== undefined) {
       patch.prototypeLinks = args.prototypeLinks
+    }
+    if (args.activeBoardId !== undefined) {
+      patch.activeBoardId = args.activeBoardId
     }
     await ctx.db.patch(args.id, patch)
     return {

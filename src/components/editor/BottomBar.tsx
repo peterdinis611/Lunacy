@@ -1,16 +1,23 @@
 "use client"
 
 import {
+  Circle,
+  Frame,
   Grid3x3,
   Hand,
   Magnet,
   Maximize2,
   MousePointer2,
+  PenTool,
   Pipette,
+  Ruler,
+  Square,
+  Type,
   ZoomIn,
   ZoomOut,
 } from "lucide-react"
 import { useDesignStore } from "@/store/design-store"
+import type { Tool } from "@/lib/types"
 
 export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
   const tool = useDesignStore((s) => s.tool)
@@ -21,29 +28,45 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
   const toggleSnap = useDesignStore((s) => s.toggleSnap)
   const showGrid = useDesignStore((s) => s.showGrid)
   const toggleGrid = useDesignStore((s) => s.toggleGrid)
+  const addShape = useDesignStore((s) => s.addShape)
   const file = useDesignStore((s) => s.activeFile())
 
+  function pickTool(id: Tool) {
+    if (id === "frame" || id === "rect" || id === "ellipse" || id === "text") {
+      addShape({ type: id })
+      setTool("select")
+      return
+    }
+    setTool(id)
+  }
+
+  const tools: { id: Tool; icon: typeof Square; title: string }[] = [
+    { id: "select", icon: MousePointer2, title: "Výber (V)" },
+    { id: "hand", icon: Hand, title: "Posun (H)" },
+    { id: "frame", icon: Frame, title: "Board (F)" },
+    { id: "rect", icon: Square, title: "Obdĺžnik (R)" },
+    { id: "ellipse", icon: Circle, title: "Elipsa (O)" },
+    { id: "text", icon: Type, title: "Text (T)" },
+    { id: "pen", icon: PenTool, title: "Pero (P)" },
+    { id: "eyedropper", icon: Pipette, title: "Eyedropper" },
+    { id: "inspect", icon: Ruler, title: "Inspect (I)" },
+  ]
+
   return (
-    <footer className="editor-chrome-in flex h-10 shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-[var(--line)] bg-[var(--panel)]/95 px-3 backdrop-blur-md select-none">
+    <footer className="editor-chrome-in flex h-9 shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-[var(--line)] bg-[var(--panel)]/95 px-2 backdrop-blur-md select-none">
       <div className="flex min-w-0 items-center gap-1.5">
         <div className="inline-flex shrink-0 items-center rounded-lg border border-[var(--line)] bg-[var(--ink)] p-0.5">
-          {(
-            [
-              ["select", MousePointer2, "Výber (V)"],
-              ["hand", Hand, "Posun plátna (H)"],
-              ["eyedropper", Pipette, "Eyedropper (I)"],
-            ] as const
-          ).map(([id, Icon, title]) => (
+          {tools.map(({ id, icon: Icon, title }) => (
             <button
               key={id}
               type="button"
               title={title}
-              onClick={() => setTool(id)}
+              onClick={() => pickTool(id)}
               className={[
-                "inline-flex size-7 items-center justify-center rounded-md transition duration-200",
+                "inline-flex size-7 items-center justify-center rounded-md transition",
                 tool === id
-                  ? "bg-[var(--accent)] text-white shadow-[0_0_16px_-4px_var(--accent)]"
-                  : "text-[var(--muted)] hover:text-[var(--fg)] hover:scale-105",
+                  ? "bg-[var(--accent)] text-white"
+                  : "text-[var(--muted)] hover:text-[var(--fg)]",
               ].join(" ")}
             >
               <Icon className="size-3.5" />
@@ -53,43 +76,40 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
 
         <button
           type="button"
-          title="Inteligentné vodítka"
+          title="Vodítka"
           onClick={toggleSnap}
           className={[
-            "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-[11px] transition",
+            "inline-flex size-7 items-center justify-center rounded-md border transition",
             snapToGuides
               ? "border-[var(--accent-2)]/40 bg-[var(--accent-2)]/10 text-[var(--accent-2)]"
-              : "border-[var(--line)] bg-[var(--ink)] text-[var(--muted)] hover:text-[var(--fg)]",
+              : "border-[var(--line)] text-[var(--muted)] hover:text-[var(--fg)]",
           ].join(" ")}
         >
-          <Magnet className="size-3" />
-          <span className="hidden md:inline">Vodítka</span>
+          <Magnet className="size-3.5" />
         </button>
 
         <button
           type="button"
-          title="Mriežka plátna"
+          title="Mriežka"
           onClick={toggleGrid}
           className={[
-            "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-[11px] transition",
+            "inline-flex size-7 items-center justify-center rounded-md border transition",
             showGrid
               ? "border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]"
-              : "border-[var(--line)] bg-[var(--ink)] text-[var(--muted)] hover:text-[var(--fg)]",
+              : "border-[var(--line)] text-[var(--muted)] hover:text-[var(--fg)]",
           ].join(" ")}
         >
-          <Grid3x3 className="size-3" />
-          <span className="hidden md:inline">Mriežka</span>
+          <Grid3x3 className="size-3.5" />
         </button>
 
         {file && (
-          <span className="ml-1 hidden whitespace-nowrap font-mono text-[10px] text-[var(--muted)] lg:inline">
-            {file.shapes.length} {file.shapes.length === 1 ? "vrstva" : "vrstiev"}
+          <span className="hidden font-mono text-[10px] text-[var(--muted)] sm:inline">
+            {file.shapes.length} vrstiev
           </span>
         )}
       </div>
 
-      {/* Canva-style zoom slider + fit */}
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
           title="Oddialiť"
@@ -98,21 +118,11 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
         >
           <ZoomOut className="size-3.5" />
         </button>
-        <input
-          type="range"
-          aria-label="Priblíženie"
-          min={0.25}
-          max={2.25}
-          step={0.05}
-          value={zoom}
-          onChange={(e) => setZoom(Number(e.target.value))}
-          className="hidden w-24 accent-[var(--accent)] lg:block"
-        />
         <button
           type="button"
-          title="Resetovať na 100%"
+          title="100%"
           onClick={() => setZoom(1)}
-          className="min-w-[2.8rem] whitespace-nowrap rounded-md px-1.5 py-0.5 text-center font-mono text-[11px] tabular-nums text-[var(--fg)] hover:bg-[var(--panel-2)]"
+          className="min-w-[2.6rem] rounded-md px-1 py-0.5 text-center font-mono text-[11px] tabular-nums text-[var(--fg)] hover:bg-[var(--panel-2)]"
         >
           {Math.round(zoom * 100)}%
         </button>
@@ -124,15 +134,14 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
         >
           <ZoomIn className="size-3.5" />
         </button>
-        <span className="h-4 w-px bg-[var(--line)]" />
         <button
           type="button"
-          title="Prispôsobiť obrazovke"
+          title="Prispôsobiť"
           onClick={onFitBoard}
-          className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] text-[var(--muted)] transition hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
+          className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
         >
           <Maximize2 className="size-3" />
-          <span className="hidden md:inline">Prispôsobiť</span>
+          <span className="hidden md:inline">Fit</span>
         </button>
       </div>
     </footer>

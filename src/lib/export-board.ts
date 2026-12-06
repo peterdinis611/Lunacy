@@ -157,14 +157,38 @@ function shapeToSvg(s: Shape, ox: number, oy: number): string {
   return `<rect x="${x}" y="${y}" width="${s.w}" height="${s.h}" rx="${s.type === "frame" ? 0 : s.radius}" fill="${esc(fill)}"${strokeAttr} opacity="${s.opacity}"${rot} />`
 }
 
+function resolveExportBoard(file: DesignFile): Shape | undefined {
+  const frames = file.shapes.filter((s) => s.type === "frame")
+  if (file.activeBoardId) {
+    const match = frames.find((s) => s.id === file.activeBoardId)
+    if (match) return match
+  }
+  return frames[0]
+}
+
+function shapeOverlapsBoard(shape: Shape, board: Shape): boolean {
+  if (shape.id === board.id) return true
+  if (shape.type === "frame") return false
+  return !(
+    shape.x + shape.w < board.x ||
+    shape.y + shape.h < board.y ||
+    shape.x > board.x + board.w ||
+    shape.y > board.y + board.h
+  )
+}
+
 export function buildBoardSvg(file: DesignFile): { svg: string; width: number; height: number } {
-  const frame = file.shapes.find((s) => s.type === "frame")
+  const frame = resolveExportBoard(file)
   const ox = frame?.x ?? 0
   const oy = frame?.y ?? 0
   const width = Math.max(1, Math.round(frame?.w ?? 720))
   const height = Math.max(1, Math.round(frame?.h ?? 480))
 
-  const body = file.shapes.map((s) => shapeToSvg(s, ox, oy)).filter(Boolean).join("\n  ")
+  const exportShapes = frame
+    ? file.shapes.filter((s) => shapeOverlapsBoard(s, frame))
+    : file.shapes
+
+  const body = exportShapes.map((s) => shapeToSvg(s, ox, oy)).filter(Boolean).join("\n  ")
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">

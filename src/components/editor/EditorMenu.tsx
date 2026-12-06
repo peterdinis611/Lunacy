@@ -29,6 +29,7 @@ import {
   ImagePlus,
   Keyboard,
   Layers,
+  LayoutTemplate,
   Lock,
   Magnet,
   Maximize2,
@@ -161,6 +162,7 @@ export function EditorMenu({
   const detachInstance = useDesignStore((s) => s.detachInstance)
   const booleanOperate = useDesignStore((s) => s.booleanOperate)
   const setMaskFromSelection = useDesignStore((s) => s.setMaskFromSelection)
+  const addBoard = useDesignStore((s) => s.addBoard)
   const addBreakpointFrame = useDesignStore((s) => s.addBreakpointFrame)
   const setActiveBreakpoint = useDesignStore((s) => s.setActiveBreakpoint)
   const setTool = useDesignStore((s) => s.setTool)
@@ -853,6 +855,15 @@ export function EditorMenu({
             onSelect: () => setSidebarTab("uploads"),
           },
           { type: "sep" },
+          {
+            type: "item",
+            label: "Nový board",
+            icon: <LayoutTemplate className="size-3.5" />,
+            onSelect: () => {
+              addBoard()
+              onFitBoard()
+            },
+          },
           {
             type: "item",
             label: "Pozadie dosky",

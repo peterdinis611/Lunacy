@@ -67,13 +67,19 @@ export async function exportNamedSlices(file: DesignFile) {
     exportFileSvg(file)
     return 0
   }
+  const board =
+    (file.activeBoardId
+      ? file.shapes.find(
+          (s) => s.id === file.activeBoardId && s.type === "frame",
+        )
+      : undefined) ?? file.shapes.find((s) => s.type === "frame")
   for (const slice of slices) {
     const mini: DesignFile = {
       ...file,
       name: slice.exportName || slice.name,
       shapes: [
         {
-          ...file.shapes.find((s) => s.type === "frame")!,
+          ...(board ?? file.shapes.find((s) => s.type === "frame")!),
           w: slice.w + 40,
           h: slice.h + 40,
           x: 0,

@@ -128,6 +128,55 @@ describe("useDesignStore", () => {
     )
   })
 
+  it("supports multiple boards in one file", () => {
+    const store = useDesignStore.getState()
+    const first = store.activeBoard()!
+    expect(store.listBoards()).toHaveLength(1)
+
+    const secondId = store.addBoard({ name: "Mobile", w: 390, h: 844 })
+    expect(secondId).toBeTruthy()
+    expect(useDesignStore.getState().listBoards()).toHaveLength(2)
+    expect(useDesignStore.getState().activeBoard()?.id).toBe(secondId)
+    expect(useDesignStore.getState().activeFile()?.activeBoardId).toBe(secondId)
+
+    useDesignStore.getState().setActiveBoard(first.id)
+    expect(useDesignStore.getState().activeBoard()?.id).toBe(first.id)
+
+    useDesignStore.getState().renameBoard(secondId!, "Phone")
+    expect(
+      useDesignStore.getState().listBoards().find((b) => b.id === secondId)?.name,
+    ).toBe("Phone")
+
+    const dupId = useDesignStore.getState().duplicateBoard(first.id)
+    expect(dupId).toBeTruthy()
+    expect(useDesignStore.getState().listBoards().length).toBeGreaterThanOrEqual(3)
+    expect(useDesignStore.getState().activeBoard()?.id).toBe(dupId)
+
+    useDesignStore.getState().removeBoard(dupId!)
+    expect(
+      useDesignStore.getState().listBoards().some((b) => b.id === dupId),
+    ).toBe(false)
+    expect(useDesignStore.getState().listBoards().length).toBeGreaterThanOrEqual(2)
+
+    // Cannot remove the last remaining board after deleting down to one
+    const remaining = useDesignStore.getState().listBoards()
+    for (const board of remaining.slice(1)) {
+      useDesignStore.getState().removeBoard(board.id)
+    }
+    expect(useDesignStore.getState().listBoards()).toHaveLength(1)
+    useDesignStore.getState().removeBoard(useDesignStore.getState().listBoards()[0]!.id)
+    expect(useDesignStore.getState().listBoards()).toHaveLength(1)
+  })
+
+  it("routes bare frame addShape into addBoard", () => {
+    const before = useDesignStore.getState().listBoards().length
+    const id = useDesignStore.getState().addShape({ type: "frame", name: "Extra" })
+    expect(id).toBeTruthy()
+    expect(useDesignStore.getState().listBoards()).toHaveLength(before + 1)
+    expect(useDesignStore.getState().activeBoard()?.id).toBe(id)
+    expect(useDesignStore.getState().activeBoard()?.name).toBe("Extra")
+  })
+
   it("creates a component and propagates master edits", () => {
     const id = useDesignStore.getState().addShape({
       type: "rect",

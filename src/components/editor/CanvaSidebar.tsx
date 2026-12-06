@@ -2,21 +2,13 @@
 
 import { useRef, useState } from "react"
 import {
-  ArrowDown,
   ArrowRight,
-  ArrowUp,
   ChevronLeft,
-  Circle,
-  Copy,
-  Eye,
-  EyeOff,
   Heart,
   Hexagon,
   Image as ImageIcon,
-  Layers,
   LayoutTemplate,
-  Lock,
-  Minus,
+  MoreHorizontal,
   Palette,
   Play,
   Search,
@@ -26,10 +18,7 @@ import {
   Square,
   Star,
   SwatchBook,
-  Trash2,
-  Triangle,
   Type,
-  Unlock,
   Upload,
   Accessibility,
   BookCopy,
@@ -62,80 +51,68 @@ import { A11yPanel } from "./A11yPanel"
 import { AiAssistPanel } from "./AiAssistPanel"
 import { AuditPanel } from "./AuditPanel"
 
-const NAV_GROUPS: {
-  id: string
-  items: { id: SidebarTab; label: string; icon: typeof Shapes; hint?: string }[]
+/** Primary rail — always visible. Secondary lives under “Viac”. */
+const PRIMARY_NAV: {
+  id: SidebarTab
+  label: string
+  icon: typeof Shapes
+  hint?: string
 }[] = [
-  {
-    id: "create",
-    items: [
-      { id: "templates", label: "Šablóny", icon: LayoutTemplate },
-      { id: "elements", label: "Prvky", icon: Shapes, hint: "R" },
-      { id: "text", label: "Text", icon: Type, hint: "T" },
-      { id: "icons", label: "Ikony", icon: Sparkles },
-      { id: "photos", label: "Photos", icon: ImageIcon },
-      { id: "uploads", label: "Nahrať", icon: Upload },
-    ],
-  },
-  {
-    id: "style",
-    items: [
-      { id: "background", label: "Pozadie", icon: Palette },
-      { id: "brand", label: "Brand", icon: SwatchBook, hint: "B" },
-      { id: "tokens", label: "Tokens", icon: Variable },
-      { id: "effects", label: "Efekty", icon: WandSparkles },
-      { id: "adjust", label: "Úpravy", icon: SlidersHorizontal },
-    ],
-  },
-  {
-    id: "structure",
-    items: [
-      { id: "layers", label: "Vrstvy", icon: Layers, hint: "L" },
-      { id: "search", label: "Search", icon: Search },
-      { id: "prototype", label: "Prototype", icon: Play },
-      { id: "libraries", label: "Libraries", icon: BookCopy },
-      { id: "a11y", label: "A11y", icon: Accessibility },
-      { id: "ai", label: "AI", icon: Sparkles },
-      { id: "audit", label: "Audit", icon: ScrollText },
-    ],
-  },
+  { id: "templates", label: "Šablóny", icon: LayoutTemplate },
+  { id: "elements", label: "Prvky", icon: Shapes, hint: "R" },
+  { id: "text", label: "Text", icon: Type, hint: "T" },
+  { id: "photos", label: "Photos", icon: ImageIcon },
+  { id: "uploads", label: "Upload", icon: Upload },
+  { id: "brand", label: "Brand", icon: SwatchBook, hint: "B" },
+  { id: "tokens", label: "Tokens", icon: Variable },
 ]
 
-const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items)
+const MORE_NAV: {
+  id: SidebarTab
+  label: string
+  icon: typeof Shapes
+}[] = [
+  { id: "icons", label: "Ikony", icon: Sparkles },
+  { id: "background", label: "Pozadie", icon: Palette },
+  { id: "effects", label: "Efekty", icon: WandSparkles },
+  { id: "adjust", label: "Úpravy", icon: SlidersHorizontal },
+  { id: "search", label: "Search", icon: Search },
+  { id: "prototype", label: "Prototype", icon: Play },
+  { id: "libraries", label: "Libraries", icon: BookCopy },
+  { id: "a11y", label: "A11y", icon: Accessibility },
+  { id: "ai", label: "AI", icon: Sparkles },
+  { id: "audit", label: "Audit", icon: ScrollText },
+]
+
+const NAV_ITEMS = [...PRIMARY_NAV, ...MORE_NAV]
 
 const GROUP_LABEL: Record<string, string> = {
-  create: "Tvorba",
+  create: "Assets",
   style: "Štýl",
-  structure: "Štruktúra",
+  structure: "Nástroje",
 }
 
-function shapeIcon(type: Shape["type"]) {
-  switch (type) {
-    case "ellipse":
-      return Circle
-    case "triangle":
-      return Triangle
-    case "star":
-      return Star
-    case "hexagon":
-      return Hexagon
-    case "diamond":
-      return Square
-    case "arrow":
-      return ArrowRight
-    case "heart":
-      return Heart
-    case "line":
-      return Minus
-    case "text":
-      return Type
-    case "image":
-      return ImageIcon
-    case "frame":
-      return LayoutTemplate
-    default:
-      return Square
+function groupForTab(tab: SidebarTab) {
+  if (
+    tab === "templates" ||
+    tab === "elements" ||
+    tab === "text" ||
+    tab === "icons" ||
+    tab === "photos" ||
+    tab === "uploads"
+  ) {
+    return "create"
   }
+  if (
+    tab === "background" ||
+    tab === "brand" ||
+    tab === "tokens" ||
+    tab === "effects" ||
+    tab === "adjust"
+  ) {
+    return "style"
+  }
+  return "structure"
 }
 
 export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
@@ -143,14 +120,8 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
   const setSidebarTab = useDesignStore((s) => s.setSidebarTab)
   const file = useDesignStore((s) => s.activeFile())
   const board = useDesignStore((s) => s.activeBoard())
-  const selectedId = useDesignStore((s) => s.selectedId)
-  const select = useDesignStore((s) => s.select)
   const addShape = useDesignStore((s) => s.addShape)
   const updateShape = useDesignStore((s) => s.updateShape)
-  const removeShape = useDesignStore((s) => s.removeShape)
-  const duplicateShape = useDesignStore((s) => s.duplicateShape)
-  const bringForward = useDesignStore((s) => s.bringForward)
-  const sendBackward = useDesignStore((s) => s.sendBackward)
   const applyTemplate = useDesignStore((s) => s.applyTemplate)
   const setBoardBackground = useDesignStore((s) => s.setBoardBackground)
   const resizeBoard = useDesignStore((s) => s.resizeBoard)
@@ -159,6 +130,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
   const desaturateShape = useDesignStore((s) => s.desaturateShape)
 
   const [uploads, setUploads] = useState<{ id: string; name: string; src: string; w: number; h: number }[]>([])
+  const [moreOpen, setMoreOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function applyBrandPalette(colors: string[]) {
@@ -352,70 +324,102 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
     setSidebarTab(sidebarTab === id ? null : id)
   }
 
+  const moreActive = MORE_NAV.some((item) => item.id === sidebarTab)
+
   return (
     <div className="flex h-full shrink-0 select-none">
       <nav
         aria-label="Kategórie editora"
-        className="editor-rail editor-rail-in scrollbar-thin flex w-[72px] flex-col gap-2 overflow-y-auto border-r border-[var(--line)] bg-[#0e0e13] px-1.5 py-2"
+        className="editor-rail editor-rail-in scrollbar-thin relative flex w-14 flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] bg-[#0e0e13] px-1 py-2"
       >
-        {NAV_GROUPS.map((group, groupIndex) => (
-          <div key={group.id} className="flex flex-col gap-0.5">
-            {groupIndex > 0 && (
-              <div className="mx-2 mb-1 mt-0.5 h-px bg-[var(--line)]" />
-            )}
-            {group.items.map(({ id, label, icon: Icon, hint }) => {
-              const active = sidebarTab === id
-              return (
+        {PRIMARY_NAV.map(({ id, label, icon: Icon, hint }) => {
+          const active = sidebarTab === id
+          return (
+            <button
+              key={id}
+              type="button"
+              title={hint ? `${label} (${hint})` : label}
+              onClick={() => {
+                setMoreOpen(false)
+                onTabClick(id)
+              }}
+              data-active={active ? "true" : undefined}
+              className={[
+                "editor-rail-btn group relative flex w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] leading-tight font-medium",
+                active
+                  ? "bg-[var(--panel-2)] text-[var(--fg)]"
+                  : "text-[var(--muted)] hover:bg-[var(--panel)] hover:text-[var(--fg)]",
+              ].join(" ")}
+            >
+              {active && (
+                <span className="absolute top-1.5 bottom-1.5 left-0 w-[2px] rounded-r-full bg-[var(--accent)]" />
+              )}
+              <Icon
+                className={[
+                  "size-4 transition",
+                  active
+                    ? "text-[var(--accent)]"
+                    : "text-[var(--muted)] group-hover:text-[var(--fg)]",
+                ].join(" ")}
+                strokeWidth={active ? 2.25 : 1.8}
+              />
+              <span className="max-w-full truncate px-0.5">{label}</span>
+            </button>
+          )
+        })}
+
+        <div className="mx-2 my-1 h-px bg-[var(--line)]" />
+
+        <div className="relative">
+          <button
+            type="button"
+            title="Ďalšie panely"
+            onClick={() => setMoreOpen((v) => !v)}
+            data-active={moreActive || moreOpen ? "true" : undefined}
+            className={[
+              "editor-rail-btn flex w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-medium",
+              moreActive || moreOpen
+                ? "bg-[var(--panel-2)] text-[var(--fg)]"
+                : "text-[var(--muted)] hover:bg-[var(--panel)] hover:text-[var(--fg)]",
+            ].join(" ")}
+          >
+            <MoreHorizontal className="size-4" />
+            <span>Viac</span>
+          </button>
+          {moreOpen && (
+            <div className="absolute top-0 left-[calc(100%+6px)] z-50 w-44 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-1.5 shadow-2xl">
+              {MORE_NAV.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   type="button"
-                  title={hint ? `${label} (${hint})` : label}
-                  onClick={() => onTabClick(id)}
-                  data-active={active ? "true" : undefined}
+                  onClick={() => {
+                    setSidebarTab(id)
+                    setMoreOpen(false)
+                  }}
                   className={[
-                    "editor-rail-btn group relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-[7px] text-[10px] leading-tight font-medium",
-                    active
-                      ? "bg-[var(--panel-2)] text-[var(--fg)] ring-1 ring-[var(--accent)]/25"
-                      : "text-[var(--muted)] hover:bg-[var(--panel)] hover:text-[var(--fg)]",
+                    "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px]",
+                    sidebarTab === id
+                      ? "bg-[var(--accent)]/15 text-[var(--fg)]"
+                      : "text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]",
                   ].join(" ")}
                 >
-                  {active && (
-                    <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[var(--accent)]" />
-                  )}
-                  <Icon
-                    className={[
-                      "size-[17px] transition",
-                      active
-                        ? "text-[var(--accent)]"
-                        : "text-[var(--muted)] group-hover:text-[var(--fg)]",
-                    ].join(" ")}
-                    strokeWidth={active ? 2.25 : 1.8}
-                  />
-                  <span className="max-w-full truncate px-0.5">{label}</span>
-                  {hint && (
-                    <kbd className="pointer-events-none absolute right-1 top-1 hidden rounded bg-[var(--ink)] px-1 font-mono text-[8px] text-[var(--muted)] opacity-0 ring-1 ring-[var(--line)] transition group-hover:opacity-100 xl:inline">
-                      {hint}
-                    </kbd>
-                  )}
+                  <Icon className="size-3.5" />
+                  {label}
                 </button>
-              )
-            })}
-          </div>
-        ))}
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
 
-      {sidebarTab && (
-        <aside className="editor-drawer relative flex h-full w-[288px] flex-col border-r border-[var(--line)] bg-[var(--panel)]">
-          <div className="flex items-center justify-between border-b border-[var(--line)] px-3.5 py-2.5">
+      {sidebarTab && sidebarTab !== "layers" && (
+        <aside className="editor-drawer relative flex h-full w-[260px] flex-col border-r border-[var(--line)] bg-[var(--panel)]">
+          <div className="flex items-center justify-between border-b border-[var(--line)] px-3 py-2">
             <div className="min-w-0">
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                {GROUP_LABEL[
-                  NAV_GROUPS.find((g) =>
-                    g.items.some((item) => item.id === sidebarTab),
-                  )?.id ?? "create"
-                ]}
+                {GROUP_LABEL[groupForTab(sidebarTab)]}
               </p>
-              <h2 className="truncate text-sm font-semibold tracking-tight text-[var(--fg)]">
+              <h2 className="truncate text-[13px] font-semibold tracking-tight text-[var(--fg)]">
                 {NAV_ITEMS.find((t) => t.id === sidebarTab)?.label}
               </h2>
             </div>
@@ -429,14 +433,14 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
             </button>
           </div>
 
-          <div className="scrollbar-thin flex-1 overflow-y-auto p-3.5" key={sidebarTab}>
+          <div className="scrollbar-thin flex-1 overflow-y-auto p-2.5" key={sidebarTab}>
             {sidebarTab === "templates" && (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <div>
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                  <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
                     Hotové šablóny
                   </p>
-                  <div className="editor-stagger grid gap-2.5">
+                  <div className="editor-stagger grid grid-cols-2 gap-1.5">
                     {DESIGN_TEMPLATES.map((tpl) => (
                       <button
                         key={tpl.id}
@@ -445,39 +449,35 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                           applyTemplate(tpl.shapes)
                           requestAnimationFrame(onFitBoard)
                         }}
-                        className="editor-tpl-card group overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--ink)] text-left hover:border-[var(--accent)]/60"
+                        className="editor-tpl-card group overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--ink)] text-left hover:border-[var(--accent)]/60"
                       >
                         <div
-                          className="relative flex h-24 items-end justify-between p-3"
+                          className="relative flex h-16 flex-col justify-end p-2"
                           style={{ background: tpl.previewBg }}
                         >
-                          <div className="space-y-1">
-                            <span
-                              className="inline-block rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider"
-                              style={{
-                                background: tpl.previewDarkText
-                                  ? "rgba(20,20,26,0.1)"
-                                  : "rgba(0,0,0,0.38)",
-                                color: tpl.previewDarkText
-                                  ? "#14141a"
-                                  : tpl.previewAccent,
-                              }}
-                            >
-                              {tpl.category}
-                            </span>
-                            <p
-                              className={
-                                tpl.previewDarkText
-                                  ? "text-sm font-bold text-[#14141a]"
-                                  : "text-sm font-bold text-white drop-shadow-sm"
-                              }
-                            >
-                              {tpl.name}
-                            </p>
-                          </div>
-                          <span className="rounded-md bg-black/45 px-1.5 py-0.5 font-mono text-[9px] text-white/80 opacity-0 backdrop-blur transition group-hover:opacity-100">
-                            Použiť
+                          <span
+                            className="mb-0.5 w-fit rounded px-1 py-px font-mono text-[7px] font-semibold uppercase tracking-wider"
+                            style={{
+                              background: tpl.previewDarkText
+                                ? "rgba(20,20,26,0.12)"
+                                : "rgba(0,0,0,0.4)",
+                              color: tpl.previewDarkText
+                                ? "#14141a"
+                                : tpl.previewAccent,
+                            }}
+                          >
+                            {tpl.category}
                           </span>
+                          <p
+                            className={[
+                              "line-clamp-2 text-[10px] leading-tight font-bold",
+                              tpl.previewDarkText
+                                ? "text-[#14141a]"
+                                : "text-white drop-shadow-sm",
+                            ].join(" ")}
+                          >
+                            {tpl.name}
+                          </p>
                         </div>
                       </button>
                     ))}
@@ -485,10 +485,10 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                 </div>
 
                 <div>
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                  <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
                     Rozmer plátna
                   </p>
-                  <div className="editor-stagger grid grid-cols-2 gap-2">
+                  <div className="editor-stagger grid grid-cols-2 gap-1.5">
                     {BOARD_PRESETS.map((p) => {
                       const active = board?.w === p.w && board?.h === p.h
                       return (
@@ -500,13 +500,13 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                             requestAnimationFrame(onFitBoard)
                           }}
                           className={[
-                            "rounded-xl border px-2.5 py-2 text-left transition",
+                            "rounded-lg border px-2 py-1.5 text-left transition",
                             active
                               ? "border-[var(--accent)] bg-[var(--accent)]/12"
                               : "border-[var(--line)] bg-[var(--ink)] hover:border-[var(--line-strong)] hover:bg-[var(--panel-2)]",
                           ].join(" ")}
                         >
-                          <p className="truncate text-[11px] font-semibold text-[var(--fg)]">
+                          <p className="truncate text-[10px] font-semibold text-[var(--fg)]">
                             {p.name}
                           </p>
                           <p className="mt-0.5 font-mono text-[10px] text-[var(--muted)]">
@@ -1214,98 +1214,6 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
               </div>
             )}
 
-            {sidebarTab === "layers" && file && (
-              <div className="space-y-1">
-                {[...file.shapes].reverse().map((shape) => {
-                  const active = shape.id === selectedId
-                  const Icon = shapeIcon(shape.type)
-                  return (
-                    <div
-                      key={shape.id}
-                      className={[
-                        "group flex items-center gap-1 rounded-lg px-2 py-1.5 transition",
-                        active
-                          ? "bg-[var(--accent)]/15 ring-1 ring-[var(--accent)]/45"
-                          : "hover:bg-[var(--panel-2)]",
-                      ].join(" ")}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => select(shape.id)}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-medium text-[var(--fg)]"
-                      >
-                        <Icon className="size-3.5 shrink-0 text-[var(--muted)]" />
-                        <span className="truncate">{shape.name}</span>
-                      </button>
-                      <div className="flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                        <button
-                          type="button"
-                          title="Vyššie"
-                          onClick={() => bringForward(shape.id)}
-                          className="rounded p-1 text-[var(--muted)] hover:text-[var(--fg)]"
-                        >
-                          <ArrowUp className="size-3" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Nižšie"
-                          onClick={() => sendBackward(shape.id)}
-                          className="rounded p-1 text-[var(--muted)] hover:text-[var(--fg)]"
-                        >
-                          <ArrowDown className="size-3" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Duplikovať"
-                          onClick={() => duplicateShape(shape.id)}
-                          className="rounded p-1 text-[var(--muted)] hover:text-[var(--fg)]"
-                        >
-                          <Copy className="size-3" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Viditeľnosť"
-                          onClick={() =>
-                            updateShape(shape.id, { visible: !(shape.visible ?? true) }, true)
-                          }
-                          className="rounded p-1 text-[var(--muted)] hover:text-[var(--fg)]"
-                        >
-                          {(shape.visible ?? true) ? (
-                            <Eye className="size-3" />
-                          ) : (
-                            <EyeOff className="size-3 text-[var(--warn)]" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          title="Zamknúť"
-                          onClick={() =>
-                            updateShape(shape.id, { locked: !shape.locked }, true)
-                          }
-                          className="rounded p-1 text-[var(--muted)] hover:text-[var(--fg)]"
-                        >
-                          {shape.locked ? (
-                            <Lock className="size-3 text-[var(--warn)]" />
-                          ) : (
-                            <Unlock className="size-3" />
-                          )}
-                        </button>
-                        {shape.type !== "frame" && (
-                          <button
-                            type="button"
-                            title="Zmazať"
-                            onClick={() => removeShape(shape.id)}
-                            className="rounded p-1 text-[var(--muted)] hover:text-[var(--accent)]"
-                          >
-                            <Trash2 className="size-3" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
           </div>
         </aside>
       )}

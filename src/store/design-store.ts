@@ -115,6 +115,20 @@ type DesignStore = {
   applyTemplate: (shapes: Omit<Shape, "id">[]) => void
   setBoardBackground: (fill: string, gradient?: string) => void
   resizeBoard: (w: number, h: number) => void
+  setActiveBoard: (id: string) => void
+  addBoard: (opts?: {
+    name?: string
+    w?: number
+    h?: number
+    x?: number
+    y?: number
+    fill?: string
+    breakpoint?: string
+  }) => string | null
+  duplicateBoard: (id: string) => string | null
+  removeBoard: (id: string) => void
+  renameBoard: (id: string, name: string) => void
+  listBoards: () => Shape[]
   createComponentFromSelection: () => string | null
   detachInstance: (id: string) => void
   setInstanceOverride: (
@@ -293,13 +307,19 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       presentMode: false,
       presentFrameId: null,
 
-      hydrateFile: (file) =>
+      hydrateFile: (file) => {
+        const frames = (file.shapes ?? []).filter((s) => s.type === "frame")
+        const activeBoardId =
+          file.activeBoardId && frames.some((f) => f.id === file.activeBoardId)
+            ? file.activeBoardId
+            : frames[0]?.id
         set({
           files: [
             structuredClone({
               ...file,
               tokens: file.tokens ?? [],
               prototypeLinks: file.prototypeLinks ?? [],
+              activeBoardId,
             }),
           ],
           activeFileId: file.id,
@@ -314,7 +334,8 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           previewMode: false,
           presentMode: false,
           presentFrameId: null,
-        }),
+        })
+      },
 
       renameFile: (id, name) =>
         set((s) => ({
@@ -508,6 +529,17 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       },
 
       addShape: (partial) => {
+        if (partial.type === "frame" && partial.x == null && partial.y == null) {
+          return (
+            get().addBoard({
+              name: partial.name,
+              w: partial.w,
+              h: partial.h,
+              fill: partial.fill,
+            }) ?? ""
+          )
+        }
+
         const id = nanoid(8)
         const file = get().activeFile()
         const board = get().activeBoard()
@@ -1125,6 +1157,161 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         )
       },
 
+      setActiveBoard: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        const frame = file.shapes.find((s) => s.id === id && s.type === "frame")
+        if (!frame) return
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, activeBoardId: id, updatedAt: Date.now() }
+              : f,
+          ),
+        }))
+      },
+
+      listBoards: () => {
+        const file = get().activeFile()
+        if (!file) return []
+        return file.shapes.filter((s) => s.type === "frame")
+      },
+
+      addBoard: (opts) => {
+        const file = get().activeFile()
+        if (!file) return null
+        const frames = file.shapes.filter((s) => s.type === "frame")
+        const rightmost = frames.reduce(
+          (max, f) => Math.max(max, f.x + f.w),
+          40,
+        )
+        const w = opts?.w ?? 720
+        const h = opts?.h ?? 480
+        const id = nanoid(8)
+        const name = opts?.name?.trim() || `Board ${frames.length + 1}`
+        const shape: Shape = {
+          ...defaultShape("frame"),
+          id,
+          name,
+          x: opts?.x ?? Math.round(rightmost + 80),
+          y: opts?.y ?? frames[0]?.y ?? 60,
+          w,
+          h,
+          fill: opts?.fill ?? "#ffffff",
+          breakpoint: opts?.breakpoint,
+        }
+        const otherFrames = frames
+        const nonFrames = file.shapes.filter((s) => s.type !== "frame")
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  shapes: [...otherFrames, shape, ...nonFrames],
+                  updatedAt: Date.now(),
+                  activeBoardId: id,
+                }
+              : f,
+          ),
+          selectedId: null,
+          selectedIds: [],
+          tool: "select",
+        }))
+        return id
+      },
+
+      duplicateBoard: (id) => {
+        const file = get().activeFile()
+        if (!file) return null
+        const source = file.shapes.find((s) => s.id === id && s.type === "frame")
+        if (!source) return null
+        const children = file.shapes.filter(
+          (s) =>
+            s.type !== "frame" &&
+            s.x >= source.x &&
+            s.y >= source.y &&
+            s.x + s.w <= source.x + source.w + 1 &&
+            s.y + s.h <= source.y + source.h + 1,
+        )
+        const frames = file.shapes.filter((s) => s.type === "frame")
+        const rightmost = frames.reduce(
+          (max, f) => Math.max(max, f.x + f.w),
+          source.x + source.w,
+        )
+        const dx = Math.round(rightmost + 80 - source.x)
+        const newBoardId = nanoid(8)
+        const newBoard: Shape = {
+          ...structuredClone(source),
+          id: newBoardId,
+          name: `${source.name} copy`,
+          x: source.x + dx,
+        }
+        const clonedChildren = children.map((s) => ({
+          ...structuredClone(s),
+          id: nanoid(8),
+          x: s.x + dx,
+          componentId: undefined,
+          instanceOf: undefined,
+        }))
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  shapes: [...f.shapes, newBoard, ...clonedChildren],
+                  activeBoardId: newBoardId,
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+          selectedId: null,
+          selectedIds: [],
+        }))
+        return newBoardId
+      },
+
+      removeBoard: (id) => {
+        const file = get().activeFile()
+        if (!file) return
+        const frames = file.shapes.filter((s) => s.type === "frame")
+        if (frames.length <= 1) return
+        const remaining = frames.filter((f) => f.id !== id)
+        const nextActive =
+          file.activeBoardId === id
+            ? remaining[0]?.id
+            : file.activeBoardId
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  shapes: f.shapes.filter((sh) => sh.id !== id),
+                  activeBoardId: nextActive,
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+          selectedId: null,
+          selectedIds: [],
+        }))
+      },
+
+      renameBoard: (id, name) => {
+        const clean = name.trim()
+        if (!clean) return
+        get().updateShape(id, { name: clean }, true)
+      },
+
       resizeBoard: (w, h) => {
         const file = get().activeFile()
         const board = get().activeBoard()
@@ -1659,18 +1846,15 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           tablet: { w: 768, h: 1024 },
           mobile: { w: 390, h: 844 },
         }[bp]
-        const file = get().activeFile()
-        const offset = (file?.shapes.filter((s) => s.type === "frame").length ?? 0) * 80
-        return get().addShape({
-          type: "frame",
-          name: `${bp} · ${sizes.w}×${sizes.h}`,
-          x: 40 + offset,
-          y: 40,
-          w: sizes.w,
-          h: sizes.h,
-          fill: "#ffffff",
-          breakpoint: bp,
-        })
+        return (
+          get().addBoard({
+            name: `${bp} · ${sizes.w}×${sizes.h}`,
+            w: sizes.w,
+            h: sizes.h,
+            fill: "#ffffff",
+            breakpoint: bp,
+          }) ?? ""
+        )
       },
 
       importShapes: (shapes) => {
@@ -1765,6 +1949,10 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         const file = get().activeFile()
         if (!file) return null
         const frames = file.shapes.filter((s) => s.type === "frame")
+        if (file.activeBoardId) {
+          const current = frames.find((s) => s.id === file.activeBoardId)
+          if (current) return current
+        }
         if (file.activeBreakpoint) {
           const match = frames.find((s) => s.breakpoint === file.activeBreakpoint)
           if (match) return match

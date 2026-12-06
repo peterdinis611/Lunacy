@@ -142,7 +142,7 @@ export function EditorHotkeys({
     },
     {
       hotkey: "L",
-      callback: () => setSidebarTab("layers"),
+      callback: () => setSidebarTab(null),
       options: { enabled: canEdit },
     },
     {

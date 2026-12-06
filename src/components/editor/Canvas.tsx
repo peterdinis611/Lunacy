@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Copy, Lock, RotateCw, Trash2, Unlock } from "lucide-react"
 import { useDesignStore } from "@/store/design-store"
 import {
@@ -289,6 +289,11 @@ export function Canvas({
 }) {
   const file = useDesignStore((s) => s.activeFile())
   const board = useDesignStore((s) => s.activeBoard())
+  const setActiveBoard = useDesignStore((s) => s.setActiveBoard)
+  const boards = useMemo(
+    () => (file?.shapes ?? []).filter((s) => s.type === "frame"),
+    [file?.shapes],
+  )
   const previewMode = useDesignStore((s) => s.previewMode)
   const selectedId = useDesignStore((s) => s.selectedId)
   const selectedIds = useDesignStore((s) => s.selectedIds)
@@ -627,22 +632,35 @@ export function Canvas({
           transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
         }}
       >
-        {/* Board title & dimension label above the artboard */}
-        {board && (
-          <div
-            className="canvas-board-label pointer-events-none absolute flex items-center justify-between font-mono text-[11px] text-[var(--muted)]"
-            style={{
-              left: board.x,
-              top: board.y - 24,
-              width: board.w,
-            }}
-          >
-            <span>{board.name}</span>
-            <span>
-              {Math.round(board.w)} × {Math.round(board.h)}
-            </span>
-          </div>
-        )}
+        {/* Board titles & dimensions above each artboard */}
+        {boards.map((b) => {
+          const isActive = b.id === board?.id
+          return (
+            <div
+              key={`label-${b.id}`}
+              className={[
+                "canvas-board-label absolute flex items-center justify-between font-mono text-[11px]",
+                isActive ? "is-active text-[var(--fg)]" : "text-[var(--muted)]",
+              ].join(" ")}
+              style={{
+                left: b.x,
+                top: b.y - 24,
+                width: b.w,
+              }}
+              onPointerDown={(e) => {
+                if (tool === "hand" || spaceDown || e.button === 1) return
+                e.stopPropagation()
+                setActiveBoard(b.id)
+                select(null)
+              }}
+            >
+              <span>{b.name}</span>
+              <span>
+                {Math.round(b.w)} × {Math.round(b.h)}
+              </span>
+            </div>
+          )
+        })}
 
         {board && showGrid && (
           <div
@@ -702,6 +720,7 @@ export function Canvas({
           const isPrimary = shape.id === selectedId
           const isEditing = shape.id === editingTextId
           const isFrame = shape.type === "frame"
+          const isActiveBoard = isFrame && shape.id === board?.id
           const mask = shape.maskId
             ? file.shapes.find((s) => s.id === shape.maskId)
             : null
@@ -712,6 +731,13 @@ export function Canvas({
           return (
             <div
               key={shape.id}
+              className={
+                isFrame
+                  ? isActiveBoard
+                    ? "canvas-board-active"
+                    : "canvas-board-idle"
+                  : undefined
+              }
               onPointerDown={(e) => {
                 if (tool === "hand" || spaceDown || e.button === 1) return
                 if (tool === "pen") return
@@ -746,10 +772,21 @@ export function Canvas({
                   return
                 }
                 if (isFrame) {
+                  setActiveBoard(shape.id)
                   select(null)
                   return
                 }
                 if (isEditing) return
+                const containingBoard = boards.find(
+                  (b) =>
+                    shape.x >= b.x &&
+                    shape.y >= b.y &&
+                    shape.x + shape.w <= b.x + b.w + 1 &&
+                    shape.y + shape.h <= b.y + b.h + 1,
+                )
+                if (containingBoard && containingBoard.id !== board?.id) {
+                  setActiveBoard(containingBoard.id)
+                }
                 const additive = e.shiftKey || e.metaKey || e.ctrlKey
                 if (additive) {
                   toggleSelect(shape.id)

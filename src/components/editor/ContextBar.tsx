@@ -251,8 +251,7 @@ export function ContextBar() {
         </div>
 
         <p className="hidden truncate text-[11px] text-[var(--muted)] lg:block">
-          Vyber prvok · Dvojklik na text ·{" "}
-          <span className="text-[var(--muted-foreground)]">L</span> vrstvy
+          Vyber prvok · Design/Layers panel vpravo
         </p>
       </div>
     )

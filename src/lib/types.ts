@@ -181,6 +181,8 @@ export type DesignFile = {
   prototypeLinks?: PrototypeLink[]
   orgId?: string
   activeBreakpoint?: BreakpointId
+  /** Currently focused board (frame id) in a multi-board file. */
+  activeBoardId?: string
 }
 
 export type SidebarTab =

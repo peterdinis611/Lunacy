@@ -52,10 +52,12 @@ import { downloadExportPack } from "@/lib/export-pack"
 import { importFigmaishJson, importSvgMarkup } from "@/lib/svg-import"
 import { BRAND_ACCENT, BRAND_PREFIX } from "@/lib/site"
 import type { DesignFile, Shape } from "@/lib/types"
+import { BoardSwitcher } from "./BoardSwitcher"
 import { BottomBar } from "./BottomBar"
 import { Canvas } from "./Canvas"
 import { CanvaSidebar } from "./CanvaSidebar"
 import { ContextBar } from "./ContextBar"
+import { EditorRightDock } from "./EditorRightDock"
 import { EditorHotkeys } from "./EditorHotkeys"
 import { EditorMenu } from "./EditorMenu"
 import { ShortcutsPanel } from "./ShortcutsPanel"
@@ -150,6 +152,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
               name: item.payload.name,
               tokens: item.payload.tokens ?? [],
               prototypeLinks: item.payload.prototypeLinks ?? [],
+              activeBoardId: item.payload.activeBoardId,
             })
             await dequeueWrite(item.id)
           } catch {
@@ -186,6 +189,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
         name: current.name,
         tokens: current.tokens ?? [],
         prototypeLinks: current.prototypeLinks ?? [],
+        activeBoardId: current.activeBoardId,
         baseUpdatedAt: force ? undefined : lastRemoteUpdatedAtRef.current || undefined,
       })
       if (result && "conflict" in result && result.conflict) {
@@ -276,6 +280,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
     void (async () => {
       let shapes = (remoteFile.shapes as Shape[]) ?? []
       let updatedAt = remoteFile.updatedAt
+      let activeBoardId =
+        (remoteFile as { activeBoardId?: string }).activeBoardId ?? undefined
       if (isFirstHydrate) {
         try {
           const { loadDraft } = await import("@/lib/offline-draft")
@@ -287,6 +293,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
             if (useLocal) {
               shapes = draft.shapes
               updatedAt = draft.savedAt
+              activeBoardId = draft.activeBoardId
             }
           }
         } catch {
@@ -303,6 +310,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
         prototypeLinks:
           (remoteFile as { prototypeLinks?: DesignFile["prototypeLinks"] })
             .prototypeLinks ?? [],
+        activeBoardId,
       })
       hydratedIdRef.current = remoteFile.id
       lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
@@ -620,6 +628,9 @@ export function EditorShell({ fileId }: { fileId: string }) {
             tokens: (conflict.tokens as DesignFile["tokens"]) ?? [],
             prototypeLinks:
               (conflict.prototypeLinks as DesignFile["prototypeLinks"]) ?? [],
+            activeBoardId:
+              (conflict as { activeBoardId?: string }).activeBoardId ??
+              file.activeBoardId,
           })
           lastRemoteUpdatedAtRef.current = conflict.updatedAt
           lastSavedRevisionRef.current = useDesignStore.getState().revision
@@ -651,10 +662,10 @@ export function EditorShell({ fileId }: { fileId: string }) {
           <div className="editor-whatsnew-card">
             <h3>Čo je nové</h3>
             <ul>
+              <li>Viaceré boards v jednom projekte — prepínač v top bare</li>
               <li>Rozšírené menu: Súbor, Úpravy, Zobrazenie, Usporiadať, Vložiť</li>
               <li>Kopírovať / vložiť tvary, skupiny, zamknutie, otočenie 90°</li>
               <li>Focus režim, náhľad, pravítka, zmena veľkosti dosky</li>
-              <li>Import obrázka / SVG zo Súbor menu</li>
             </ul>
             <button type="button" onClick={() => setWhatsNewOpen(false)}>
               Rozumiem
@@ -732,6 +743,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
               className="editor-title-input"
             />
           </div>
+
+          <BoardSwitcher onFocusBoard={fitBoard} />
 
           <div className="editor-sync">
             <button
@@ -953,6 +966,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
           </div>
           {!hideChrome ? <BottomBar onFitBoard={fitBoard} /> : null}
         </div>
+
+        {!hideChrome ? <EditorRightDock /> : null}
       </div>
     </div>
   )

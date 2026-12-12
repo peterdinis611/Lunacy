@@ -56,6 +56,7 @@ import type { DesignFile, Shape } from "@/lib/types"
 import { BoardSwitcher } from "./BoardSwitcher"
 import { BottomBar } from "./BottomBar"
 import { Canvas } from "./Canvas"
+import { CanvasMinimap } from "./CanvasMinimap"
 import { CanvaSidebar } from "./CanvaSidebar"
 import { ContextBar } from "./ContextBar"
 import { EditorRightDock } from "./EditorRightDock"
@@ -1004,6 +1005,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
               </>
             ) : null}
             <Canvas viewportRef={viewportRef} />
+            {!hideChrome ? <CanvasMinimap /> : null}
             <PresenceLayer fileId={file.id} viewportRef={viewportRef} />
             <ShapeLocksLayer fileId={file.id} />
             <PresentOverlay />

@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as access from "../access.js";
 import type * as assets from "../assets.js";
 import type * as audit from "../audit.js";
 import type * as auth from "../auth.js";
@@ -18,6 +19,8 @@ import type * as locks from "../locks.js";
 import type * as notifications from "../notifications.js";
 import type * as orgs from "../orgs.js";
 import type * as presence from "../presence.js";
+import type * as shapeOps from "../shapeOps.js";
+import type * as shareToken from "../shareToken.js";
 import type * as shares from "../shares.js";
 import type * as users from "../users.js";
 import type * as versions from "../versions.js";
@@ -29,6 +32,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  access: typeof access;
   assets: typeof assets;
   audit: typeof audit;
   auth: typeof auth;
@@ -39,6 +43,8 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   orgs: typeof orgs;
   presence: typeof presence;
+  shapeOps: typeof shapeOps;
+  shareToken: typeof shareToken;
   shares: typeof shares;
   users: typeof users;
   versions: typeof versions;

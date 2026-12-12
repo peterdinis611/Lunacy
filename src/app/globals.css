@@ -2339,6 +2339,40 @@ body:has(.editor-panel-resize.is-dragging) canvas {
   50% { opacity: 1; transform: scale(1); }
 }
 
+/* xyflow MiniMap overlay — mirrors editor shapes bottom-right */
+.canvas-minimap .react-flow {
+  background: transparent !important;
+}
+
+.canvas-minimap .react-flow__renderer,
+.canvas-minimap .react-flow__pane,
+.canvas-minimap .react-flow__viewport,
+.canvas-minimap .react-flow__nodes,
+.canvas-minimap .react-flow__edges {
+  pointer-events: none !important;
+}
+
+.canvas-minimap .react-flow__minimap {
+  pointer-events: auto !important;
+  margin: 0 12px 12px 0;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    0 12px 28px -16px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  background: var(--ink) !important;
+}
+
+.canvas-minimap .react-flow__minimap-mask {
+  fill: rgba(255, 50, 112, 0.16);
+  stroke: var(--accent);
+}
+
+.canvas-minimap .react-flow__attribution {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .editor-menu-panel,
   .editor-drawer,

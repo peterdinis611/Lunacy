@@ -13,6 +13,8 @@ import {
 } from "@/lib/export-board"
 import type { Shape } from "@/lib/types"
 import { distanceBetween } from "@/lib/path-geometry"
+import { cameraWorldRect, cullShapes } from "@/lib/scene-graph"
+import { shapesOnPage } from "@/lib/pages"
 
 function shapeFilters(shape: Shape) {
   return [
@@ -290,9 +292,13 @@ export function Canvas({
   const file = useDesignStore((s) => s.activeFile())
   const board = useDesignStore((s) => s.activeBoard())
   const setActiveBoard = useDesignStore((s) => s.setActiveBoard)
+  const pageShapes = useMemo(
+    () => (file ? shapesOnPage(file) : []),
+    [file],
+  )
   const boards = useMemo(
-    () => (file?.shapes ?? []).filter((s) => s.type === "frame"),
-    [file?.shapes],
+    () => pageShapes.filter((s) => s.type === "frame"),
+    [pageShapes],
   )
   const previewMode = useDesignStore((s) => s.previewMode)
   const selectedId = useDesignStore((s) => s.selectedId)
@@ -309,6 +315,34 @@ export function Canvas({
   const panX = useDesignStore((s) => s.panX)
   const panY = useDesignStore((s) => s.panY)
   const setPan = useDesignStore((s) => s.setPan)
+  const visibleShapes = useMemo(() => {
+    if (!file) return [] as Shape[]
+    const vp = viewportRef.current
+    const keep = new Set<string>([
+      ...selectedIds,
+      ...(selectedId ? [selectedId] : []),
+      ...(board ? [board.id] : []),
+    ])
+    if (!vp || vp.clientWidth === 0) return pageShapes
+    const world = cameraWorldRect(
+      panX,
+      panY,
+      zoom,
+      vp.clientWidth,
+      vp.clientHeight,
+    )
+    return cullShapes(pageShapes, world, { pad: 120, keepIds: keep })
+  }, [
+    file,
+    pageShapes,
+    panX,
+    panY,
+    zoom,
+    selectedIds,
+    selectedId,
+    board,
+    viewportRef,
+  ])
   const snapToGuides = useDesignStore((s) => s.snapToGuides)
   const showGrid = useDesignStore((s) => s.showGrid)
   const snapshotHistory = useDesignStore((s) => s.snapshotHistory)
@@ -565,7 +599,7 @@ export function Canvas({
     if (marqueeDrag.current && marquee && file) {
       const threshold = 4
       if (marquee.w > threshold || marquee.h > threshold) {
-        const hits = file.shapes
+        const hits = shapesOnPage(file)
           .filter((s) => s.type !== "frame" && s.visible !== false)
           .filter((s) => {
             const sx2 = s.x + s.w
@@ -703,7 +737,7 @@ export function Canvas({
           />
         )}
 
-        {file.shapes.map((shape) => {
+        {visibleShapes.map((shape) => {
           if (shape.visible === false) return null
           if (shape.isMask) return null
           const activeBp = file.activeBreakpoint
@@ -722,7 +756,7 @@ export function Canvas({
           const isFrame = shape.type === "frame"
           const isActiveBoard = isFrame && shape.id === board?.id
           const mask = shape.maskId
-            ? file.shapes.find((s) => s.id === shape.maskId)
+            ? pageShapes.find((s) => s.id === shape.maskId)
             : null
           const clipPath = mask
             ? `path('${(mask.pathData || `M0 0H${mask.w}V${mask.h}H0Z`).replace(/'/g, "")}')`

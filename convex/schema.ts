@@ -31,6 +31,9 @@ export default defineSchema({
     shapes: v.any(),
     tokens: v.optional(v.any()),
     prototypeLinks: v.optional(v.any()),
+    /** Page tree metadata (id, name, order). */
+    pages: v.optional(v.any()),
+    activePageId: v.optional(v.string()),
     activeBoardId: v.optional(v.string()),
     orgId: v.optional(v.id("orgs")),
     updatedAt: v.number(),
@@ -121,7 +124,9 @@ export default defineSchema({
     fromName: v.string(),
     readAt: v.optional(v.number()),
     createdAt: v.number(),
-  }).index("by_user", ["userId", "createdAt"]),
+  })
+    .index("by_user", ["userId", "createdAt"])
+    .index("by_file", ["fileId"]),
   auditLog: defineTable({
     fileId: v.id("files"),
     userId: v.string(),

@@ -147,26 +147,44 @@ export function EditorShell({ fileId }: { fileId: string }) {
     }
   }, [])
 
-  // Flush offline write queue when back online.
+  // Flush offline write queue when back online — preserve baseUpdatedAt for conflicts.
   useEffect(() => {
     const flush = () => {
       void (async () => {
-        const { listQueue, dequeueWrite } = await import("@/lib/sync-queue")
+        const { listQueue, dequeueWrite, bumpAttempt } = await import(
+          "@/lib/sync-queue"
+        )
         const queue = await listQueue()
         for (const item of queue) {
           if (item.fileId !== fileId) continue
           try {
-            await saveFile({
+            const result = await saveFile({
               id: item.fileId as Id<"files">,
               shapes: item.payload.shapes,
               name: item.payload.name,
               tokens: item.payload.tokens ?? [],
               prototypeLinks: item.payload.prototypeLinks ?? [],
+              pages: item.payload.pages,
+              activePageId: item.payload.activePageId,
               activeBoardId: item.payload.activeBoardId,
+              baseUpdatedAt: item.baseUpdatedAt,
             })
+            if (result && "conflict" in result && result.conflict) {
+              setConflict({
+                shapes: result.shapes as Shape[],
+                tokens: result.tokens,
+                prototypeLinks: result.prototypeLinks,
+                updatedAt: result.updatedAt,
+              })
+              await bumpAttempt(item.id)
+              continue
+            }
+            if (result && "updatedAt" in result) {
+              lastRemoteUpdatedAtRef.current = result.updatedAt
+            }
             await dequeueWrite(item.id)
           } catch {
-            /* keep queued */
+            await bumpAttempt(item.id).catch(() => {})
           }
         }
       })()
@@ -193,14 +211,19 @@ export function EditorShell({ fileId }: { fileId: string }) {
     if (!current) return false
     setSaveState("saving")
     try {
+      const baseUpdatedAt = force
+        ? undefined
+        : lastRemoteUpdatedAtRef.current || undefined
       const result = await saveFile({
         id: current.id as Id<"files">,
         shapes: current.shapes,
         name: current.name,
         tokens: current.tokens ?? [],
         prototypeLinks: current.prototypeLinks ?? [],
+        pages: current.pages,
+        activePageId: current.activePageId,
         activeBoardId: current.activeBoardId,
-        baseUpdatedAt: force ? undefined : lastRemoteUpdatedAtRef.current || undefined,
+        baseUpdatedAt,
       })
       if (result && "conflict" in result && result.conflict) {
         setConflict({
@@ -245,7 +268,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
         const { saveDraft } = await import("@/lib/offline-draft")
         await saveDraft(current)
         const { enqueueWrite } = await import("@/lib/sync-queue")
-        await enqueueWrite(current)
+        await enqueueWrite(current, lastRemoteUpdatedAtRef.current || undefined)
       } catch {
         /* ignore */
       }
@@ -320,6 +343,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
         prototypeLinks:
           (remoteFile as { prototypeLinks?: DesignFile["prototypeLinks"] })
             .prototypeLinks ?? [],
+        pages: (remoteFile as { pages?: DesignFile["pages"] }).pages,
+        activePageId: (remoteFile as { activePageId?: string }).activePageId,
         activeBoardId,
       })
       hydratedIdRef.current = remoteFile.id
@@ -642,6 +667,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
         }}
         onMerge={() => {
           if (!file) return
+          // Server resolves locks from shapeLocks; selection is only a hint.
           const locked = useDesignStore.getState().mutableSelectedIds()
           void mergeShapes({
             fileId: file.id as Id<"files">,

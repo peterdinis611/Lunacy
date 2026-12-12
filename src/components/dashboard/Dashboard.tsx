@@ -9,7 +9,6 @@ import { useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
 import type { Id } from "@convex/_generated/dataModel"
 import { createDefaultBoardShapes } from "@/lib/default-board"
-import type { Shape } from "@/lib/types"
 import {
   LocaleSwitcher,
   designFileName,
@@ -20,19 +19,17 @@ import {
 } from "@/i18n"
 
 function FileThumb({
-  shapes,
+  previewFill,
+  shapeCount,
+  boardCount,
   emptyLabel,
 }: {
-  shapes: Shape[]
+  previewFill: string
+  shapeCount: number
+  boardCount: number
   emptyLabel: string
 }) {
-  const visible = shapes.filter((s) => s.visible !== false).slice(0, 12)
-  const frame = visible.find((s) => s.type === "frame")
-  const content = visible.filter((s) => s.type !== "frame")
-  const viewW = frame?.w ?? 720
-  const viewH = frame?.h ?? 480
-  const ox = frame?.x ?? 0
-  const oy = frame?.y ?? 0
+  const empty = shapeCount <= 1
 
   return (
     <div className="relative mb-3 aspect-[16/10] overflow-hidden rounded-xl bg-[#08080c] ring-1 ring-[var(--line)]">
@@ -44,74 +41,18 @@ function FileThumb({
           backgroundSize: "14px 14px",
         }}
       />
-      <svg
-        className="absolute inset-[10%] size-[80%]"
-        viewBox={`${ox} ${oy} ${viewW} ${viewH}`}
-        preserveAspectRatio="xMidYMid meet"
-        aria-hidden
-      >
-        {frame ? (
-          <rect
-            x={frame.x}
-            y={frame.y}
-            width={frame.w}
-            height={frame.h}
-            fill={frame.fill || "#1a1a22"}
-            stroke="#4a4a58"
-            strokeWidth={3}
-          />
-        ) : null}
-        {content.map((s) => {
-          const rot = s.rotation
-            ? `rotate(${s.rotation} ${s.x + s.w / 2} ${s.y + s.h / 2})`
-            : undefined
-          if (s.type === "ellipse") {
-            return (
-              <ellipse
-                key={s.id}
-                cx={s.x + s.w / 2}
-                cy={s.y + s.h / 2}
-                rx={s.w / 2}
-                ry={s.h / 2}
-                fill={s.fill}
-                opacity={s.opacity}
-                transform={rot}
-              />
-            )
-          }
-          if (s.type === "text") {
-            return (
-              <text
-                key={s.id}
-                x={s.x}
-                y={s.y + (s.fontSize ?? 24)}
-                fill={s.fill}
-                fontSize={Math.max(12, (s.fontSize ?? 24) * 0.7)}
-                opacity={s.opacity}
-                transform={rot}
-              >
-                {(s.text ?? "").slice(0, 24)}
-              </text>
-            )
-          }
-          return (
-            <rect
-              key={s.id}
-              x={s.x}
-              y={s.y}
-              width={s.w}
-              height={s.type === "line" ? Math.max(2, s.h) : s.h}
-              rx={s.type === "line" ? 0 : Math.min(s.radius, 24)}
-              fill={s.fill === "transparent" ? "none" : s.fill}
-              stroke={s.stroke !== "transparent" ? s.stroke : undefined}
-              strokeWidth={s.strokeWidth}
-              opacity={s.opacity}
-              transform={rot}
-            />
-          )
-        })}
-      </svg>
-      {content.length === 0 ? (
+      <div
+        className="absolute inset-[14%] rounded-md ring-1 ring-white/10"
+        style={{
+          background: `linear-gradient(145deg, ${previewFill} 0%, #0c0c12 72%)`,
+        }}
+      />
+      <div className="absolute right-3 bottom-3 flex gap-1.5 font-mono text-[9px] text-white/55">
+        <span>{boardCount} board{boardCount === 1 ? "" : "s"}</span>
+        <span>·</span>
+        <span>{shapeCount} layers</span>
+      </div>
+      {empty ? (
         <div className="absolute inset-0 grid place-items-center text-[10px] text-[var(--muted)]">
           {emptyLabel}
         </div>
@@ -283,7 +224,9 @@ export function Dashboard() {
                   className="dash-file block rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-3"
                 >
                   <FileThumb
-                    shapes={(file.shapes as Shape[]) ?? []}
+                    previewFill={file.previewFill ?? "#1a1a22"}
+                    shapeCount={file.shapeCount ?? 0}
+                    boardCount={file.boardCount ?? 0}
                     emptyLabel={dict.dashboard.emptyCanvas}
                   />
                   <div className="flex items-start justify-between gap-2 px-1 pb-1">

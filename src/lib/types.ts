@@ -170,6 +170,16 @@ export type Shape = {
   maskId?: string
   /** Responsive: which breakpoint frame this belongs to / represents */
   breakpoint?: BreakpointId
+  /** Page this shape belongs to (real multi-page files). */
+  pageId?: string
+  /** Parent frame/group for nested frames (local coords relative to parent). */
+  parentId?: string
+}
+
+export type DesignPage = {
+  id: string
+  name: string
+  order: number
 }
 
 export type DesignFile = {
@@ -181,6 +191,9 @@ export type DesignFile = {
   prototypeLinks?: PrototypeLink[]
   orgId?: string
   activeBreakpoint?: BreakpointId
+  /** Explicit page tree (migrated from legacy multi-board frames). */
+  pages?: DesignPage[]
+  activePageId?: string
   /** Currently focused board (frame id) in a multi-board file. */
   activeBoardId?: string
 }

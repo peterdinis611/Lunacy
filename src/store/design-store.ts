@@ -2,19 +2,7 @@
 
 import { create } from "zustand"
 import { nanoid } from "nanoid"
-import type {
-  AutoLayout,
-  Constraints,
-  DesignFile,
-  DesignToken,
-  PrototypeLink,
-  Shape,
-  ShapeType,
-  SidebarTab,
-  StyleClipboard,
-  TokenKind,
-  Tool,
-} from "@/lib/types"
+import type { PrototypeLink, Shape, ShapeType } from "@/lib/types"
 import {
   applyAutoLayoutToChildren,
   applyConstraintsOnResize,
@@ -28,263 +16,11 @@ import {
   aiRenameLayers,
   aiSuggestFromPrompt,
 } from "@/lib/ai-assist"
+import { addPage as addPageToFile, ensurePages, nestShapeUnder } from "@/lib/pages"
+import { defaultShape, MAX_HISTORY, pushPast } from "./design/defaults"
+import type { DesignStore } from "./design/types"
 
-type HistorySnapshot = Shape[]
-
-type DesignStore = {
-  files: DesignFile[]
-  activeFileId: string | null
-  tool: Tool
-  selectedId: string | null
-  editingTextId: string | null
-  sidebarTab: SidebarTab | null
-  zoom: number
-  panX: number
-  panY: number
-  snapToGuides: boolean
-  showGrid: boolean
-  showRulers: boolean
-  focusMode: boolean
-  previewMode: boolean
-  selectedIds: string[]
-  shapeClipboard: Shape[] | null
-  styleClipboard: StyleClipboard | null
-  past: HistorySnapshot[]
-  future: HistorySnapshot[]
-
-  hydrateFile: (file: DesignFile) => void
-  renameFile: (id: string, name: string) => void
-  openFile: (id: string) => void
-  clearActiveFile: () => void
-  revision: number
-
-  setTool: (tool: Tool) => void
-  setSidebarTab: (tab: SidebarTab | null) => void
-  select: (id: string | null) => void
-  toggleSelect: (id: string) => void
-  selectMany: (ids: string[]) => void
-  addToSelection: (ids: string[]) => void
-  selectAll: () => void
-  setEditingTextId: (id: string | null) => void
-  setZoom: (zoom: number) => void
-  zoomBy: (delta: number) => void
-  setPan: (x: number, y: number) => void
-  toggleSnap: () => void
-  toggleGrid: () => void
-  toggleRulers: () => void
-  toggleFocusMode: () => void
-  togglePreviewMode: () => void
-  setFocusMode: (on: boolean) => void
-  setPreviewMode: (on: boolean) => void
-
-  snapshotHistory: () => void
-  undo: () => void
-  redo: () => void
-
-  addShape: (partial: Partial<Shape> & { type: ShapeType }) => string
-  updateShape: (id: string, patch: Partial<Shape>, recordHistory?: boolean) => void
-  removeShape: (id: string) => void
-  removeSelected: () => void
-  nudgeSelected: (dx: number, dy: number) => void
-  moveSelected: (dx: number, dy: number, recordHistory?: boolean) => void
-  duplicateShape: (id: string) => string | null
-  /** Duplicate current selection, or the active board when nothing is selected. */
-  duplicateSelection: () => string | null
-  focusShape: (id: string) => void
-  flipShape: (id: string, axis: "x" | "y") => void
-  rotateShapeBy: (id: string, degrees: number) => void
-  toggleLock: (id: string) => void
-  copyShapes: () => void
-  pasteShapes: () => void
-  groupSelected: () => void
-  ungroupSelected: () => void
-  copyStyle: (id: string) => void
-  pasteStyle: (id: string) => void
-  invertShapeColors: (id: string) => void
-  desaturateShape: (id: string) => void
-  bringForward: (id: string) => void
-  sendBackward: (id: string) => void
-  bringToFront: (id: string) => void
-  sendToBack: (id: string) => void
-  alignShape: (
-    id: string,
-    alignment: "left" | "centerX" | "right" | "top" | "centerY" | "bottom"
-  ) => void
-  alignSelected: (
-    alignment: "left" | "centerX" | "right" | "top" | "centerY" | "bottom"
-  ) => void
-  distributeSelected: (axis: "horizontal" | "vertical") => void
-
-  applyTemplate: (shapes: Omit<Shape, "id">[]) => void
-  setBoardBackground: (fill: string, gradient?: string) => void
-  resizeBoard: (w: number, h: number) => void
-  setActiveBoard: (id: string) => void
-  addBoard: (opts?: {
-    name?: string
-    w?: number
-    h?: number
-    x?: number
-    y?: number
-    fill?: string
-    breakpoint?: string
-  }) => string | null
-  duplicateBoard: (id: string) => string | null
-  removeBoard: (id: string) => void
-  renameBoard: (id: string, name: string) => void
-  listBoards: () => Shape[]
-  createComponentFromSelection: () => string | null
-  detachInstance: (id: string) => void
-  setInstanceOverride: (
-    id: string,
-    patch: NonNullable<Shape["overrides"]>,
-  ) => void
-  setVariant: (id: string, variant: string, props?: Record<string, string>) => void
-  nestComponentUnder: (childMasterId: string, parentComponentId: string) => void
-
-  upsertDesignToken: (input: {
-    id?: string
-    name: string
-    kind: TokenKind
-    value: string
-  }) => void
-  removeDesignToken: (id: string) => void
-  importPaletteAsTokens: (name: string, colors: string[]) => void
-  bindShapeToken: (
-    shapeId: string,
-    field: "fillToken" | "strokeToken" | "fontToken" | "radiusToken",
-    tokenId: string | undefined,
-  ) => void
-
-  setAutoLayout: (frameId: string, layout: Partial<AutoLayout> | null) => void
-  reflowAutoLayout: (frameId?: string) => void
-  setConstraints: (id: string, constraints: Constraints | null) => void
-
-  searchShapes: (query: string) => Shape[]
-  replaceInFile: (opts: {
-    scope: "text" | "fill" | "font" | "name"
-    find: string
-    replace: string
-  }) => number
-
-  addPrototypeLink: (fromShapeId: string, toShapeId: string, label?: string) => string
-  removePrototypeLink: (id: string) => void
-  setPresentMode: (on: boolean) => void
-  presentMode: boolean
-  presentFrameId: string | null
-  navigatePrototype: (toShapeId: string) => void
-
-  toggleExportSlice: (id: string, name?: string) => void
-
-  booleanOperate: (op: "union" | "subtract" | "intersect") => string | null
-  setMaskFromSelection: () => void
-  clearMask: (id: string) => void
-  addPathPoint: (x: number, y: number, close?: boolean) => void
-  updatePathPoint: (
-    shapeId: string,
-    index: number,
-    point: { x: number; y: number; cx?: number; cy?: number },
-  ) => void
-  setActiveBreakpoint: (bp: string) => void
-  addBreakpointFrame: (bp: "desktop" | "tablet" | "mobile") => string
-  importShapes: (shapes: Omit<Shape, "id">[]) => void
-  aiRenameLayers: () => void
-  aiFillCopy: () => void
-  aiLayoutBoard: () => void
-  aiInsertFromPrompt: (prompt: string) => void
-
-  activeFile: () => DesignFile | null
-  selectedShape: () => Shape | null
-  activeBoard: () => Shape | null
-  mutableSelectedIds: () => string[]
-}
-
-const defaultShape = (type: ShapeType): Omit<Shape, "id" | "name"> => ({
-  type,
-  x: 160,
-  y: 160,
-  w:
-    type === "text"
-      ? 280
-      : type === "line"
-        ? 220
-        : type === "image"
-          ? 260
-          : type === "arrow"
-            ? 220
-            : type === "path"
-              ? 200
-              : 180,
-  h:
-    type === "text"
-      ? 56
-      : type === "line"
-        ? 4
-        : type === "image"
-          ? 200
-          : type === "ellipse" || type === "star" || type === "hexagon" || type === "heart"
-            ? 160
-            : type === "arrow"
-              ? 72
-              : type === "diamond"
-                ? 160
-              : type === "path"
-                ? 160
-                : 120,
-  fill:
-    type === "frame"
-      ? "#ffffff"
-      : type === "text"
-        ? "#f4f4f7"
-        : type === "ellipse"
-          ? "#31efb8"
-          : type === "star"
-            ? "#ffb020"
-            : type === "triangle"
-              ? "#38bdf8"
-              : type === "hexagon"
-                ? "#a855f7"
-                : type === "diamond"
-                  ? "#22c55e"
-                  : type === "arrow"
-                    ? "#ff3270"
-                    : type === "heart"
-                      ? "#ff3270"
-                      : "#ff3270",
-  stroke: type === "frame" ? "#343442" : type === "line" ? "#f4f4f7" : "transparent",
-  strokeWidth: type === "frame" ? 1 : type === "line" ? 4 : 0,
-  radius: type === "ellipse" ? 999 : type === "frame" || type === "line" ? 0 : 12,
-  opacity: 1,
-  rotation: 0,
-  shadow: false,
-  glow: false,
-  blur: 0,
-  flipX: false,
-  flipY: false,
-  blendMode: "normal",
-  brightness: 100,
-  contrast: 100,
-  saturate: 100,
-  text: type === "text" ? "Klikni dvakrát pre úpravu" : undefined,
-  fontSize: 32,
-  fontFamily: "var(--font-outfit), sans-serif",
-  fontWeight: 600,
-  fontStyle: "normal",
-  textAlign: "left",
-  letterSpacing: 0,
-  lineHeight: 1.2,
-  visible: true,
-  locked: false,
-  pathPoints: type === "path" ? [] : undefined,
-  pathClosed: type === "path" ? false : undefined,
-  booleanFillRule: type === "path" ? "nonzero" : undefined,
-})
-
-const MAX_HISTORY = 40
-
-function pushPast(past: HistorySnapshot[], current: Shape[]): HistorySnapshot[] {
-  const next = [...past, structuredClone(current)]
-  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next
-}
+export type { DesignStore } from "./design/types"
 
 export const useDesignStore = create<DesignStore>()((set, get) => ({
       files: [],
@@ -311,17 +47,26 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       presentFrameId: null,
 
       hydrateFile: (file) => {
-        const frames = (file.shapes ?? []).filter((s) => s.type === "frame")
+        const normalized = ensurePages({
+          ...file,
+          tokens: file.tokens ?? [],
+          prototypeLinks: file.prototypeLinks ?? [],
+        })
+        const frames = (normalized.shapes ?? []).filter((s) => s.type === "frame")
+        const pageFrames = normalized.activePageId
+          ? frames.filter(
+              (f) => !f.pageId || f.pageId === normalized.activePageId,
+            )
+          : frames
         const activeBoardId =
-          file.activeBoardId && frames.some((f) => f.id === file.activeBoardId)
-            ? file.activeBoardId
-            : frames[0]?.id
+          normalized.activeBoardId &&
+          pageFrames.some((f) => f.id === normalized.activeBoardId)
+            ? normalized.activeBoardId
+            : pageFrames[0]?.id ?? frames[0]?.id
         set({
           files: [
             structuredClone({
-              ...file,
-              tokens: file.tokens ?? [],
-              prototypeLinks: file.prototypeLinks ?? [],
+              ...normalized,
               activeBoardId,
             }),
           ],
@@ -1257,13 +1002,80 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       listBoards: () => {
         const file = get().activeFile()
         if (!file) return []
-        return file.shapes.filter((s) => s.type === "frame")
+        const frames = file.shapes.filter((s) => s.type === "frame")
+        if (!file.activePageId) return frames
+        return frames.filter(
+          (s) => !s.pageId || s.pageId === file.activePageId,
+        )
+      },
+
+      addPage: (name) => {
+        const file = get().activeFile()
+        if (!file) return null
+        const { file: next, pageId, boardId } = addPageToFile(file, name)
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) => (f.id === file.id ? next : f)),
+          selectedId: null,
+          selectedIds: [],
+          tool: "select",
+        }))
+        void boardId
+        return pageId
+      },
+
+      setActivePage: (pageId) => {
+        const file = get().activeFile()
+        if (!file?.pages?.some((p) => p.id === pageId)) return
+        const frames = file.shapes.filter(
+          (s) => s.type === "frame" && s.pageId === pageId,
+        )
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  activePageId: pageId,
+                  activeBoardId: frames[0]?.id ?? f.activeBoardId,
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+          selectedId: null,
+          selectedIds: [],
+        }))
+      },
+
+      nestUnderParent: (childId, parentId) => {
+        const file = get().activeFile()
+        if (!file) return
+        const shapes = nestShapeUnder(file.shapes, childId, parentId)
+        set((s) => ({
+          past: pushPast(s.past, file.shapes),
+          future: [],
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? { ...f, shapes, updatedAt: Date.now() }
+              : f,
+          ),
+        }))
       },
 
       addBoard: (opts) => {
         const file = get().activeFile()
         if (!file) return null
-        const frames = file.shapes.filter((s) => s.type === "frame")
+        const ensured = ensurePages(file)
+        const frames = ensured.shapes.filter(
+          (s) =>
+            s.type === "frame" &&
+            (!ensured.activePageId ||
+              !s.pageId ||
+              s.pageId === ensured.activePageId),
+        )
         const rightmost = frames.reduce(
           (max, f) => Math.max(max, f.x + f.w),
           40,
@@ -1282,9 +1094,10 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           h,
           fill: opts?.fill ?? "#ffffff",
           breakpoint: opts?.breakpoint,
+          pageId: ensured.activePageId,
         }
-        const otherFrames = frames
-        const nonFrames = file.shapes.filter((s) => s.type !== "frame")
+        const allFrames = ensured.shapes.filter((s) => s.type === "frame")
+        const nonFrames = ensured.shapes.filter((s) => s.type !== "frame")
         set((s) => ({
           past: pushPast(s.past, file.shapes),
           future: [],
@@ -1292,8 +1105,8 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           files: s.files.map((f) =>
             f.id === file.id
               ? {
-                  ...f,
-                  shapes: [...otherFrames, shape, ...nonFrames],
+                  ...ensured,
+                  shapes: [...allFrames, shape, ...nonFrames],
                   updatedAt: Date.now(),
                   activeBoardId: id,
                 }
@@ -2030,7 +1843,13 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       activeBoard: () => {
         const file = get().activeFile()
         if (!file) return null
-        const frames = file.shapes.filter((s) => s.type === "frame")
+        const frames = file.shapes.filter((s) => {
+          if (s.type !== "frame") return false
+          if (file.activePageId && s.pageId && s.pageId !== file.activePageId) {
+            return false
+          }
+          return true
+        })
         if (file.activeBoardId) {
           const current = frames.find((s) => s.id === file.activeBoardId)
           if (current) return current

@@ -1,5 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
+import { canEdit, canView, fileAccess, requireUser } from "./access"
+import { applyOps, type ShapeOp } from "./shapeOps"
 import { mutation, query } from "./_generated/server"
 
 const LOCK_TTL_MS = 15_000
@@ -7,6 +9,14 @@ const LOCK_TTL_MS = 15_000
 export const list = query({
   args: { fileId: v.id("files") },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return []
+    try {
+      const { role } = await fileAccess(ctx, args.fileId, userId)
+      if (!canView(role)) return []
+    } catch {
+      return []
+    }
     const rows = await ctx.db
       .query("shapeLocks")
       .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
@@ -28,11 +38,12 @@ export const claim = mutation({
     fileId: v.id("files"),
     shapeId: v.string(),
     userName: v.string(),
-    guestId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const authId = await getAuthUserId(ctx)
-    const userId = authId ?? args.guestId ?? `guest-${Date.now()}`
+    const userId = await requireUser(ctx)
+    const { role } = await fileAccess(ctx, args.fileId, userId)
+    if (!canEdit(role)) throw new Error("Not allowed")
+
     const existing = await ctx.db
       .query("shapeLocks")
       .withIndex("by_file_shape", (q) =>
@@ -71,12 +82,9 @@ export const heartbeat = mutation({
   args: {
     fileId: v.id("files"),
     shapeId: v.string(),
-    guestId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const authId = await getAuthUserId(ctx)
-    const userId = authId ?? args.guestId
-    if (!userId) return null
+    const userId = await requireUser(ctx)
     const existing = await ctx.db
       .query("shapeLocks")
       .withIndex("by_file_shape", (q) =>
@@ -93,12 +101,9 @@ export const release = mutation({
   args: {
     fileId: v.id("files"),
     shapeId: v.optional(v.string()),
-    guestId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const authId = await getAuthUserId(ctx)
-    const userId = authId ?? args.guestId
-    if (!userId) return null
+    const userId = await requireUser(ctx)
     const rows = await ctx.db
       .query("shapeLocks")
       .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
@@ -112,22 +117,45 @@ export const release = mutation({
   },
 })
 
-/** Merge remote shapes with local by id — local wins for locked shapes. */
+/**
+ * Merge remote shapes with local — server locks win as authority.
+ * Client may hint lockedShapeIds; only locks held by the caller in DB apply.
+ * Optional ops path applies CRDT shape-ops on top of LWW merge.
+ */
 export const mergeShapes = mutation({
   args: {
     fileId: v.id("files"),
     localShapes: v.any(),
-    lockedShapeIds: v.array(v.string()),
+    lockedShapeIds: v.optional(v.array(v.string())),
+    ops: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx)
-    if (userId === null) throw new Error("Not authenticated")
-    const file = await ctx.db.get(args.fileId)
-    if (!file) throw new Error("File not found")
+    const userId = await requireUser(ctx)
+    const { file, role } = await fileAccess(ctx, args.fileId, userId)
+    if (!canEdit(role)) throw new Error("Not allowed")
+
+    const cutoff = Date.now() - LOCK_TTL_MS
+    const lockRows = await ctx.db
+      .query("shapeLocks")
+      .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
+      .collect()
+    const myLocks = new Set(
+      lockRows
+        .filter((r) => r.userId === userId && r.updatedAt >= cutoff)
+        .map((r) => r.shapeId),
+    )
+    // Never trust client-only lock claims — intersect with DB locks for this user.
+    const clientHint = new Set(args.lockedShapeIds ?? [])
+    const locked = new Set(
+      [...myLocks].filter((id) => clientHint.size === 0 || clientHint.has(id)),
+    )
+    // If the client sent no hint, use all of the caller's live locks.
+    if (clientHint.size === 0) {
+      for (const id of myLocks) locked.add(id)
+    }
 
     const remote = Array.isArray(file.shapes) ? file.shapes : []
     const local = Array.isArray(args.localShapes) ? args.localShapes : []
-    const locked = new Set(args.lockedShapeIds)
     const byId = new Map<string, Record<string, unknown>>()
 
     for (const s of remote) {
@@ -138,17 +166,25 @@ export const mergeShapes = mutation({
     for (const s of local) {
       if (s && typeof s === "object" && "id" in s) {
         const id = String((s as { id: string }).id)
+        // Local wins only for shapes this user actually holds a lock on,
+        // or brand-new shapes not yet on the server.
         if (locked.has(id) || !byId.has(id)) {
           byId.set(id, s as Record<string, unknown>)
         }
       }
     }
 
-    const merged = [...byId.values()]
+    let merged = [...byId.values()]
+
+    if (Array.isArray(args.ops) && args.ops.length > 0) {
+      merged = applyOps(merged, args.ops as ShapeOp[])
+    }
+
+    const updatedAt = Date.now()
     await ctx.db.patch(args.fileId, {
       shapes: merged,
-      updatedAt: Date.now(),
+      updatedAt,
     })
-    return { shapes: merged, updatedAt: Date.now() }
+    return { shapes: merged, updatedAt }
   },
 })

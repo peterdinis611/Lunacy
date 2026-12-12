@@ -1,50 +1,33 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
-import type { MutationCtx, QueryCtx } from "./_generated/server"
+import {
+  canEdit,
+  cascadeDeleteFile,
+  fileAccess,
+  requireUser,
+} from "./access"
 import { mutation, query } from "./_generated/server"
 
-async function requireUser(ctx: {
-  auth: Parameters<typeof getAuthUserId>[0]["auth"]
-  runQuery: Parameters<typeof getAuthUserId>[0]["runQuery"]
-}) {
-  const userId = await getAuthUserId(ctx)
-  if (userId === null) throw new Error("Not authenticated")
-  return userId
-}
-
-type Access = "owner" | "editor" | "viewer" | null
-
-async function fileAccess(
-  ctx: QueryCtx | MutationCtx,
-  fileId: Id<"files">,
-  userId: Id<"users">,
-): Promise<{ file: Doc<"files">; role: Access }> {
-  const file = await ctx.db.get(fileId)
-  if (!file) throw new Error("File not found")
-  if (file.userId === userId) return { file, role: "owner" }
-
-  const member = await ctx.db
-    .query("fileMembers")
-    .withIndex("by_file_user", (q) => q.eq("fileId", fileId).eq("userId", userId))
-    .unique()
-  if (member) return { file, role: member.role }
-
-  if (file.orgId) {
-    const membership = await ctx.db
-      .query("memberships")
-      .withIndex("by_org_user", (q) =>
-        q.eq("orgId", file.orgId!).eq("userId", userId),
-      )
-      .unique()
-    if (membership) return { file, role: membership.role }
+function listMeta(file: Doc<"files">, userId: Id<"users">) {
+  const shapes = Array.isArray(file.shapes) ? file.shapes : []
+  const frames = shapes.filter(
+    (s) => s && typeof s === "object" && (s as { type?: string }).type === "frame",
+  )
+  const firstFrame = frames[0] as
+    | { fill?: string; gradient?: string; name?: string }
+    | undefined
+  return {
+    id: file._id,
+    name: file.name,
+    updatedAt: file.updatedAt,
+    orgId: file.orgId,
+    isOwner: file.userId === userId,
+    shapeCount: shapes.length,
+    boardCount: frames.length,
+    previewFill: firstFrame?.gradient || firstFrame?.fill || "#1a1a22",
+    previewName: firstFrame?.name ?? file.name,
   }
-
-  return { file, role: null }
-}
-
-function canEdit(role: Access) {
-  return role === "owner" || role === "editor"
 }
 
 export const list = query({
@@ -88,16 +71,7 @@ export const list = query({
     for (const f of [...owned, ...shared, ...orgFiles]) map.set(f._id, f)
 
     return [...map.values()]
-      .map((file) => ({
-        id: file._id,
-        name: file.name,
-        updatedAt: file.updatedAt,
-        shapes: file.shapes,
-        tokens: file.tokens,
-        prototypeLinks: file.prototypeLinks,
-        orgId: file.orgId,
-        isOwner: file.userId === userId,
-      }))
+      .map((file) => listMeta(file, userId))
       .sort((a, b) => b.updatedAt - a.updatedAt)
   },
 })
@@ -117,6 +91,8 @@ export const get = query({
         shapes: file.shapes,
         tokens: file.tokens ?? [],
         prototypeLinks: file.prototypeLinks ?? [],
+        pages: file.pages ?? [],
+        activePageId: file.activePageId,
         activeBoardId: file.activeBoardId,
         orgId: file.orgId,
         role,
@@ -133,6 +109,8 @@ export const create = mutation({
     shapes: v.any(),
     tokens: v.optional(v.any()),
     prototypeLinks: v.optional(v.any()),
+    pages: v.optional(v.any()),
+    activePageId: v.optional(v.string()),
     orgId: v.optional(v.id("orgs")),
   },
   returns: v.id("files"),
@@ -156,6 +134,8 @@ export const create = mutation({
       shapes: args.shapes,
       tokens: args.tokens ?? [],
       prototypeLinks: args.prototypeLinks ?? [],
+      pages: args.pages,
+      activePageId: args.activePageId,
       orgId: args.orgId,
       updatedAt: Date.now(),
     })
@@ -187,7 +167,7 @@ export const remove = mutation({
     const userId = await requireUser(ctx)
     const { role } = await fileAccess(ctx, args.id, userId)
     if (role !== "owner") throw new Error("Only owner can delete")
-    await ctx.db.delete(args.id)
+    await cascadeDeleteFile(ctx, args.id)
     return null
   },
 })
@@ -199,6 +179,8 @@ export const save = mutation({
     name: v.optional(v.string()),
     tokens: v.optional(v.any()),
     prototypeLinks: v.optional(v.any()),
+    pages: v.optional(v.any()),
+    activePageId: v.optional(v.string()),
     activeBoardId: v.optional(v.string()),
     baseUpdatedAt: v.optional(v.number()),
   },
@@ -217,6 +199,8 @@ export const save = mutation({
         shapes: file.shapes,
         tokens: file.tokens ?? [],
         prototypeLinks: file.prototypeLinks ?? [],
+        pages: file.pages ?? [],
+        activePageId: file.activePageId,
         activeBoardId: file.activeBoardId,
       }
     }
@@ -233,6 +217,8 @@ export const save = mutation({
     if (args.prototypeLinks !== undefined) {
       patch.prototypeLinks = args.prototypeLinks
     }
+    if (args.pages !== undefined) patch.pages = args.pages
+    if (args.activePageId !== undefined) patch.activePageId = args.activePageId
     if (args.activeBoardId !== undefined) {
       patch.activeBoardId = args.activeBoardId
     }
@@ -255,11 +241,14 @@ export const inviteMember = mutation({
     const { role } = await fileAccess(ctx, args.fileId, userId)
     if (role !== "owner") throw new Error("Only owner can invite")
 
+    const needle = args.username.trim().toLowerCase()
+    if (!needle || needle.length > 64) throw new Error("Invalid username")
+
+    // Prefer indexed lookup when name matches exactly via scan of candidates —
+    // users table is small for this product; avoid leaking other user data.
     const users = await ctx.db.query("users").collect()
     const target =
-      users.find(
-        (u) => u.name.toLowerCase() === args.username.trim().toLowerCase(),
-      ) ?? null
+      users.find((u) => u.name.toLowerCase() === needle) ?? null
     if (!target) throw new Error("User not found — they must sign up first")
     if (target._id === userId) throw new Error("Cannot invite yourself")
 
@@ -323,3 +312,8 @@ export const removeMember = mutation({
     return null
   },
 })
+
+/** Pure helper exported for unit tests (Node) — mirrors access rules. */
+export function roleCanEdit(role: "owner" | "editor" | "viewer" | null) {
+  return canEdit(role)
+}

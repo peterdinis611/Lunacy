@@ -7,6 +7,8 @@ export type QueuedWrite = {
   id: string
   fileId: string
   payload: DesignFile
+  /** Remote updatedAt observed when the write was queued — used for conflict detection on flush. */
+  baseUpdatedAt?: number
   enqueuedAt: number
   attempts: number
 }
@@ -23,7 +25,10 @@ function openDb(): Promise<IDBDatabase> {
   })
 }
 
-export async function enqueueWrite(file: DesignFile) {
+export async function enqueueWrite(
+  file: DesignFile,
+  baseUpdatedAt?: number,
+) {
   if (typeof indexedDB === "undefined") return
   const db = await openDb()
   await new Promise<void>((resolve, reject) => {
@@ -32,6 +37,7 @@ export async function enqueueWrite(file: DesignFile) {
       id: `q:${file.id}`,
       fileId: file.id,
       payload: file,
+      baseUpdatedAt,
       enqueuedAt: Date.now(),
       attempts: 0,
     }

@@ -1,24 +1,8 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
+import { requireUser } from "./access"
 import { mutation, query } from "./_generated/server"
-
-function makeToken() {
-  const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-  let out = ""
-  for (let i = 0; i < 22; i++) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)]!
-  }
-  return out
-}
-
-async function requireUser(ctx: {
-  auth: Parameters<typeof getAuthUserId>[0]["auth"]
-  runQuery: Parameters<typeof getAuthUserId>[0]["runQuery"]
-}) {
-  const userId = await getAuthUserId(ctx)
-  if (userId === null) throw new Error("Not authenticated")
-  return userId
-}
+import { makeShareToken } from "./shareToken"
 
 export const listForFile = query({
   args: { fileId: v.id("files") },
@@ -66,7 +50,7 @@ export const create = mutation({
       return { token: active.token, id: active._id }
     }
 
-    const token = makeToken()
+    const token = makeShareToken()
     const id = await ctx.db.insert("shares", {
       fileId: args.fileId,
       token,
@@ -102,7 +86,7 @@ export const getByToken = query({
   args: { token: v.string() },
   handler: async (ctx, args) => {
     const token = args.token.trim()
-    if (!token) return null
+    if (!token || token.length < 16 || token.length > 128) return null
     const share = await ctx.db
       .query("shares")
       .withIndex("by_token", (q) => q.eq("token", token))

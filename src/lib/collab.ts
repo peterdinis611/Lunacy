@@ -6,6 +6,11 @@
  * Text: temporary lock while editingTextId is set; CRDT text later.
  * Concurrent editors: soft limit MAX_EDITORS per file.
  * Snapshot cadence (op pipeline): SNAPSHOT_EVERY_OPS or SNAPSHOT_IDLE_MS.
+ *
+ * Hybrid stack (Go + Convex):
+ * - Convex: auth, presence, soft locks, comments, durable file state, reactive UI
+ * - Go `/api/collab/ops`: CPU path — compact / merge / apply ops, snapshot hints
+ * Client flow: edit → Go compact/apply → Convex mutation persists + fans out
  */
 
 export const COLLAB = {

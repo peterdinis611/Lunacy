@@ -18,7 +18,9 @@ export default convexAuthNextjsProxy(async (request, { isAuthenticated }) => {
   const isPublic =
     PUBLIC_PATHS.has(path) ||
     path.startsWith("/api/") ||
-    path.startsWith("/_next")
+    path.startsWith("/_next") ||
+    path.startsWith("/preview/") ||
+    path.startsWith("/s/")
 
   // Avoid hitting Convex for auth checks on purely public assets/pages unless
   // we need the result (login/register redirect when already signed in).

@@ -30,6 +30,7 @@ import {
   exportFileSvg,
   printFileSvg,
 } from "@/lib/export-board"
+import { CollabRoomBar } from "./CollabRoomBar"
 import { ShareDialog } from "./ShareDialog"
 import { VersionsPanel } from "./VersionsPanel"
 import { CommentsPanel } from "./CommentsPanel"
@@ -850,6 +851,11 @@ export function EditorShell({ fileId }: { fileId: string }) {
               {Math.round(board.h)}
             </span>
           ) : null}
+
+          <CollabRoomBar
+            fileId={file.id}
+            onOpenShare={() => setShareOpen(true)}
+          />
 
           <NotificationsBell />
 

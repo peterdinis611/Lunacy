@@ -30,7 +30,6 @@ export function PresenceLayer({
   const editingTextId = useDesignStore((s) => s.editingTextId)
   const file = useDesignStore((s) => s.activeFile())
   const [selfId, setSelfId] = useState<string | null>(null)
-  const [slot, setSlot] = useState<"editor" | "spectator">("editor")
   const [limited, setLimited] = useState(false)
   const lastSent = useRef(0)
   const cursor = useRef({ x: 0, y: 0 })
@@ -61,7 +60,6 @@ export function PresenceLayer({
         editingTextId: editingTextId ?? null,
       }).then((res) => {
         setSelfId(res.userId)
-        setSlot(res.slot)
         setLimited(Boolean(res.limited))
       })
     }
@@ -113,7 +111,6 @@ export function PresenceLayer({
       editingTextId: editingTextId ?? null,
     }).then((res) => {
       setSelfId(res.userId)
-      setSlot(res.slot)
       setLimited(Boolean(res.limited))
     })
   }, [
@@ -133,7 +130,6 @@ export function PresenceLayer({
   }, [fileId, leave])
 
   const others = (peers ?? []).filter((p) => p.userId !== selfId)
-  const editors = others.filter((p) => (p.slot ?? "editor") === "editor")
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
@@ -192,36 +188,9 @@ export function PresenceLayer({
         </div>
       ))}
 
-      {(others.length > 0 || limited) && (
-        <div className="absolute top-2 right-2 flex flex-col items-end gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <div className="flex -space-x-1.5">
-              {others.slice(0, 6).map((peer) => (
-                <span
-                  key={`av-${peer.userId}`}
-                  title={`${peer.name}${
-                    (peer.slot ?? "editor") === "spectator" ? " (view only)" : ""
-                  }`}
-                  className="grid size-6 place-items-center rounded-full border border-[#121216] text-[9px] font-bold text-[#121216]"
-                  style={{
-                    background: peer.color,
-                    opacity: (peer.slot ?? "editor") === "spectator" ? 0.55 : 1,
-                  }}
-                >
-                  {peer.name.slice(0, 1).toUpperCase()}
-                </span>
-              ))}
-            </div>
-            <span className="rounded bg-[#121216]/80 px-1.5 py-0.5 text-[9px] font-medium text-white/80">
-              {editors.length + (slot === "editor" ? 1 : 0)}/
-              {COLLAB.maxEditors}
-            </span>
-          </div>
-          {limited && (
-            <span className="rounded bg-[#ffb020] px-2 py-0.5 text-[10px] font-semibold text-[#121216]">
-              Soft limit — viewing only ({COLLAB.maxEditors} editors)
-            </span>
-          )}
+      {limited && (
+        <div className="absolute top-2 right-2 rounded bg-[#ffb020] px-2 py-0.5 text-[10px] font-semibold text-[#121216]">
+          Soft limit — viewing only ({COLLAB.maxEditors} editors)
         </div>
       )}
     </div>

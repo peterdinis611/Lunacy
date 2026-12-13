@@ -154,7 +154,7 @@ export function CanvasMinimap() {
           position="bottom-right"
           pannable
           zoomable
-          ariaLabel="Prehľad plátna"
+          ariaLabel="Canvas overview"
           nodeColor={nodeColor}
           nodeStrokeColor={nodeStrokeColor}
           nodeStrokeWidth={1.5}
@@ -169,7 +169,7 @@ export function CanvasMinimap() {
         />
       </ReactFlow>
       <div className="pointer-events-none absolute right-3 bottom-[8.1rem] z-30 rounded bg-[var(--ink)]/70 px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-[var(--muted)] uppercase backdrop-blur-sm">
-        Prehľad · {nodes.length}
+        Overview · {nodes.length}
       </div>
     </div>
   )

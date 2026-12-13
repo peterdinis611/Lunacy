@@ -10,33 +10,33 @@ import type { HotkeyChord } from "@tanstack/react-hotkeys"
 
 const GROUPS: { title: string; items: { hotkey: HotkeyChord | HotkeyChord[]; label: string }[] }[] = [
   {
-    title: "Úpravy",
+    title: "Edit",
     items: [
-      { hotkey: "Mod+Z", label: "Späť" },
-      { hotkey: "Mod+Shift+Z", label: "Znova" },
-      { hotkey: "Mod+D", label: "Duplikovať výber / board" },
-      { hotkey: "Mod+F", label: "Hľadať vrstvy" },
-      { hotkey: "Mod+C", label: "Kopírovať" },
-      { hotkey: "Mod+V", label: "Vložiť" },
-      { hotkey: "Mod+Shift+C", label: "Kopírovať štýl" },
-      { hotkey: "Mod+Shift+V", label: "Vložiť štýl" },
-      { hotkey: "Backspace", label: "Zmazať výber" },
-      { hotkey: "Escape", label: "Zrušiť výber" },
+      { hotkey: "Mod+Z", label: "Undo" },
+      { hotkey: "Mod+Shift+Z", label: "Redo" },
+      { hotkey: "Mod+D", label: "Duplicate selection / board" },
+      { hotkey: "Mod+F", label: "Find layers" },
+      { hotkey: "Mod+C", label: "Copy" },
+      { hotkey: "Mod+V", label: "Paste" },
+      { hotkey: "Mod+Shift+C", label: "Copy style" },
+      { hotkey: "Mod+Shift+V", label: "Paste style" },
+      { hotkey: "Backspace", label: "Delete selection" },
+      { hotkey: "Escape", label: "Deselect" },
     ],
   },
   {
-    title: "Nástroje",
+    title: "Tools",
     items: [
-      { hotkey: "V", label: "Výber" },
-      { hotkey: "H", label: "Ruka / Pan" },
+      { hotkey: "V", label: "Select" },
+      { hotkey: "H", label: "Hand / Pan" },
       { hotkey: "I", label: "Eyedropper" },
-      { hotkey: "P", label: "Pero" },
-      { hotkey: "R", label: "Obdĺžnik" },
-      { hotkey: "O", label: "Elipsa" },
+      { hotkey: "P", label: "Pen" },
+      { hotkey: "R", label: "Rectangle" },
+      { hotkey: "O", label: "Ellipse" },
       { hotkey: "T", label: "Text" },
-      { hotkey: "S", label: "Hviezda" },
-      { hotkey: "A", label: "Šípka" },
-      { hotkey: "L", label: "Vrstvy" },
+      { hotkey: "S", label: "Star" },
+      { hotkey: "A", label: "Arrow" },
+      { hotkey: "L", label: "Layers" },
     ],
   },
   {
@@ -44,26 +44,26 @@ const GROUPS: { title: string; items: { hotkey: HotkeyChord | HotkeyChord[]; lab
     items: [
       { hotkey: "F", label: "Flip H" },
       { hotkey: "Shift+F", label: "Flip V" },
-      { hotkey: "Mod+I", label: "Invertovať farby" },
+      { hotkey: "Mod+I", label: "Invert colors" },
       { hotkey: "Mod+Shift+U", label: "Desaturate" },
-      { hotkey: "Mod+]", label: "Dopredu" },
-      { hotkey: "Mod+[", label: "Dozadu" },
-      { hotkey: "Mod+Shift+ArrowUp", label: "Navrch" },
-      { hotkey: "Mod+Shift+ArrowDown", label: "Naspodok" },
-      { hotkey: "Mod+;", label: "Mriežka" },
-      { hotkey: "Mod+'", label: "Vodítka" },
+      { hotkey: "Mod+]", label: "Bring forward" },
+      { hotkey: "Mod+[", label: "Send backward" },
+      { hotkey: "Mod+Shift+ArrowUp", label: "Bring to front" },
+      { hotkey: "Mod+Shift+ArrowDown", label: "Send to back" },
+      { hotkey: "Mod+;", label: "Grid" },
+      { hotkey: "Mod+'", label: "Guides" },
     ],
   },
   {
-    title: "Zobrazenie",
+    title: "View",
     items: [
-      { hotkey: "Mod+=", label: "Priblížiť" },
-      { hotkey: "Mod+-", label: "Oddialiť" },
+      { hotkey: "Mod+=", label: "Zoom in" },
+      { hotkey: "Mod+-", label: "Zoom out" },
       { hotkey: "Mod+0", label: "100%" },
-      { hotkey: "Mod+1", label: "Prispôsobiť" },
-      { hotkey: "Mod+/", label: "Skratky" },
-      { hotkey: "ArrowLeft", label: "Posun 1 px" },
-      { hotkey: "Shift+ArrowLeft", label: "Posun 10 px" },
+      { hotkey: "Mod+1", label: "Fit" },
+      { hotkey: "Mod+/", label: "Shortcuts" },
+      { hotkey: "ArrowLeft", label: "Nudge 1 px" },
+      { hotkey: "Shift+ArrowLeft", label: "Nudge 10 px" },
     ],
   },
 ]
@@ -76,13 +76,13 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
       <div
         role="dialog"
-        aria-label="Klávesové skratky"
+        aria-label="Keyboard shortcuts"
         className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--panel)] shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
           <div className="flex items-center gap-2">
             <Keyboard className="size-4 text-[var(--accent)]" />
-            <h2 className="text-sm font-semibold text-[var(--fg)]">Klávesové skratky</h2>
+            <h2 className="text-sm font-semibold text-[var(--fg)]">Keyboard shortcuts</h2>
           </div>
           <button
             type="button"

@@ -70,7 +70,7 @@ export function GradientBrowser({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Hľadať gradient…"
+            placeholder="Find gradient…"
             className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] pr-3 pl-8 text-xs text-[var(--fg)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
           />
         </label>
@@ -78,7 +78,7 @@ export function GradientBrowser({
         {remote.isFetching && (
           <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] text-[var(--muted)]">
             <LoaderCircle className="size-3 animate-spin" />
-            Načítavam knižnicu…
+            Loading library…
           </p>
         )}
 

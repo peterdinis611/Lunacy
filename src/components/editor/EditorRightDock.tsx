@@ -25,7 +25,7 @@ export function EditorRightDock() {
       <div className="flex h-full w-9 shrink-0 flex-col items-center gap-1 border-l border-[var(--line)] bg-[var(--panel)] py-2">
         <button
           type="button"
-          title="Otvoriť inspector"
+          title="Open inspector"
           onClick={() => setOpen(true)}
           className="grid size-7 place-items-center rounded-md text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
         >
@@ -70,7 +70,7 @@ export function EditorRightDock() {
         dragging={dockResize.dragging}
         onPointerDown={dockResize.onResizePointerDown}
         onDoubleClick={dockResize.reset}
-        label="Šírka pravého panelu"
+        label="Right panel width"
       />
       <div className="flex h-9 items-center gap-0.5 border-b border-[var(--line)] px-1.5">
         {(
@@ -96,7 +96,7 @@ export function EditorRightDock() {
         ))}
         <button
           type="button"
-          title="Skryť panel"
+          title="Hide panel"
           onClick={() => setOpen(false)}
           className="grid size-7 place-items-center rounded-md text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
         >

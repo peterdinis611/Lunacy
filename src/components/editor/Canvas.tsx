@@ -212,7 +212,7 @@ function ShapeContent({
           />
         ) : (
           <div className="grid size-full place-items-center bg-[var(--panel-2)] text-xs text-[var(--muted)]">
-            Obrázok
+            Image
           </div>
         )}
       </div>
@@ -938,7 +938,7 @@ export function Canvas({
                         <div className="h-3 w-px bg-[var(--accent)]" />
                         <button
                           type="button"
-                          title="Otočiť (Shift = kroky po 15°)"
+                          title="Rotate (Shift = 15° steps)"
                           onPointerDown={(e) => {
                             e.stopPropagation()
                             snapshotHistory()
@@ -986,7 +986,7 @@ export function Canvas({
           >
             <button
               type="button"
-              title="Duplikovať (⌘D)"
+              title="Duplicate (⌘D)"
               onClick={() => duplicateShape(selectedShape.id)}
               className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--fg)] transition hover:bg-[var(--panel-2)]"
             >
@@ -994,7 +994,7 @@ export function Canvas({
             </button>
             <button
               type="button"
-              title={selectedShape.locked ? "Odomknúť" : "Zamknúť"}
+              title={selectedShape.locked ? "Unlock" : "Lock"}
               onClick={() =>
                 updateShape(selectedShape.id, { locked: !selectedShape.locked }, true)
               }
@@ -1011,7 +1011,7 @@ export function Canvas({
             </button>
             <button
               type="button"
-              title="Zmazať"
+              title="Delete"
               onClick={() => removeSelected()}
               className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--fg)] transition hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
             >

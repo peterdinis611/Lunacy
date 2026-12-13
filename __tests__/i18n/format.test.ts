@@ -14,7 +14,7 @@ describe("isLocale", () => {
     for (const locale of LOCALES) {
       expect(isLocale(locale)).toBe(true)
     }
-    expect(DEFAULT_LOCALE).toBe("sk")
+    expect(DEFAULT_LOCALE).toBe("en")
   })
 
   it("rejects unknown values", () => {

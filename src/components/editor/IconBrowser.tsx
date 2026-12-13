@@ -7,7 +7,7 @@ import { fetchIcons } from "@/lib/media-apis"
 import { ICON_LIBRARY } from "@/lib/editor-presets"
 
 const PREFIXES = [
-  { id: "", label: "Všetko" },
+  { id: "", label: "All" },
   { id: "lucide", label: "Lucide" },
   { id: "mdi", label: "MDI" },
   { id: "ph", label: "Phosphor" },
@@ -79,7 +79,7 @@ export function IconBrowser({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Hľadať ikonu…"
+          placeholder="Find ikonu…"
           className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] pr-3 pl-8 text-xs text-[var(--fg)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
         />
       </label>
@@ -115,7 +115,7 @@ export function IconBrowser({
             )}
           </div>
           {isError && (
-            <p className="text-[11px] text-[var(--muted)]">Nepodarilo sa načítať ikony.</p>
+            <p className="text-[11px] text-[var(--muted)]">Failed to load icons.</p>
           )}
           <div className="grid grid-cols-4 gap-2">
             {(data?.icons ?? []).map((icon) => (

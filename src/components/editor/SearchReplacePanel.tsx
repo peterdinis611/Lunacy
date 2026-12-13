@@ -38,7 +38,7 @@ export function SearchReplacePanel() {
     <div className="space-y-4 p-1">
       <label className="block space-y-1.5">
         <span className="font-mono text-[10px] uppercase tracking-wide text-[var(--muted)]">
-          Hľadať vrstvu
+          Find layer
           <kbd className="ml-2 rounded border border-[var(--line)] px-1 py-0.5 font-mono text-[9px] text-[var(--muted)]">
             ⌘F
           </kbd>
@@ -50,7 +50,7 @@ export function SearchReplacePanel() {
             data-editor-search-input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Názov, text, farba, font…"
+            placeholder="Name, text, color, font…"
             className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] pr-2 pl-8 text-xs outline-none focus:border-[var(--accent)]"
           />
         </div>
@@ -59,7 +59,7 @@ export function SearchReplacePanel() {
       <ul className="max-h-48 space-y-1 overflow-auto">
         {query.trim() && hits.length === 0 ? (
           <li className="px-1 py-2 text-[11px] text-[var(--muted)]">
-            Žiadne výsledky
+            No results
           </li>
         ) : null}
         {hits.map((s) => (
@@ -81,7 +81,7 @@ export function SearchReplacePanel() {
       <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--ink)] p-3">
         <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wide text-[var(--muted)]">
           <Replace className="size-3" />
-          Nahradiť v súbore
+          Replace in file
         </p>
         <select
           value={scope}
@@ -89,20 +89,20 @@ export function SearchReplacePanel() {
           className="h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-xs"
         >
           <option value="text">Text</option>
-          <option value="fill">Presná farba výplne</option>
+          <option value="fill">Exact fill color</option>
           <option value="font">Font</option>
-          <option value="name">Názov vrstvy</option>
+          <option value="name">Layer name</option>
         </select>
         <input
           value={find}
           onChange={(e) => setFind(e.target.value)}
-          placeholder="Hľadať"
+          placeholder="Find"
           className="h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-xs"
         />
         <input
           value={replace}
           onChange={(e) => setReplace(e.target.value)}
-          placeholder="Nahradiť za"
+          placeholder="Replace with"
           className="h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-xs"
         />
         <button
@@ -111,11 +111,11 @@ export function SearchReplacePanel() {
           onClick={() => setLastCount(replaceInFile({ scope, find, replace }))}
           className="w-full rounded-lg bg-[var(--accent)] py-2 text-xs font-bold text-[#121216] disabled:opacity-50"
         >
-          Nahradiť všetko
+          Replace all
         </button>
         {lastCount !== null && (
           <p className="text-[10px] text-[var(--muted)]">
-            {lastCount} aktualizovaných
+            {lastCount} updated
           </p>
         )}
       </div>

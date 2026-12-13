@@ -27,7 +27,7 @@ export function QuotesBrowser({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-          Citáty
+          Quotey
         </p>
         <button
           type="button"
@@ -35,7 +35,7 @@ export function QuotesBrowser({
           className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] px-2 py-1 text-[10px] text-[var(--muted)] transition hover:border-[var(--accent)]/50 hover:text-[var(--fg)]"
         >
           <RefreshCw className="size-3" />
-          Obnoviť
+          Refresh
         </button>
       </div>
 
@@ -44,7 +44,7 @@ export function QuotesBrowser({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Hľadať citát…"
+          placeholder="Search quotes…"
           className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] pr-3 pl-8 text-xs text-[var(--fg)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
         />
       </label>
@@ -52,7 +52,7 @@ export function QuotesBrowser({
       {quotes.isFetching && (
         <p className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--muted)]">
           <LoaderCircle className="size-3 animate-spin" />
-          Načítavam…
+          Loading…
         </p>
       )}
 

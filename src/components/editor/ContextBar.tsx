@@ -146,19 +146,19 @@ export function ContextBar() {
         type="button"
         onClick={() => toggle(menuKey)}
         className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2.5 text-xs text-[var(--fg)] transition hover:border-[var(--line-strong)]"
-        title="Pozadie dosky"
+        title="Board background"
       >
         <span
           className="size-4 shrink-0 rounded border border-white/20"
           style={{ background: board?.gradient ?? board?.fill ?? "#18181f" }}
         />
-        <span>{menuKey === "board" ? "Doska" : "Pozadie"}</span>
+        <span>{menuKey === "board" ? "Board" : "Background"}</span>
         <ChevronDown className="size-3 opacity-60" />
       </button>
       {openMenu === menuKey && board ? (
         <div className="absolute left-0 top-10 z-40 w-72 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-3 shadow-2xl">
           <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
-            Pozadie dosky
+            Board background
           </p>
           <div className="mb-3 grid grid-cols-4 gap-1.5">
             {BACKGROUND_GRADIENTS.slice(0, 8).map((bg) => (
@@ -179,7 +179,7 @@ export function ContextBar() {
             ))}
           </div>
           <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
-            Plná farba
+            Solid color
           </p>
           <div className="grid grid-cols-8 gap-1.5">
             {COLOR_SWATCHES.filter((c) => c !== "transparent").map((color) => (
@@ -218,7 +218,7 @@ export function ContextBar() {
             }}
             className="mt-2.5 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] py-1.5 text-[11px] font-medium text-[var(--fg)] hover:border-[var(--accent)]/50"
           >
-            Viac v paneli Pozadie →
+            More v paneli Background →
           </button>
         </div>
       ) : null}
@@ -233,7 +233,7 @@ export function ContextBar() {
       >
         <div className="flex min-w-0 items-center gap-2">
           <span className="rounded-md bg-[var(--ink)] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] ring-1 ring-[var(--line)]">
-            Plátno
+            Canvas
           </span>
           <Divider />
           {boardFillMenu("fill")}
@@ -243,7 +243,7 @@ export function ContextBar() {
               type="button"
               onClick={() => setSidebarTab("templates")}
               className="rounded-md bg-[var(--ink)] px-2 py-1.5 font-mono text-[11px] text-[var(--muted-foreground)] ring-1 ring-[var(--line)] transition hover:text-[var(--fg)] hover:ring-[var(--line-strong)]"
-              title="Zmeniť rozmer"
+              title="Change size"
             >
               {Math.round(board.w)} × {Math.round(board.h)}
             </button>
@@ -251,7 +251,7 @@ export function ContextBar() {
         </div>
 
         <p className="hidden truncate text-[11px] text-[var(--muted)] lg:block">
-          Vyber prvok · Design/Layers panel vpravo
+          Select an element · Design/Layers panel on the right
         </p>
       </div>
     )
@@ -283,7 +283,7 @@ export function ContextBar() {
           <div className="relative shrink-0">
             <button
               type="button"
-              title="Farba výplne"
+              title="Fill color"
               onClick={() => toggle("fill")}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs text-[var(--fg)] transition hover:border-[var(--line-strong)]"
             >
@@ -301,7 +301,7 @@ export function ContextBar() {
             {openMenu === "fill" && (
               <div className="absolute left-0 top-10 z-40 w-64 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-3 shadow-2xl">
                 <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
-                  Výplň
+                  Fill
                 </p>
                 <div className="grid grid-cols-8 gap-1.5">
                   {COLOR_SWATCHES.map((c) => (
@@ -379,7 +379,7 @@ export function ContextBar() {
               <div className="absolute left-0 top-10 z-40 w-60 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-3 shadow-2xl">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
-                    Hrúbka obrysu
+                    Stroke width
                   </span>
                   <span className="font-mono text-[11px] text-[var(--fg)]">
                     {shape.strokeWidth} px
@@ -464,7 +464,7 @@ export function ContextBar() {
             <div className="inline-flex h-8 shrink-0 items-center overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--ink)]">
               <button
                 type="button"
-                title="Zmenšiť písmo"
+                title="Decrease font size"
                 onClick={() =>
                   updateShape(
                     shape.id,
@@ -478,7 +478,7 @@ export function ContextBar() {
               </button>
               <input
                 type="number"
-                aria-label="Veľkosť písma"
+                aria-label="Font size"
                 value={Math.round(shape.fontSize ?? 28)}
                 onChange={(e) =>
                   updateShape(shape.id, {
@@ -489,7 +489,7 @@ export function ContextBar() {
               />
               <button
                 type="button"
-                title="Zväčšiť písmo"
+                title="Increase font size"
                 onClick={() =>
                   updateShape(
                     shape.id,
@@ -504,7 +504,7 @@ export function ContextBar() {
             </div>
 
             <ChipButton
-              title="Tučné"
+              title="Bold"
               active={(shape.fontWeight ?? 600) >= 700}
               onClick={() =>
                 updateShape(
@@ -519,7 +519,7 @@ export function ContextBar() {
             </ChipButton>
 
             <ChipButton
-              title="Kurzíva"
+              title="Italic"
               active={shape.fontStyle === "italic"}
               onClick={() =>
                 updateShape(
@@ -544,7 +544,7 @@ export function ContextBar() {
                 <button
                   key={align}
                   type="button"
-                  title={`Zarovnať: ${align}`}
+                  title={`Align: ${align}`}
                   onClick={() => updateShape(shape.id, { textAlign: align }, true)}
                   className={[
                     "inline-flex size-6 items-center justify-center rounded-md transition",
@@ -632,7 +632,7 @@ export function ContextBar() {
         <Divider />
 
         <div className="relative shrink-0">
-          <ChipButton title="Priehľadnosť" onClick={() => toggle("opacity")}>
+          <ChipButton title="Opacity" onClick={() => toggle("opacity")}>
             <Droplet className="size-3.5" />
             <span className="font-mono text-[11px]">
               {Math.round(shape.opacity * 100)}%
@@ -641,7 +641,7 @@ export function ContextBar() {
           {openMenu === "opacity" && (
             <div className="absolute left-0 top-10 z-40 w-52 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-3 shadow-2xl">
               <div className="mb-2 flex items-center justify-between text-[11px]">
-                <span className="text-[var(--muted)]">Priehľadnosť</span>
+                <span className="text-[var(--muted)]">Opacity</span>
                 <span className="font-mono">{Math.round(shape.opacity * 100)}%</span>
               </div>
               <input
@@ -660,7 +660,7 @@ export function ContextBar() {
         </div>
 
         <label
-          title="Rotácia (°)"
+          title="Rotation (°)"
           className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs text-[var(--muted)] hover:bg-[var(--panel-2)]"
         >
           <RotateCw className="size-3.5" />
@@ -677,19 +677,19 @@ export function ContextBar() {
 
         {!isLine && (
           <ChipButton
-            title="Tieň"
+            title="Shadow"
             active={Boolean(shape.shadow)}
             onClick={() => updateShape(shape.id, { shadow: !shape.shadow }, true)}
           >
             <Sun className="size-3.5" />
-            <span className="hidden xl:inline">Tieň</span>
+            <span className="hidden xl:inline">Shadow</span>
           </ChipButton>
         )}
 
         <div className="relative shrink-0">
-          <ChipButton title="Pozícia a zarovnanie" onClick={() => toggle("position")}>
+          <ChipButton title="Position and alignment" onClick={() => toggle("position")}>
             <Layers className="size-3.5" />
-            <span className="hidden sm:inline">Pozícia</span>
+            <span className="hidden sm:inline">Position</span>
           </ChipButton>
           {openMenu === "position" && (
             <div className="absolute left-0 top-10 z-40 w-64 space-y-3 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-3 shadow-2xl">
@@ -703,40 +703,40 @@ export function ContextBar() {
                     onClick={() => bringForward(shape.id)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 py-1.5 text-[11px] text-[var(--fg)] hover:bg-[var(--panel-2)]"
                   >
-                    <ArrowUp className="size-3.5" /> Dopredu
+                    <ArrowUp className="size-3.5" /> Bring forward
                   </button>
                   <button
                     type="button"
                     onClick={() => sendBackward(shape.id)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 py-1.5 text-[11px] text-[var(--fg)] hover:bg-[var(--panel-2)]"
                   >
-                    <ArrowDown className="size-3.5" /> Dozadu
+                    <ArrowDown className="size-3.5" /> Send backward
                   </button>
                   <button
                     type="button"
                     onClick={() => bringToFront(shape.id)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 py-1.5 text-[11px] text-[var(--fg)] hover:bg-[var(--panel-2)]"
                   >
-                    <ArrowUpToLine className="size-3.5" /> Navrch
+                    <ArrowUpToLine className="size-3.5" /> Bring to front
                   </button>
                   <button
                     type="button"
                     onClick={() => sendToBack(shape.id)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 py-1.5 text-[11px] text-[var(--fg)] hover:bg-[var(--panel-2)]"
                   >
-                    <ArrowDownToLine className="size-3.5" /> Naspodok
+                    <ArrowDownToLine className="size-3.5" /> Send to back
                   </button>
                 </div>
               </div>
 
               <div>
                 <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
-                  Zarovnať na plátno
+                  Align to canvas
                 </p>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
-                      ["left", AlignHorizontalJustifyStart, "Vľavo"],
+                      ["left", AlignHorizontalJustifyStart, "Left"],
                       ["centerX", AlignHorizontalJustifyCenter, "Stred H"],
                       ["right", AlignHorizontalJustifyEnd, "Vpravo"],
                       ["top", AlignVerticalJustifyStart, "Hore"],
@@ -787,7 +787,7 @@ export function ContextBar() {
 
         <div className="relative shrink-0">
           <ChipButton
-            title="Ďalšie možnosti"
+            title="More options"
             active={openMenu === "more" || openMenu === "blend"}
             onClick={() => toggle("more")}
             className="size-8 justify-center px-0"
@@ -802,7 +802,7 @@ export function ContextBar() {
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--fg)] hover:bg-[var(--panel-2)]"
               >
                 <FlipHorizontal2 className="size-3.5 text-[var(--muted)]" />
-                Preklopiť vodorovne
+                Flip horizontal
                 <kbd className="ml-auto font-mono text-[10px] text-[var(--muted)]">F</kbd>
               </button>
               <button
@@ -811,7 +811,7 @@ export function ContextBar() {
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--fg)] hover:bg-[var(--panel-2)]"
               >
                 <FlipVertical2 className="size-3.5 text-[var(--muted)]" />
-                Preklopiť zvisle
+                Flip vertical
                 <kbd className="ml-auto font-mono text-[10px] text-[var(--muted)]">⇧F</kbd>
               </button>
               <div className="my-1 h-px bg-[var(--line)]" />
@@ -824,7 +824,7 @@ export function ContextBar() {
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--fg)] hover:bg-[var(--panel-2)]"
               >
                 <Paintbrush className="size-3.5 text-[var(--muted)]" />
-                Kopírovať štýl
+                Copy style
               </button>
               <button
                 type="button"
@@ -836,7 +836,7 @@ export function ContextBar() {
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--fg)] hover:bg-[var(--panel-2)] disabled:opacity-35"
               >
                 <ClipboardPaste className="size-3.5 text-[var(--muted)]" />
-                Vložiť štýl
+                Paste style
               </button>
               <div className="my-1 h-px bg-[var(--line)]" />
               <button
@@ -855,7 +855,7 @@ export function ContextBar() {
                 }}
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs text-[var(--fg)] hover:bg-[var(--panel-2)]"
               >
-                Efekty a úpravy →
+                Effects and adjust →
               </button>
             </div>
           )}
@@ -866,7 +866,7 @@ export function ContextBar() {
                 onClick={() => setOpenMenu("more")}
                 className="mb-1 w-full rounded-lg px-2 py-1 text-left text-[10px] text-[var(--muted)] hover:bg-[var(--panel-2)]"
               >
-                ← Späť
+                ← Undo
               </button>
               {BLEND_MODES.map((mode) => (
                 <button
@@ -893,14 +893,14 @@ export function ContextBar() {
 
       <div className="flex shrink-0 items-center gap-0.5 border-l border-[var(--line)] pl-1.5 sm:pl-2">
         <ChipButton
-          title="Duplikovať (⌘D)"
+          title="Duplicate (⌘D)"
           onClick={() => duplicateSelection()}
           className="size-8 justify-center px-0"
         >
           <Copy className="size-3.5" />
         </ChipButton>
         <ChipButton
-          title={shape.locked ? "Odomknúť" : "Zamknúť"}
+          title={shape.locked ? "Unlock" : "Lock"}
           active={Boolean(shape.locked)}
           onClick={() => updateShape(shape.id, { locked: !shape.locked }, true)}
           className="size-8 justify-center px-0"
@@ -909,7 +909,7 @@ export function ContextBar() {
         </ChipButton>
         <button
           type="button"
-          title="Zmazať (⌫)"
+          title="Delete (⌫)"
           onClick={() => removeShape(shape.id)}
           className="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
         >

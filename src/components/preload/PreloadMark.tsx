@@ -1,15 +1,12 @@
 "use client"
 
-import { BRAND_ACCENT, BRAND_PREFIX } from "@/lib/site"
+import { BrandMark, BrandWordmark } from "@/components/brand/BrandMark"
 
 export function PreloadMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   return (
     <div className={["preload-mark", `is-${size}`].join(" ")} aria-hidden>
-      <span className="preload-mark-tile">L</span>
-      <span className="preload-mark-name">
-        {BRAND_PREFIX}
-        <em>{BRAND_ACCENT}</em>
-      </span>
+      <BrandMark size={size} />
+      <BrandWordmark className="preload-mark-name" />
     </div>
   )
 }

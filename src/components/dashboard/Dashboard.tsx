@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, FilePlus2, LogOut, Trash2 } from "lucide-react"
-import { BRAND_ACCENT, BRAND_PREFIX, SITE_NAME } from "@/lib/site"
+import { BrandLockup } from "@/components/brand/BrandMark"
+import { SITE_NAME } from "@/lib/site"
 import { useAuthActions } from "@convex-dev/auth/react"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
@@ -102,18 +103,10 @@ export function Dashboard() {
               <ArrowLeft className="size-3.5" />
             </Link>
             <Link href="/workspace" className="dash-mark">
-              <span className="dash-mark-tile" aria-hidden="true">
-                L
-              </span>
-              <span className="dash-mark-copy">
-                <span className="dash-mark-kicker">
-                  {dict.dashboard.workspaceLabel}
-                </span>
-                <span className="dash-mark-name">
-                  {BRAND_PREFIX}
-                  <em>{BRAND_ACCENT}</em>
-                </span>
-              </span>
+              <BrandLockup
+                size="md"
+                kicker={dict.dashboard.workspaceLabel}
+              />
             </Link>
           </div>
 
@@ -266,36 +259,5 @@ export function Dashboard() {
 }
 
 function EmptyMark() {
-  return (
-    <svg
-      width="48"
-      height="48"
-      viewBox="0 0 48 48"
-      fill="none"
-      className="text-[var(--accent)]"
-      aria-hidden
-    >
-      <rect
-        x="6"
-        y="8"
-        width="36"
-        height="28"
-        rx="4"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeOpacity="0.45"
-      />
-      <rect x="12" y="14" width="16" height="10" rx="2" fill="currentColor" />
-      <circle cx="34" cy="20" r="5" fill="currentColor" fillOpacity="0.7" />
-      <rect
-        x="12"
-        y="30"
-        width="24"
-        height="3"
-        rx="1.5"
-        fill="currentColor"
-        fillOpacity="0.35"
-      />
-    </svg>
-  )
+  return <BrandLockup size="lg" showWordmark={false} className="opacity-90" />
 }

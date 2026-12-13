@@ -1,17 +1,30 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
+import { canView, fileAccess, requireUser } from "./access"
 import { mutation, query } from "./_generated/server"
 
 const COLORS = ["#ff3270", "#31efb8", "#ffb020", "#38bdf8", "#a855f7", "#f97316"]
+/** Soft product limit — extra joiners become spectators. */
+const MAX_EDITORS = 10
+const PRESENCE_TTL_MS = 20_000
 
 export const list = query({
   args: { fileId: v.id("files") },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return []
+    try {
+      const { role } = await fileAccess(ctx, args.fileId, userId)
+      if (!canView(role)) return []
+    } catch {
+      return []
+    }
+
     const rows = await ctx.db
       .query("presence")
       .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
       .collect()
-    const cutoff = Date.now() - 20_000
+    const cutoff = Date.now() - PRESENCE_TTL_MS
     return rows
       .filter((row) => row.updatedAt >= cutoff)
       .map((row) => ({
@@ -20,6 +33,11 @@ export const list = query({
         color: row.color,
         x: row.x,
         y: row.y,
+        selectedIds: row.selectedIds ?? [],
+        activePageId: row.activePageId,
+        activeBoardId: row.activeBoardId,
+        editingTextId: row.editingTextId ?? null,
+        slot: row.slot ?? "editor",
         updatedAt: row.updatedAt,
       }))
   },
@@ -31,38 +49,90 @@ export const heartbeat = mutation({
     name: v.string(),
     x: v.number(),
     y: v.number(),
-    guestId: v.optional(v.string()),
+    selectedIds: v.optional(v.array(v.string())),
+    activePageId: v.optional(v.string()),
+    activeBoardId: v.optional(v.string()),
+    editingTextId: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, args) => {
-    const authId = await getAuthUserId(ctx)
-    const userId = authId ?? args.guestId ?? `guest-${Date.now()}`
-    const name = args.name.trim() || "Guest"
+    const userId = await requireUser(ctx)
+    const { role } = await fileAccess(ctx, args.fileId, userId)
+    if (!canView(role)) throw new Error("Not allowed")
+
+    const name = args.name.trim() || "You"
+    const selectedIds = (args.selectedIds ?? []).slice(0, 64)
+    const now = Date.now()
+    const cutoff = now - PRESENCE_TTL_MS
+
     const existing = await ctx.db
       .query("presence")
       .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
       .collect()
+    const live = existing.filter((row) => row.updatedAt >= cutoff)
     const mine = existing.find((row) => row.userId === userId)
+
+    const editorCount = live.filter(
+      (row) => row.userId !== userId && (row.slot ?? "editor") === "editor",
+    ).length
+
+    let slot: "editor" | "spectator" = mine?.slot ?? "editor"
+    if (!mine || (mine.slot ?? "editor") === "spectator") {
+      // Soft limit: new / returning users beyond cap become spectators.
+      slot = editorCount >= MAX_EDITORS ? "spectator" : "editor"
+    } else {
+      slot = "editor"
+    }
+
     const color =
       mine?.color ?? COLORS[Math.abs(hash(userId)) % COLORS.length]!
-    if (mine) {
-      await ctx.db.patch(mine._id, {
-        name,
-        x: args.x,
-        y: args.y,
-        updatedAt: Date.now(),
-      })
-      return { userId, color }
-    }
-    await ctx.db.insert("presence", {
-      fileId: args.fileId,
-      userId,
+
+    const patch = {
       name,
       color,
       x: args.x,
       y: args.y,
-      updatedAt: Date.now(),
-    })
-    return { userId, color }
+      selectedIds,
+      activePageId: args.activePageId,
+      activeBoardId: args.activeBoardId,
+      editingTextId: args.editingTextId ?? undefined,
+      slot,
+      updatedAt: now,
+    }
+
+    if (mine) {
+      await ctx.db.patch(mine._id, patch)
+    } else {
+      await ctx.db.insert("presence", {
+        fileId: args.fileId,
+        userId,
+        ...patch,
+      })
+    }
+
+    return {
+      userId,
+      color,
+      slot,
+      limited: slot === "spectator",
+      editorsOnline: editorCount + (slot === "editor" ? 1 : 0),
+      maxEditors: MAX_EDITORS,
+    }
+  },
+})
+
+export const leave = mutation({
+  args: { fileId: v.id("files") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return null
+    const rows = await ctx.db
+      .query("presence")
+      .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
+      .collect()
+    for (const row of rows) {
+      if (row.userId === userId) await ctx.db.delete(row._id)
+    }
+    return null
   },
 })
 

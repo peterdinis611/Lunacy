@@ -41,13 +41,13 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
   }
 
   const tools: { id: Tool; icon: typeof Square; title: string }[] = [
-    { id: "select", icon: MousePointer2, title: "Výber (V)" },
-    { id: "hand", icon: Hand, title: "Posun (H)" },
+    { id: "select", icon: MousePointer2, title: "Select (V)" },
+    { id: "hand", icon: Hand, title: "Pan (H)" },
     { id: "frame", icon: Frame, title: "Board (F)" },
-    { id: "rect", icon: Square, title: "Obdĺžnik (R)" },
-    { id: "ellipse", icon: Circle, title: "Elipsa (O)" },
+    { id: "rect", icon: Square, title: "Rectangle (R)" },
+    { id: "ellipse", icon: Circle, title: "Ellipse (O)" },
     { id: "text", icon: Type, title: "Text (T)" },
-    { id: "pen", icon: PenTool, title: "Pero (P)" },
+    { id: "pen", icon: PenTool, title: "Pen (P)" },
     { id: "eyedropper", icon: Pipette, title: "Eyedropper" },
     { id: "inspect", icon: Ruler, title: "Inspect (I)" },
   ]
@@ -76,7 +76,7 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
 
         <button
           type="button"
-          title="Vodítka"
+          title="Guides"
           onClick={toggleSnap}
           className={[
             "inline-flex size-7 items-center justify-center rounded-md border transition",
@@ -90,7 +90,7 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
 
         <button
           type="button"
-          title="Mriežka"
+          title="Grid"
           onClick={toggleGrid}
           className={[
             "inline-flex size-7 items-center justify-center rounded-md border transition",
@@ -104,7 +104,7 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
 
         {file && (
           <span className="hidden font-mono text-[10px] text-[var(--muted)] sm:inline">
-            {file.shapes.length} vrstiev
+            {file.shapes.length} layers
           </span>
         )}
       </div>
@@ -112,7 +112,7 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
       <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
-          title="Oddialiť"
+          title="Zoom out"
           onClick={() => setZoom(zoom - 0.15)}
           className="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
         >
@@ -128,7 +128,7 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
         </button>
         <button
           type="button"
-          title="Priblížiť"
+          title="Zoom in"
           onClick={() => setZoom(zoom + 0.15)}
           className="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
         >
@@ -136,7 +136,7 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
         </button>
         <button
           type="button"
-          title="Prispôsobiť"
+          title="Fit"
           onClick={onFitBoard}
           className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
         >

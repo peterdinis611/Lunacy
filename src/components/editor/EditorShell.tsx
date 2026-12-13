@@ -51,7 +51,7 @@ import {
 } from "@/lib/export-pipeline"
 import { downloadExportPack } from "@/lib/export-pack"
 import { importFigmaishJson, importSvgMarkup } from "@/lib/svg-import"
-import { BRAND_ACCENT, BRAND_PREFIX } from "@/lib/site"
+import { BrandMark, BrandWordmark } from "@/components/brand/BrandMark"
 import type { DesignFile, Shape } from "@/lib/types"
 import { BoardSwitcher } from "./BoardSwitcher"
 import { BottomBar } from "./BottomBar"
@@ -489,7 +489,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
   async function duplicateCurrentFile() {
     if (!file) return
     const id = await createFile({
-      name: `${file.name} kópia`,
+      name: `${file.name} copy`,
       shapes: structuredClone(file.shapes),
     })
     router.push(`/file/${id}`)
@@ -497,7 +497,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
 
   function renameCurrentFile() {
     if (!file) return
-    const next = window.prompt("Nový názov súboru", file.name)
+    const next = window.prompt("New file name", file.name)
     if (!next?.trim()) return
     renameFile(file.id, next.trim())
     void renameRemote({ id: file.id as Id<"files">, name: next.trim() })
@@ -514,7 +514,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
         picked.type === "image/svg+xml" || picked.name.toLowerCase().endsWith(".svg")
       addShape({
         type: "image",
-        name: picked.name.replace(/\.[^.]+$/, "") || (isSvg ? "SVG" : "Obrázok"),
+        name: picked.name.replace(/\.[^.]+$/, "") || (isSvg ? "SVG" : "Image"),
         src,
         w: isSvg ? 160 : 280,
         h: isSvg ? 160 : 200,
@@ -550,15 +550,15 @@ export function EditorShell({ fileId }: { fileId: string }) {
   }, [focusMode, previewMode, setFocusMode, setPreviewMode])
 
   if (remoteFile === undefined) {
-    return <EditorPreload label="Načítavam súbor…" />
+    return <EditorPreload label="Loading file…" />
   }
 
   if (remoteFile === null || !file) {
     return (
       <div className="app-shell flex h-full items-center justify-center bg-[var(--ink)] text-sm text-[var(--muted)]">
-        Súbor sa nenašiel.{" "}
+        File not found.{" "}
         <Link href="/workspace" className="ml-2 font-medium text-[var(--accent)] hover:underline">
-          Späť na súbory
+          Back to files
         </Link>
       </div>
     )
@@ -690,15 +690,15 @@ export function EditorShell({ fileId }: { fileId: string }) {
       {whatsNewOpen ? (
         <div className="editor-whatsnew">
           <div className="editor-whatsnew-card">
-            <h3>Čo je nové</h3>
+            <h3>What's new</h3>
             <ul>
-              <li>Viaceré boards v jednom projekte — prepínač v top bare</li>
-              <li>Rozšírené menu: Súbor, Úpravy, Zobrazenie, Usporiadať, Vložiť</li>
-              <li>Kopírovať / vložiť tvary, skupiny, zamknutie, otočenie 90°</li>
-              <li>Focus režim, náhľad, pravítka, zmena veľkosti dosky</li>
+              <li>Multiple boards in one project — switcher in the top bar</li>
+              <li>Expanded menu: File, Edit, View, Arrange, Insert</li>
+              <li>Copy / paste shapes, groups, lock, 90° rotation</li>
+              <li>Focus mode, preview, rulers, board resize</li>
             </ul>
             <button type="button" onClick={() => setWhatsNewOpen(false)}>
-              Rozumiem
+              Got it
             </button>
           </div>
         </div>
@@ -707,14 +707,9 @@ export function EditorShell({ fileId }: { fileId: string }) {
       {!hideChrome ? (
       <header className="editor-top editor-chrome-in">
         <div className="editor-top-left">
-          <Link href="/workspace" className="editor-brand" title="Späť na súbory">
-            <span className="editor-brand-tile" aria-hidden="true">
-              L
-            </span>
-            <span className="editor-brand-name">
-              {BRAND_PREFIX}
-              <em>{BRAND_ACCENT}</em>
-            </span>
+          <Link href="/workspace" className="editor-brand" title="Back to files">
+            <BrandMark size="sm" />
+            <BrandWordmark className="editor-brand-name" />
           </Link>
 
           <div className="editor-top-cluster">
@@ -743,7 +738,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
           <div className="editor-history">
             <button
               type="button"
-              title="Späť (⌘Z)"
+              title="Undo (⌘Z)"
               disabled={!canUndo}
               onClick={undo}
               className="editor-icon-btn"
@@ -752,7 +747,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
             </button>
             <button
               type="button"
-              title="Znova (⌘⇧Z)"
+              title="Redo (⌘⇧Z)"
               disabled={!canRedo}
               onClick={redo}
               className="editor-icon-btn"
@@ -763,7 +758,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
 
           <div className="editor-title-wrap">
             <input
-              aria-label="Názov dizajnu"
+              aria-label="Design name"
               value={file.name}
               onChange={(e) => {
                 const name = e.target.value
@@ -782,8 +777,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
               onClick={toggleAutoRefresh}
               title={
                 autoRefresh
-                  ? "Autorefresh zapnutý — automatické ukladanie a sync"
-                  : "Autorefresh vypnutý — ukladaj manuálne"
+                  ? "Autorefresh on — automatic save and sync"
+                  : "Autorefresh off — save manually"
               }
               aria-pressed={autoRefresh}
               className={[
@@ -814,7 +809,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
               {saveState === "saving" ? (
                 <>
                   <Cloud className="size-3" />
-                  Ukladám
+                  Saving
                 </>
               ) : saveState === "error" ? (
                 <>
@@ -824,12 +819,12 @@ export function EditorShell({ fileId }: { fileId: string }) {
               ) : saveState === "dirty" ? (
                 <>
                   <CloudOff className="size-3" />
-                  Neuložené
+                  Unsaved
                 </>
               ) : (
                 <>
                   <Check className="size-3" />
-                  Uložené
+                  Saved
                 </>
               )}
             </span>
@@ -841,7 +836,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 className="editor-sync-save"
               >
                 <Save className="size-3" />
-                Uložiť
+                Save
               </button>
             ) : null}
           </div>
@@ -860,7 +855,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
 
           <button
             type="button"
-            title="Hľadať (⌘F)"
+            title="Find (⌘F)"
             onClick={() => {
               setSidebarTab("search")
               requestAnimationFrame(() => {
@@ -876,7 +871,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
 
           <button
             type="button"
-            title="Klávesové skratky (⌘/)"
+            title="Keyboard shortcuts (⌘/)"
             onClick={() => setShortcutsOpen(true)}
             className="editor-icon-btn"
           >
@@ -891,7 +886,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
               aria-expanded={exportOpen}
             >
               <Download className="size-3.5" />
-              <span>Exportovať</span>
+              <span>Export</span>
               <ChevronDown className="size-3.5 opacity-80" />
             </button>
 
@@ -906,9 +901,9 @@ export function EditorShell({ fileId }: { fileId: string }) {
                   <ImageDown className="size-4 text-[var(--accent)]" />
                   <span>
                     <strong>
-                      {exportBusy === "png" ? "Generujem PNG…" : "Stiahnuť PNG"}
+                      {exportBusy === "png" ? "Generating PNG…" : "Download PNG"}
                     </strong>
-                    <small>Vysoké rozlíšenie 2×</small>
+                    <small>High resolution 2×</small>
                   </span>
                 </button>
                 <button
@@ -919,8 +914,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 >
                   <FileCode2 className="size-4 text-[var(--accent-2)]" />
                   <span>
-                    <strong>Stiahnuť SVG</strong>
-                    <small>Čistý vektorový formát</small>
+                    <strong>Download SVG</strong>
+                    <small>Clean vector format</small>
                   </span>
                 </button>
                 <div className="editor-popover-sep" />
@@ -933,7 +928,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
                   <FileJson className="size-4 text-[var(--muted)]" />
                   <span>
                     <strong>Export JSON</strong>
-                    <small>Záloha projektu</small>
+                    <small>Project backup</small>
                   </span>
                 </button>
                 <div className="editor-popover-sep" />
@@ -945,8 +940,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 >
                   <FileCode2 className="size-4 text-[var(--accent-2)]" />
                   <span>
-                    <strong>Kopírovať SVG</strong>
-                    <small>Do schránky</small>
+                    <strong>Copy SVG</strong>
+                    <small>To clipboard</small>
                   </span>
                 </button>
                 <button
@@ -957,8 +952,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 >
                   <Download className="size-4 text-[var(--muted)]" />
                   <span>
-                    <strong>Tlač / PDF</strong>
-                    <small>Systémový print dialog</small>
+                    <strong>Print / PDF</strong>
+                    <small>System print dialog</small>
                   </span>
                 </button>
               </div>
@@ -975,7 +970,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
             setPreviewMode(false)
           }}
         >
-          Esc · Ukončiť {previewMode ? "náhľad" : "focus"}
+          Esc · Exit {previewMode ? "preview" : "focus"}
         </button>
       )}
 

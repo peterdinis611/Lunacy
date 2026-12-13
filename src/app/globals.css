@@ -223,6 +223,49 @@ textarea {
   transform: translateX(-1px);
 }
 
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-wordmark {
+  font-family: var(--font-outfit), sans-serif;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--fg);
+}
+
+.brand-wordmark em {
+  font-style: normal;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.brand-lockup-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.brand-lockup-kicker {
+  font-family: var(--font-plex), monospace;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+
 .dash-mark {
   display: flex;
   align-items: center;
@@ -232,8 +275,13 @@ textarea {
   color: inherit;
 }
 
+.dash-mark .brand-mark {
+  width: 2.35rem;
+  height: 2.35rem;
+}
+
 .dash-mark-tile {
-  display: grid;
+  display: none;
   place-items: center;
   width: 2.35rem;
   height: 2.35rem;
@@ -270,15 +318,15 @@ textarea {
 .dash-mark-name {
   font-family: var(--font-outfit), sans-serif;
   font-size: 1.2rem;
-  font-weight: 750;
-  font-style: italic;
-  letter-spacing: -0.035em;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: -0.04em;
   line-height: 1;
   color: var(--fg);
 }
 
 .dash-mark-name em {
-  font-style: italic;
+  font-style: normal;
   color: var(--accent);
 }
 
@@ -615,8 +663,18 @@ textarea {
   flex-shrink: 0;
 }
 
+.editor-brand .brand-mark {
+  width: 1.55rem;
+  height: 1.55rem;
+  transition: opacity 160ms var(--ease-out);
+}
+
+.editor-brand:hover .brand-mark {
+  opacity: 0.85;
+}
+
 .editor-brand-tile {
-  display: grid;
+  display: none;
   place-items: center;
   width: 1.7rem;
   height: 1.7rem;
@@ -633,23 +691,13 @@ textarea {
     0 8px 18px -12px color-mix(in srgb, var(--accent) 75%, transparent);
 }
 
-.editor-brand-name {
+.editor-brand .brand-wordmark {
   display: none;
-  font-family: var(--font-outfit), sans-serif;
   font-size: 0.95rem;
-  font-weight: 750;
-  font-style: italic;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.editor-brand-name em {
-  font-style: italic;
-  color: var(--accent);
 }
 
 @media (min-width: 720px) {
-  .editor-brand-name {
+  .editor-brand .brand-wordmark {
     display: inline;
   }
 }
@@ -1480,6 +1528,13 @@ textarea {
   z-index: 25;
 }
 
+.editor-rail-reopen {
+  transition:
+    width 0.18s var(--ease-out),
+    background 0.18s var(--ease-out),
+    color 0.18s var(--ease-out);
+}
+
 .editor-left-chrome.is-resizing,
 .editor-right-dock.is-resizing {
   z-index: 40;
@@ -1805,7 +1860,7 @@ body:has(.editor-panel-resize.is-dragging) canvas {
 }
 
 .preload-mark-tile {
-  display: grid;
+  display: none;
   place-items: center;
   width: 1.7rem;
   height: 1.7rem;
@@ -1838,22 +1893,19 @@ body:has(.editor-panel-resize.is-dragging) canvas {
   font-size: 0.95rem;
 }
 
-.preload-mark-name {
-  font-family: var(--font-outfit), sans-serif;
+.preload-mark-name,
+.preload-mark .brand-wordmark {
   font-size: 0.95rem;
-  font-weight: 750;
-  font-style: italic;
-  letter-spacing: -0.03em;
-  line-height: 1;
 }
 
-.preload-mark.is-sm .preload-mark-name {
+.preload-mark.is-sm .preload-mark-name,
+.preload-mark.is-sm .brand-wordmark {
   font-size: 0.82rem;
 }
 
-.preload-mark-name em {
-  font-style: italic;
-  color: var(--accent);
+.dash-mark .brand-lockup-copy .brand-wordmark,
+.dash-mark-name {
+  font-size: 1.2rem;
 }
 
 .preload-label {

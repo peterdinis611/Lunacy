@@ -15,7 +15,10 @@ import {
   LayoutTemplate,
   MoreHorizontal,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
   Play,
+  Plus,
   Search,
   Shapes,
   SlidersHorizontal,
@@ -23,6 +26,7 @@ import {
   Square,
   Star,
   SwatchBook,
+  Trash2,
   Type,
   Upload,
   Accessibility,
@@ -57,16 +61,25 @@ import { AiAssistPanel } from "./AiAssistPanel"
 import { AuditPanel } from "./AuditPanel"
 import { PanelResizeHandle } from "./PanelResizeHandle"
 import { useResizablePanel } from "@/hooks/use-resizable-panel"
+import { setLeftRailOpen, useLeftRail } from "@/hooks/use-left-rail"
+import {
+  listCustomTemplates,
+  removeCustomTemplate,
+  saveCustomTemplate,
+  subscribeCustomTemplates,
+  type CustomTemplate,
+} from "@/lib/custom-templates"
+import type { DesignTemplate } from "@/lib/editor-presets"
 
-/** Primary rail — always visible. Secondary lives under “Viac”. */
+/** Primary rail — always visible. Secondary lives under “More”. */
 const PRIMARY_NAV: {
   id: SidebarTab
   label: string
   icon: typeof Shapes
   hint?: string
 }[] = [
-  { id: "templates", label: "Šablóny", icon: LayoutTemplate },
-  { id: "elements", label: "Prvky", icon: Shapes, hint: "R" },
+  { id: "templates", label: "Templates", icon: LayoutTemplate },
+  { id: "elements", label: "Elements", icon: Shapes, hint: "R" },
   { id: "text", label: "Text", icon: Type, hint: "T" },
   { id: "photos", label: "Photos", icon: ImageIcon },
   { id: "uploads", label: "Upload", icon: Upload },
@@ -80,10 +93,10 @@ const MORE_NAV: {
   label: string
   icon: typeof Shapes
 }[] = [
-  { id: "icons", label: "Ikony", icon: Sparkles },
-  { id: "background", label: "Pozadie", icon: Palette },
-  { id: "effects", label: "Efekty", icon: WandSparkles },
-  { id: "adjust", label: "Úpravy", icon: SlidersHorizontal },
+  { id: "icons", label: "Icons", icon: Sparkles },
+  { id: "background", label: "Background", icon: Palette },
+  { id: "effects", label: "Effects", icon: WandSparkles },
+  { id: "adjust", label: "Adjust", icon: SlidersHorizontal },
   { id: "prototype", label: "Prototype", icon: Play },
   { id: "libraries", label: "Libraries", icon: BookCopy },
   { id: "a11y", label: "A11y", icon: Accessibility },
@@ -95,8 +108,8 @@ const NAV_ITEMS = [...PRIMARY_NAV, ...MORE_NAV]
 
 const GROUP_LABEL: Record<string, string> = {
   create: "Assets",
-  style: "Štýl",
-  structure: "Nástroje",
+  style: "Style",
+  structure: "Tools",
 }
 
 function groupForTab(tab: SidebarTab) {
@@ -139,8 +152,17 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
 
   const [uploads, setUploads] = useState<{ id: string; name: string; src: string; w: number; h: number }[]>([])
   const [moreOpen, setMoreOpen] = useState(false)
+  const [customTemplates, setCustomTemplates] = useState<CustomTemplate[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const lastDrawerTabRef = useRef<SidebarTab>("elements")
+  const leftRail = useLeftRail()
+
+  useEffect(() => {
+    setCustomTemplates(listCustomTemplates())
+    return subscribeCustomTemplates(() => {
+      setCustomTemplates(listCustomTemplates())
+    })
+  }, [])
   const drawerResize = useResizablePanel({
     storageKey: "lunacy_left_drawer_w",
     defaultWidth: 300,
@@ -154,8 +176,10 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
   useEffect(() => {
     if (sidebarTab && sidebarTab !== "layers") {
       lastDrawerTabRef.current = sidebarTab
+      // Opening a panel should also uncollapse the rail.
+      if (!leftRail.open) setLeftRailOpen(true)
     }
-  }, [sidebarTab])
+  }, [sidebarTab, leftRail.open])
 
   function ensureDrawerOpen() {
     if (!drawerOpen) {
@@ -362,6 +386,23 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
 
   const moreActive = MORE_NAV.some((item) => item.id === sidebarTab)
 
+  if (!leftRail.open) {
+    return (
+      <div className="editor-left-chrome relative z-20 flex h-full shrink-0 select-none">
+        <button
+          type="button"
+          title="Open left panel (\\)"
+          aria-label="Open left panel"
+          aria-expanded={false}
+          onClick={() => leftRail.setOpen(true)}
+          className="editor-rail-reopen group flex h-full w-5 flex-col items-center justify-center border-r border-[var(--line)] bg-[#0e0e13] text-[var(--muted)] transition hover:w-7 hover:bg-[var(--panel)] hover:text-[var(--fg)]"
+        >
+          <PanelLeftOpen className="size-3.5 opacity-70 transition group-hover:opacity-100" />
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div
       className={[
@@ -370,7 +411,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
       ].join(" ")}
     >
       <nav
-        aria-label="Kategórie editora"
+        aria-label="Editor categories"
         className="editor-rail editor-rail-in scrollbar-thin relative z-0 flex w-[4.25rem] flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] bg-[#0e0e13] px-1 py-2"
       >
         {PRIMARY_NAV.map(({ id, label, icon: Icon, hint }) => {
@@ -414,7 +455,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
         <div className="relative">
           <button
             type="button"
-            title="Ďalšie panely"
+            title="More panels"
             onClick={() => setMoreOpen((v) => !v)}
             data-active={moreActive || moreOpen ? "true" : undefined}
             className={[
@@ -425,7 +466,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
             ].join(" ")}
           >
             <MoreHorizontal className="size-4" />
-            <span>Viac</span>
+            <span>More</span>
           </button>
           {moreOpen && (
             <div className="absolute top-0 left-[calc(100%+6px)] z-50 w-44 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-1.5 shadow-2xl">
@@ -451,6 +492,24 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
             </div>
           )}
         </div>
+
+        <div className="mt-auto border-t border-[var(--line)] pt-1">
+          <button
+            type="button"
+            title="Close left panel (\\)"
+            aria-label="Close left panel"
+            aria-expanded={true}
+            onClick={() => {
+              setMoreOpen(false)
+              setSidebarTab(null)
+              leftRail.setOpen(false)
+            }}
+            className="editor-rail-btn flex w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-medium text-[var(--muted)] hover:bg-[var(--panel)] hover:text-[var(--fg)]"
+          >
+            <PanelLeftClose className="size-4" />
+            <span>Collapse</span>
+          </button>
+        </div>
       </nav>
 
       {drawerOpen && sidebarTab ? (
@@ -473,7 +532,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
             <div className="flex items-center gap-0.5">
               <button
                 type="button"
-                title="Širší panel"
+                title="Wider panel"
                 onClick={() =>
                   drawerResize.setTo(Math.min(640, drawerResize.width + 80))
                 }
@@ -483,7 +542,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
               </button>
               <button
                 type="button"
-                title="Zbaliť panel"
+                title="Collapse panel"
                 onClick={() => setSidebarTab(null)}
                 className="inline-flex size-7 items-center justify-center rounded-lg text-[var(--muted)] transition hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
               >
@@ -496,11 +555,87 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
             {sidebarTab === "templates" && (
               <div className="space-y-4">
                 <div>
+                  <button
+                    type="button"
+                    disabled={!file || (file.shapes?.length ?? 0) === 0}
+                    onClick={() => {
+                      if (!file) return
+                      const name =
+                        window.prompt(
+                          "Template name",
+                          file.name || "My template",
+                        )?.trim() || "My template"
+                      const saved = saveCustomTemplate({
+                        name,
+                        shapes: file.shapes,
+                      })
+                      if (saved) setCustomTemplates(listCustomTemplates())
+                    }}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--accent)]/50 bg-[var(--accent)]/8 px-2.5 py-2 text-[11px] font-semibold text-[var(--fg)] transition hover:border-[var(--accent)] hover:bg-[var(--accent)]/14 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus className="size-3.5 text-[var(--accent)]" />
+                    Save current board as template
+                  </button>
+                  <p className="mt-1.5 text-[10px] leading-snug text-[var(--muted)]">
+                    Saves layers from this file so you can reuse them later.
+                  </p>
+                </div>
+
+                {customTemplates.length > 0 ? (
+                  <div>
+                    <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                      My templates
+                    </p>
+                    <div className="editor-stagger grid grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-1.5">
+                      {customTemplates.map((tpl) => (
+                        <div
+                          key={tpl.id}
+                          className="editor-tpl-card group relative overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--ink)]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              applyTemplate(tpl.shapes)
+                              requestAnimationFrame(onFitBoard)
+                            }}
+                            className="w-full text-left hover:border-[var(--accent)]/60"
+                          >
+                            <div
+                              className="relative flex h-16 flex-col justify-end p-2"
+                              style={{ background: tpl.previewBg }}
+                            >
+                              <span className="mb-0.5 w-fit rounded bg-black/40 px-1 py-px font-mono text-[7px] font-semibold uppercase tracking-wider text-[var(--accent-2)]">
+                                Custom
+                              </span>
+                              <p className="line-clamp-2 text-[10px] leading-tight font-bold text-white drop-shadow-sm">
+                                {tpl.name}
+                              </p>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            title="Delete template"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              removeCustomTemplate(tpl.id)
+                              setCustomTemplates(listCustomTemplates())
+                            }}
+                            className="absolute top-1 right-1 inline-flex size-6 items-center justify-center rounded-md bg-black/55 text-white/70 opacity-0 transition group-hover:opacity-100 hover:bg-[var(--accent)] hover:text-white"
+                          >
+                            <Trash2 className="size-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                <div>
                   <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Hotové šablóny
+                    Ready-made templates
                   </p>
                   <div className="editor-stagger grid grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-1.5">
-                    {DESIGN_TEMPLATES.map((tpl) => (
+                    {DESIGN_TEMPLATES.map((tpl: DesignTemplate) => (
                       <button
                         key={tpl.id}
                         type="button"
@@ -545,7 +680,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
 
                 <div>
                   <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Rozmer plátna
+                    Canvas size
                   </p>
                   <div className="editor-stagger grid grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-1.5">
                     {BOARD_PRESETS.map((p) => {
@@ -624,7 +759,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                                 </span>
                               </span>
                               <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">
-                                + Pridať
+                                + Add
                               </span>
                             </button>
                           ))}
@@ -652,7 +787,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                         addShape({
                           type: "text",
                           name: "Text",
-                          text: "Nový text",
+                          text: "New text",
                           fontFamily,
                           w: 320,
                           h: 56,
@@ -672,7 +807,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                       addShape({
                         type: "text",
                         name: "Nadpis",
-                        text: "Pridaj výrazný nadpis",
+                        text: "Add a bold headline",
                         w: 440,
                         h: 72,
                         fontSize: 48,
@@ -683,7 +818,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                     }
                     className="w-full rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3.5 py-3 text-left text-xl font-bold text-[var(--fg)] transition hover:border-[var(--accent)]/50 hover:bg-[var(--panel-2)]"
                   >
-                    Pridať nadpis
+                    Add headline
                   </button>
                   <button
                     type="button"
@@ -691,7 +826,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                       addShape({
                         type: "text",
                         name: "Podnadpis",
-                        text: "Doplňujúci podnadpis",
+                        text: "Supporting subhead",
                         w: 360,
                         h: 48,
                         fontSize: 28,
@@ -701,7 +836,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                     }
                     className="w-full rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3.5 py-2.5 text-left text-base font-semibold text-[var(--fg)] transition hover:border-[var(--accent)]/50 hover:bg-[var(--panel-2)]"
                   >
-                    Pridať podnadpis
+                    Add subhead
                   </button>
                   <button
                     type="button"
@@ -709,7 +844,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                       addShape({
                         type: "text",
                         name: "Odsek",
-                        text: "Krátky popisný text, ktorý dopĺňa hlavné posolstvo tvojho vizuálu.",
+                        text: "Short descriptive copy that supports the main message of your visual.",
                         w: 340,
                         h: 72,
                         fontSize: 16,
@@ -720,13 +855,13 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                     }
                     className="w-full rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3.5 py-2 text-left text-xs text-[var(--muted-foreground)] transition hover:border-[var(--accent)]/50 hover:bg-[var(--panel-2)]"
                   >
-                    Pridať menší text odseku
+                    Add body text
                   </button>
                 </div>
 
                 <div>
                   <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Štýlové predvoľby
+                    Style presets
                   </p>
                   <div className="grid gap-2">
                     <button
@@ -735,7 +870,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                         addShape({
                           type: "text",
                           name: "Editorial Serif",
-                          text: "Moderná\nTypografia",
+                          text: "Modern\nTypography",
                           w: 340,
                           h: 120,
                           fontSize: 44,
@@ -752,7 +887,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                         className="text-xl italic text-[#f5efe6]"
                         style={{ fontFamily: "Georgia, serif" }}
                       >
-                        Moderná Typografia
+                        Modern Typography
                       </p>
                       <span className="font-mono text-[9px] text-[var(--muted)]">
                         Editorial · Serif Italic
@@ -764,7 +899,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                       onClick={() =>
                         addShape({
                           type: "text",
-                          name: "Mono štítok",
+                          name: "Mono label",
                           text: "OPEN DESIGN · 2026",
                           w: 280,
                           h: 32,
@@ -790,7 +925,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                       onClick={() =>
                         addShape({
                           type: "text",
-                          name: "Veľké číslo",
+                          name: "Large number",
                           text: "99%",
                           w: 220,
                           h: 96,
@@ -843,7 +978,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                         addShape({
                           type: "text",
                           name: "Quote badge",
-                          text: "„Menej, ale lepšie.“",
+                          text: '"Less, but better."',
                           w: 320,
                           h: 56,
                           fontSize: 22,
@@ -859,7 +994,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                         className="text-sm italic text-[#ffb020]"
                         style={{ fontFamily: "Georgia, serif" }}
                       >
-                        „Menej, ale lepšie.“
+                        "Less, but better."
                       </p>
                       <span className="font-mono text-[9px] text-[var(--muted)]">
                         Quote · Amber
@@ -874,7 +1009,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                     const author = `— ${quote.author}`
                     addShape({
                       type: "text",
-                      name: "Citát",
+                      name: "Quote",
                       text: `${text}\n${author}`,
                       w: Math.min(420, 48 + text.length * 7),
                       h: 96,
@@ -894,7 +1029,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
               <div className="space-y-5">
                 <div className="rounded-xl border border-[var(--line)] bg-[var(--ink)] p-3">
                   <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Aktuálne pozadie
+                    Current background
                   </p>
                   <div
                     className="mb-2 h-16 w-full rounded-lg border border-white/10"
@@ -916,7 +1051,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
 
                 <div>
                   <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Plné farby
+                    Solid colors
                   </p>
                   <div className="grid grid-cols-4 gap-2">
                     {COLOR_SWATCHES.filter((c) => c !== "transparent").map((color) => (
@@ -939,7 +1074,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
 
                 <div>
                   <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    Vlastná farba
+                    Custom color
                   </p>
                   <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2 text-xs text-[var(--fg)]">
                     <input
@@ -1008,13 +1143,13 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
               <div className="space-y-4">
                 {!selectedShape || selectedShape.type === "frame" ? (
                   <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--ink)] p-4 text-xs leading-relaxed text-[var(--muted)]">
-                    Vyber prvok pre Photoshop-like úpravy: jas, kontrast, saturácia, invert a desaturate.
+                    Select an element for Photoshop-like adjustments: brightness, contrast, saturation, invert, and desaturate.
                   </div>
                 ) : (
                   <>
                     <div className="rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2.5">
                       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                        Vybrané
+                        Selected
                       </p>
                       <p className="mt-1 truncate text-sm font-semibold text-[var(--fg)]">
                         {selectedShape.name}
@@ -1025,7 +1160,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                       [
                         ["brightness", "Jas", 0, 200],
                         ["contrast", "Kontrast", 0, 200],
-                        ["saturate", "Saturácia", 0, 200],
+                        ["saturate", "Saturation", 0, 200],
                       ] as const
                     ).map(([key, label, min, max]) => (
                       <div key={key}>
@@ -1078,7 +1213,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                         }
                         className="col-span-2 rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2 text-xs font-medium text-[var(--fg)] transition hover:border-[var(--accent)]/50"
                       >
-                        Reset úprav
+                        Reset adjustments
                       </button>
                     </div>
                   </>
@@ -1090,13 +1225,13 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
               <div className="space-y-4">
                 {!selectedShape || selectedShape.type === "frame" ? (
                   <div className="rounded-xl border border-dashed border-[var(--line-strong)] bg-[var(--ink)] p-4 text-xs leading-relaxed text-[var(--muted)]">
-                    Vyber prvok na plátne a aplikuj efekt. Funguje na tvary, text aj obrázky.
+                    Select an element on the canvas and apply an effect. Works on shapes, text, and images.
                   </div>
                 ) : (
                   <>
                     <div className="rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2.5">
                       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                        Vybrané
+                        Selected
                       </p>
                       <p className="mt-1 truncate text-sm font-semibold text-[var(--fg)]">
                         {selectedShape.name}
@@ -1173,7 +1308,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                             : "border-[var(--line)] bg-[var(--ink)] text-[var(--fg)] hover:border-[var(--accent)]/40",
                         ].join(" ")}
                       >
-                        Tieň
+                        Shadow
                       </button>
                     </div>
                   </>
@@ -1221,17 +1356,17 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                     <Upload className="size-5" />
                   </div>
                   <p className="text-xs font-semibold text-[var(--fg)]">
-                    Nahrať obrázok
+                    Upload image
                   </p>
                   <p className="text-[11px] text-[var(--muted)]">
-                    PNG, JPG, SVG alebo pretiahni sem
+                    PNG, JPG, SVG or drop here
                   </p>
                 </button>
 
                 {uploads.length > 0 ? (
                   <div>
                     <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                      Nahrané ({uploads.length})
+                      Uploaded ({uploads.length})
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       {uploads.map((img) => (
@@ -1265,9 +1400,9 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                   <div className="rounded-xl border border-[var(--line)] bg-[var(--ink)]/60 p-3 text-[11px] leading-relaxed text-[var(--muted)]">
                     <div className="mb-1 flex items-center gap-1.5 font-medium text-[var(--fg)]">
                       <Sparkles className="size-3.5 text-[var(--accent-2)]" />
-                      Lokálne ukladanie
+                      Local storage
                     </div>
-                    Obrázky sa pridajú priamo na plátno a uložia lokálne v prehliadači.
+                    Images are added directly to the canvas and stored locally in your browser.
                   </div>
                 )}
               </div>
@@ -1285,7 +1420,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
           ensureDrawerOpen()
           drawerResize.reset()
         }}
-        label="Roztiahnuť ľavý panel"
+        label="Expand left panel"
       />
     </div>
   )

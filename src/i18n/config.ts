@@ -1,6 +1,6 @@
 export const LOCALES = ["sk", "en", "cs"] as const
 export type Locale = (typeof LOCALES)[number]
-export const DEFAULT_LOCALE: Locale = "sk"
+export const DEFAULT_LOCALE: Locale = "en"
 export const LOCALE_COOKIE = "lunacy_locale"
 
 export const LOCALE_LABELS: Record<Locale, string> = {

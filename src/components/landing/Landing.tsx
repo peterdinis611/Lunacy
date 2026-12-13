@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { BRAND_ACCENT, BRAND_NAME, BRAND_PREFIX } from "@/lib/site"
+import { BrandLockup } from "@/components/brand/BrandMark"
+import { BRAND_NAME } from "@/lib/site"
 import { loadGoogleFont } from "@/lib/google-fonts"
 import { LocaleSwitcher, displayUserName, useI18n } from "@/i18n"
 import { BoardDemo, type DemoStep } from "./BoardDemo"
@@ -445,9 +446,8 @@ function LandingHero() {
   return (
     <header className="hero">
       <div className="hero-bar">
-        <a className="wordmark" href="#ako">
-          {BRAND_PREFIX}
-          <span>{BRAND_ACCENT}</span>
+        <a className="wordmark inline-flex items-center" href="#ako">
+          <BrandLockup size="sm" />
         </a>
         <div className="hero-actions">
           <LocaleSwitcher />

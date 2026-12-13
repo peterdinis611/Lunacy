@@ -17,7 +17,8 @@ import {
 } from "@convex-dev/auth/methods/username-password/react"
 import { useConvexAuth, useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
-import { BRAND_ACCENT, BRAND_PREFIX, SITE_NAME } from "@/lib/site"
+import { BrandLockup } from "@/components/brand/BrandMark"
+import { SITE_NAME } from "@/lib/site"
 import {
   LocaleSwitcher,
   displayUserName,
@@ -162,18 +163,8 @@ export function AuthView({ mode }: { mode: AuthMode }) {
   return (
     <div className="auth-page relative isolate flex min-h-svh flex-col bg-[#121216] font-[family-name:var(--font-outfit)] text-[var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]">
       <header className="flex items-center justify-between gap-4 border-b border-[var(--line)] bg-[color-mix(in_srgb,#121216_92%,transparent)] px-4 py-3.5 sm:px-6 sm:py-[18px]">
-        <Link
-          className="inline-flex items-center gap-2.5 text-[19px] font-bold tracking-[-0.03em] text-[var(--fg)] no-underline"
-          href="/"
-        >
-          <i
-            className="relative grid size-[22px] place-items-center border-[1.5px] border-[var(--fg)] after:block after:size-2 after:bg-[var(--accent)]"
-            aria-hidden="true"
-          />
-          <span>
-            {BRAND_PREFIX}
-            <em className="not-italic text-[var(--accent)]">{BRAND_ACCENT}</em>
-          </span>
+        <Link className="inline-flex items-center no-underline" href="/">
+          <BrandLockup size="sm" />
         </Link>
         <nav className="flex items-center gap-2.5" aria-label={t.navAria}>
           <LocaleSwitcher />

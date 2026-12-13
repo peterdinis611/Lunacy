@@ -15,14 +15,14 @@ export function PanelResizeHandle({
   dragging,
   onPointerDown,
   onDoubleClick,
-  label = "Zmeniť šírku panelu",
+  label = "Resize panel width",
 }: Props) {
   return (
     <div
       role="separator"
       aria-orientation="vertical"
       aria-label={label}
-      title={`${label} · dvojklik reset`}
+      title={`${label} · double-click to reset`}
       onPointerDown={onPointerDown}
       onDoubleClick={onDoubleClick}
       className={[

@@ -1,10 +1,38 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
+import { canEdit, canView, fileAccess } from "./access"
 import { mutation, query } from "./_generated/server"
 
 export const list = query({
-  args: { fileId: v.id("files") },
+  args: {
+    fileId: v.id("files"),
+    shareToken: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    let allowed = false
+    if (userId !== null) {
+      try {
+        const { role } = await fileAccess(ctx, args.fileId, userId)
+        allowed = canView(role)
+      } catch {
+        allowed = false
+      }
+    }
+    if (!allowed && args.shareToken) {
+      const share = await ctx.db
+        .query("shares")
+        .withIndex("by_token", (q) => q.eq("token", args.shareToken!))
+        .unique()
+      allowed = Boolean(
+        share &&
+          !share.revokedAt &&
+          share.fileId === args.fileId &&
+          share.commentsEnabled,
+      )
+    }
+    if (!allowed) return []
+
     const rows = await ctx.db
       .query("comments")
       .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
@@ -39,8 +67,10 @@ export const add = mutation({
     const file = await ctx.db.get(args.fileId)
     if (!file) throw new Error("File not found")
 
-    if (authId && file.userId === authId) {
-      // owner ok
+    if (authId) {
+      const { role } = await fileAccess(ctx, args.fileId, authId)
+      // Viewers may comment; editors/owners always can.
+      if (!canView(role) && !canEdit(role)) throw new Error("Not allowed")
     } else if (args.shareToken) {
       const share = await ctx.db
         .query("shares")

@@ -84,7 +84,7 @@ export const defaultShape = (type: ShapeType): Omit<Shape, "id" | "name"> => ({
   brightness: 100,
   contrast: 100,
   saturate: 100,
-  text: type === "text" ? "Klikni dvakrát pre úpravu" : undefined,
+  text: type === "text" ? "Double-click to edit" : undefined,
   fontSize: 32,
   fontFamily: "var(--font-outfit), sans-serif",
   fontWeight: 600,

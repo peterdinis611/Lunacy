@@ -297,6 +297,141 @@ export function fetchEmoji(opts: { q?: string; limit?: number } = {}) {
   return getJSON<EmojiResponse>(`/api/emoji?${params}`)
 }
 
+export type ShadowItem = {
+  id: string
+  name: string
+  level: number
+  css: string
+  x: number
+  y: number
+  blur: number
+  spread: number
+  color: string
+  description: string
+}
+
+export type ShadowsResponse = {
+  shadows: ShadowItem[]
+  source: string
+  total: number
+  color: string
+}
+
+export type DeviceItem = {
+  id: string
+  name: string
+  category: string
+  w: number
+  h: number
+  ratio: number
+  tags: string[]
+}
+
+export type DevicesResponse = {
+  devices: DeviceItem[]
+  source: string
+  total: number
+  page: number
+  perPage: number
+}
+
+export type MixSwatch = { hex: string; t: number; label?: string }
+
+export type MixResponse = {
+  a: string
+  b: string
+  mode: string
+  steps: number
+  result: string
+  ramp: MixSwatch[]
+  source: string
+}
+
+export type TypeStep = {
+  name: string
+  index: number
+  sizePx: number
+  sizeRem: number
+  lineHeight: number
+  css: string
+}
+
+export type TypeScaleResponse = {
+  base: number
+  ratio: number
+  ratioName: string
+  steps: TypeStep[]
+  source: string
+  total: number
+}
+
+export function fetchShadows(opts: {
+  color?: string
+  id?: string
+  level?: number
+  q?: string
+} = {}) {
+  const params = new URLSearchParams()
+  if (opts.color) params.set("color", opts.color.replace(/^#/, ""))
+  if (opts.id) params.set("id", opts.id)
+  if (opts.level !== undefined) params.set("level", String(opts.level))
+  if (opts.q) params.set("q", opts.q)
+  return getJSON<ShadowsResponse>(`/api/shadows?${params}`)
+}
+
+export function fetchDevices(opts: {
+  category?: "phone" | "tablet" | "laptop" | "desktop" | "watch" | "social" | "print"
+  q?: string
+  page?: number
+  perPage?: number
+} = {}) {
+  const params = new URLSearchParams()
+  if (opts.category) params.set("category", opts.category)
+  if (opts.q) params.set("q", opts.q)
+  if (opts.page) params.set("page", String(opts.page))
+  if (opts.perPage) params.set("perPage", String(opts.perPage))
+  return getJSON<DevicesResponse>(`/api/devices?${params}`)
+}
+
+export function fetchMix(opts: {
+  a: string
+  b: string
+  t?: number
+  steps?: number
+  mode?: "rgb" | "linear"
+}) {
+  const params = new URLSearchParams()
+  params.set("a", opts.a.replace(/^#/, ""))
+  params.set("b", opts.b.replace(/^#/, ""))
+  if (opts.t !== undefined) params.set("t", String(opts.t))
+  if (opts.steps) params.set("steps", String(opts.steps))
+  if (opts.mode) params.set("mode", opts.mode)
+  return getJSON<MixResponse>(`/api/mix?${params}`)
+}
+
+export function fetchTypeScale(opts: {
+  base?: number
+  ratio?:
+    | "minor-second"
+    | "major-second"
+    | "minor-third"
+    | "major-third"
+    | "perfect-fourth"
+    | "augmented-fourth"
+    | "perfect-fifth"
+    | "golden"
+    | "custom"
+  value?: number
+  steps?: number
+} = {}) {
+  const params = new URLSearchParams()
+  if (opts.base) params.set("base", String(opts.base))
+  if (opts.ratio) params.set("ratio", opts.ratio)
+  if (opts.value !== undefined) params.set("value", String(opts.value))
+  if (opts.steps) params.set("steps", String(opts.steps))
+  return getJSON<TypeScaleResponse>(`/api/type-scale?${params}`)
+}
+
 /** Fit remote image into a max board-friendly size while keeping aspect ratio. */
 export function fitMediaSize(w: number, h: number, maxDim = 360) {
   const width = w > 0 ? w : maxDim

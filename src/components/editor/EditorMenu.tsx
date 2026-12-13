@@ -244,18 +244,18 @@ export function EditorMenu({
     [
       {
         id: "file",
-        label: "Súbor",
+        label: "File",
         items: [
           {
             type: "item",
-            label: "Späť na súbory",
+            label: "Back to files",
             onSelect: () => {
               window.location.href = "/workspace"
             },
           },
           {
             type: "item",
-            label: "Nový dizajn",
+            label: "New design",
             icon: <FilePlus2 className="size-3.5" />,
             onSelect: () => {
               window.location.href = "/workspace"
@@ -263,47 +263,47 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Duplikovať súbor",
+            label: "Duplicate file",
             icon: <Copy className="size-3.5" />,
             onSelect: onDuplicateFile,
           },
           {
             type: "item",
-            label: "Premenovať",
+            label: "Rename",
             icon: <Pencil className="size-3.5" />,
             onSelect: onRenameFile,
           },
           { type: "sep" },
           {
             type: "item",
-            label: "Zmeniť veľkosť stránky",
+            label: "Change page size",
             icon: <Scaling className="size-3.5" />,
             onSelect: () => setSizeOpen((v) => !v),
           },
           {
             type: "item",
-            label: "Importovať obrázok / SVG",
+            label: "Import image / SVG",
             icon: <ImagePlus className="size-3.5" />,
             onSelect: onImportImage,
           },
           { type: "sep" },
           {
             type: "item",
-            label: exportBusy === "png" ? "Generujem PNG…" : "Exportovať PNG",
+            label: exportBusy === "png" ? "Generating PNG…" : "Export PNG",
             icon: <ImageDown className="size-3.5" />,
             disabled: exportBusy !== null,
             onSelect: () => onExport("png"),
           },
           {
             type: "item",
-            label: "Exportovať SVG",
+            label: "Export SVG",
             icon: <FileCode2 className="size-3.5" />,
             disabled: exportBusy !== null,
             onSelect: () => onExport("svg"),
           },
           {
             type: "item",
-            label: "Exportovať JSON",
+            label: "Export JSON",
             shortcut: `${mod}E`,
             icon: <FileJson className="size-3.5" />,
             disabled: exportBusy !== null,
@@ -311,13 +311,13 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Kopírovať SVG",
+            label: "Copy SVG",
             icon: <FileCode2 className="size-3.5" />,
             onSelect: onCopySvg,
           },
           {
             type: "item",
-            label: "Tlač / PDF",
+            label: "Print / PDF",
             icon: <ImageDown className="size-3.5" />,
             onSelect: onPrint,
           },
@@ -360,7 +360,7 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Zdieľať odkaz",
+            label: "Share link",
             icon: <Share2 className="size-3.5" />,
             onSelect: onShare,
           },
@@ -372,7 +372,7 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "História verzií",
+            label: "Version history",
             icon: <History className="size-3.5" />,
             onSelect: onVersions,
           },
@@ -392,18 +392,18 @@ export function EditorMenu({
       },
       {
         id: "edit",
-        label: "Úpravy",
+        label: "Edit",
         items: [
           {
             type: "item",
-            label: "Späť",
+            label: "Undo",
             shortcut: `${mod}Z`,
             disabled: !canUndo,
             onSelect: undo,
           },
           {
             type: "item",
-            label: "Znova",
+            label: "Redo",
             shortcut: `${mod}⇧Z`,
             disabled: !canRedo,
             onSelect: redo,
@@ -411,7 +411,7 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Kopírovať",
+            label: "Copy",
             shortcut: `${mod}C`,
             icon: <Copy className="size-3.5" />,
             disabled: !canMutate,
@@ -419,7 +419,7 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Vložiť",
+            label: "Paste",
             shortcut: `${mod}V`,
             icon: <ClipboardPaste className="size-3.5" />,
             disabled: !shapeClipboard?.length,
@@ -427,14 +427,14 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Duplikovať",
+            label: "Duplicate",
             shortcut: `${mod}D`,
             disabled: !canMutate,
             onSelect: () => duplicateSelection(),
           },
           {
             type: "item",
-            label: "Hľadať",
+            label: "Find",
             shortcut: `${mod}F`,
             icon: <Search className="size-3.5" />,
             onSelect: () => {
@@ -449,14 +449,14 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Kopírovať štýl",
+            label: "Copy style",
             shortcut: `${mod}⇧C`,
             disabled: !canMutate,
             onSelect: () => primaryId && copyStyle(primaryId),
           },
           {
             type: "item",
-            label: "Vložiť štýl",
+            label: "Paste style",
             shortcut: `${mod}⇧V`,
             disabled: !canMutate || !styleClipboard,
             onSelect: () => primaryId && pasteStyle(primaryId),
@@ -464,7 +464,7 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Zoskupiť",
+            label: "Group",
             shortcut: `${mod}G`,
             icon: <Group className="size-3.5" />,
             disabled: !canGroup,
@@ -472,7 +472,7 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Zrušiť skupinu",
+            label: "Ungroup",
             shortcut: `${mod}⇧G`,
             icon: <Ungroup className="size-3.5" />,
             disabled: !canUngroup,
@@ -521,7 +521,7 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: selectedShape?.locked ? "Odomknúť" : "Zamknúť",
+            label: selectedShape?.locked ? "Unlock" : "Lock",
             icon: selectedShape?.locked ? (
               <Unlock className="size-3.5" />
             ) : (
@@ -533,21 +533,21 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Otočiť o 90°",
+            label: "Rotate 90°",
             icon: <RotateCw className="size-3.5" />,
             disabled: !canMutate || !primaryId,
             onSelect: () => primaryId && rotateShapeBy(primaryId, 90),
           },
           {
             type: "item",
-            label: "Prevrátiť vodorovne",
+            label: "Flip horizontal",
             icon: <FlipHorizontal2 className="size-3.5" />,
             disabled: !canMutate || !primaryId,
             onSelect: () => primaryId && flipShape(primaryId, "x"),
           },
           {
             type: "item",
-            label: "Prevrátiť zvisle",
+            label: "Flip vertical",
             icon: <FlipVertical2 className="size-3.5" />,
             disabled: !canMutate || !primaryId,
             onSelect: () => primaryId && flipShape(primaryId, "y"),
@@ -555,20 +555,20 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Vybrať všetko na doske",
+            label: "Select all on board",
             shortcut: `${mod}A`,
             onSelect: selectAll,
           },
           {
             type: "item",
-            label: "Zrušiť výber",
+            label: "Deselect",
             shortcut: "Esc",
             disabled: !selectedId && selectedIds.length === 0,
             onSelect: () => select(null),
           },
           {
             type: "item",
-            label: "Zmazať",
+            label: "Delete",
             shortcut: "⌫",
             danger: true,
             disabled: !canMutate || !primaryId,
@@ -578,11 +578,11 @@ export function EditorMenu({
       },
       {
         id: "view",
-        label: "Zobrazenie",
+        label: "View",
         items: [
           {
             type: "item",
-            label: "Prispôsobiť plátno",
+            label: "Fit canvas",
             shortcut: `${mod}1`,
             icon: <Maximize2 className="size-3.5" />,
             onSelect: onFitBoard,
@@ -595,22 +595,34 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Priblížiť",
+            label: "Zoom in",
             shortcut: `${mod}+`,
             icon: <ZoomIn className="size-3.5" />,
             onSelect: () => zoomBy(0.1),
           },
           {
             type: "item",
-            label: "Oddialiť",
+            label: "Zoom out",
             shortcut: `${mod}-`,
             icon: <ZoomOut className="size-3.5" />,
             onSelect: () => zoomBy(-0.1),
           },
           { type: "sep" },
           {
+            type: "item",
+            label: "Left panel",
+            shortcut: "\\",
+            icon: <PanelLeft className="size-3.5" />,
+            onSelect: () => {
+              void import("@/hooks/use-left-rail").then(({ toggleLeftRail }) =>
+                toggleLeftRail(),
+              )
+            },
+          },
+          { type: "sep" },
+          {
             type: "check",
-            label: "Mriežka",
+            label: "Grid",
             checked: showGrid,
             shortcut: `${mod};`,
             icon: <Grid3x3 className="size-3" />,
@@ -618,7 +630,7 @@ export function EditorMenu({
           },
           {
             type: "check",
-            label: "Inteligentné vodítka",
+            label: "Smart guides",
             checked: snapToGuides,
             shortcut: `${mod}'`,
             icon: <Magnet className="size-3" />,
@@ -626,7 +638,7 @@ export function EditorMenu({
           },
           {
             type: "check",
-            label: "Pravítka",
+            label: "Rulers",
             checked: showRulers,
             icon: <Ruler className="size-3" />,
             onSelect: toggleRulers,
@@ -634,20 +646,20 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Celá obrazovka",
+            label: "Full screen",
             icon: <Fullscreen className="size-3.5" />,
             onSelect: enterFullscreen,
           },
           {
             type: "check",
-            label: "Skryť UI / Focus",
+            label: "Hide UI / Focus",
             checked: focusMode,
             icon: focusMode ? <EyeOff className="size-3" /> : <Eye className="size-3" />,
             onSelect: toggleFocusMode,
           },
           {
             type: "check",
-            label: "Náhľad (bez mriežky a handlov)",
+            label: "Preview (no grid or handles)",
             checked: previewMode,
             icon: <Expand className="size-3" />,
             onSelect: togglePreviewMode,
@@ -698,7 +710,7 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Panel vrstiev",
+            label: "Layers panel",
             shortcut: "L",
             icon: <Layers className="size-3.5" />,
             onSelect: () => setSidebarTab("layers"),
@@ -713,30 +725,30 @@ export function EditorMenu({
       },
       {
         id: "arrange",
-        label: "Usporiadať",
+        label: "Arrange",
         items: [
           {
             type: "item",
-            label: "Navrch",
+            label: "Bring to front",
             shortcut: `${mod}⇧↑`,
             disabled: !canMutate || !primaryId,
             onSelect: () => primaryId && bringToFront(primaryId),
           },
           {
             type: "item",
-            label: "Dopredu",
+            label: "Bring forward",
             disabled: !canMutate || !primaryId,
             onSelect: () => primaryId && bringForward(primaryId),
           },
           {
             type: "item",
-            label: "Dozadu",
+            label: "Send backward",
             disabled: !canMutate || !primaryId,
             onSelect: () => primaryId && sendBackward(primaryId),
           },
           {
             type: "item",
-            label: "Naspodok",
+            label: "Send to back",
             shortcut: `${mod}⇧↓`,
             disabled: !canMutate || !primaryId,
             onSelect: () => primaryId && sendToBack(primaryId),
@@ -744,42 +756,42 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Zarovnať vľavo",
+            label: "Align left",
             icon: <AlignStartVertical className="size-3.5" />,
             disabled: !canMutate,
             onSelect: () => alignSelected("left"),
           },
           {
             type: "item",
-            label: "Zarovnať na stred (X)",
+            label: "Align center (X)",
             icon: <AlignCenterVertical className="size-3.5" />,
             disabled: !canMutate,
             onSelect: () => alignSelected("centerX"),
           },
           {
             type: "item",
-            label: "Zarovnať vpravo",
+            label: "Align right",
             icon: <AlignEndVertical className="size-3.5" />,
             disabled: !canMutate,
             onSelect: () => alignSelected("right"),
           },
           {
             type: "item",
-            label: "Zarovnať hore",
+            label: "Align top",
             icon: <AlignStartHorizontal className="size-3.5" />,
             disabled: !canMutate,
             onSelect: () => alignSelected("top"),
           },
           {
             type: "item",
-            label: "Zarovnať na stred (Y)",
+            label: "Align center (Y)",
             icon: <AlignCenterHorizontal className="size-3.5" />,
             disabled: !canMutate,
             onSelect: () => alignSelected("centerY"),
           },
           {
             type: "item",
-            label: "Zarovnať dole",
+            label: "Align bottom",
             icon: <AlignEndHorizontal className="size-3.5" />,
             disabled: !canMutate,
             onSelect: () => alignSelected("bottom"),
@@ -787,27 +799,27 @@ export function EditorMenu({
           { type: "sep" },
           {
             type: "item",
-            label: "Rozložiť vodorovne",
+            label: "Distribute horizontally",
             disabled: !canDistribute,
             onSelect: () => distributeSelected("horizontal"),
           },
           {
             type: "item",
-            label: "Rozložiť zvisle",
+            label: "Distribute vertically",
             disabled: !canDistribute,
             onSelect: () => distributeSelected("vertical"),
           },
           { type: "sep" },
           {
             type: "item",
-            label: "Zoskupiť",
+            label: "Group",
             icon: <Group className="size-3.5" />,
             disabled: !canGroup,
             onSelect: groupSelected,
           },
           {
             type: "item",
-            label: "Zrušiť skupinu",
+            label: "Ungroup",
             icon: <Ungroup className="size-3.5" />,
             disabled: !canUngroup,
             onSelect: ungroupSelected,
@@ -832,7 +844,7 @@ export function EditorMenu({
       },
       {
         id: "insert",
-        label: "Vložiť",
+        label: "Insert",
         items: [
           {
             type: "item",
@@ -846,33 +858,33 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Tvary / prvky",
+            label: "Shapes / elements",
             shortcut: "R",
             icon: <PanelLeft className="size-3.5" />,
             onSelect: () => setSidebarTab("elements"),
           },
           {
             type: "item",
-            label: "Fotka",
+            label: "Photo",
             icon: <ImagePlus className="size-3.5" />,
             onSelect: () => setSidebarTab("photos"),
           },
           {
             type: "item",
-            label: "Ikona",
+            label: "Icon",
             icon: <Sparkles className="size-3.5" />,
             onSelect: () => setSidebarTab("icons"),
           },
           {
             type: "item",
-            label: "Nahrať súbor",
+            label: "Upload file",
             icon: <Upload className="size-3.5" />,
             onSelect: () => setSidebarTab("uploads"),
           },
           { type: "sep" },
           {
             type: "item",
-            label: "Nový board",
+            label: "New board",
             icon: <LayoutTemplate className="size-3.5" />,
             onSelect: () => {
               addBoard()
@@ -881,7 +893,7 @@ export function EditorMenu({
           },
           {
             type: "item",
-            label: "Pozadie dosky",
+            label: "Board background",
             onSelect: () => setSidebarTab("background"),
           },
           {
@@ -895,23 +907,23 @@ export function EditorMenu({
       },
       {
         id: "help",
-        label: "Pomocník",
+        label: "Help",
         items: [
           {
             type: "item",
-            label: "Klávesové skratky",
+            label: "Keyboard shortcuts",
             shortcut: `${mod}/`,
             icon: <Keyboard className="size-3.5" />,
             onSelect: onOpenShortcuts,
           },
           {
             type: "item",
-            label: "Čo je nové",
+            label: "What's new",
             onSelect: onWhatsNew,
           },
           {
             type: "item",
-            label: "Tip: Focus režim skryje chrome",
+            label: "Tip: Focus mode hides chrome",
             disabled: true,
             onSelect: () => undefined,
           },
@@ -980,7 +992,7 @@ export function EditorMenu({
                     )
                   }
 
-                  if (item.label === "Späť na súbory") {
+                  if (item.label === "Back to files") {
                     return (
                       <Link
                         key={item.label}
@@ -997,7 +1009,7 @@ export function EditorMenu({
                     )
                   }
 
-                  if (item.label === "Zmeniť veľkosť stránky") {
+                  if (item.label === "Change page size") {
                     return (
                       <div key={item.label} className="relative">
                         <button
@@ -1046,7 +1058,7 @@ export function EditorMenu({
                       disabled={item.disabled}
                       onClick={() => {
                         item.onSelect()
-                        if (item.label !== "Zmeniť veľkosť stránky") {
+                        if (item.label !== "Change page size") {
                           setOpen(null)
                           setSizeOpen(false)
                         }
@@ -1063,7 +1075,7 @@ export function EditorMenu({
                         {item.label}
                         {item.soon ? (
                           <em className="ml-1.5 not-italic text-[9px] uppercase tracking-wide text-[var(--muted)]">
-                            čoskoro
+                            soon
                           </em>
                         ) : null}
                       </span>

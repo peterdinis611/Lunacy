@@ -60,12 +60,24 @@ export function EditorHotkeys({
     {
       hotkey: "Mod+F",
       callback: () => {
+        void import("@/hooks/use-left-rail").then(({ setLeftRailOpen }) =>
+          setLeftRailOpen(true),
+        )
         setSidebarTab("search")
         requestAnimationFrame(() => {
           document
             .querySelector<HTMLInputElement>("[data-editor-search-input]")
             ?.focus()
         })
+      },
+      options: { enabled: canEdit },
+    },
+    {
+      hotkey: "\\",
+      callback: () => {
+        void import("@/hooks/use-left-rail").then(({ toggleLeftRail }) =>
+          toggleLeftRail(),
+        )
       },
       options: { enabled: canEdit },
     },

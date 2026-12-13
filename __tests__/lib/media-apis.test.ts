@@ -4,6 +4,10 @@ import {
   fetchGradients,
   fetchQuotes,
   fetchArt,
+  fetchShadows,
+  fetchDevices,
+  fetchMix,
+  fetchTypeScale,
 } from "@/lib/media-apis"
 
 describe("fitMediaSize", () => {
@@ -58,6 +62,32 @@ describe("media fetch helpers", () => {
     await fetchArt({ q: "landscape", source: "cma", limit: 18 })
     expect(fetch).toHaveBeenCalledWith(
       "/api/art?q=landscape&source=cma&limit=18",
+    )
+  })
+
+  it("builds /api/shadows query", async () => {
+    await fetchShadows({ color: "#ff3270", id: "md" })
+    expect(fetch).toHaveBeenCalledWith("/api/shadows?color=ff3270&id=md")
+  })
+
+  it("builds /api/devices query", async () => {
+    await fetchDevices({ category: "phone", q: "iphone" })
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/devices?category=phone&q=iphone",
+    )
+  })
+
+  it("builds /api/mix query", async () => {
+    await fetchMix({ a: "#000", b: "#fff", t: 0.5, mode: "linear" })
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/mix?a=000&b=fff&t=0.5&mode=linear",
+    )
+  })
+
+  it("builds /api/type-scale query", async () => {
+    await fetchTypeScale({ base: 16, ratio: "golden", steps: 8 })
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/type-scale?base=16&ratio=golden&steps=8",
     )
   })
 })

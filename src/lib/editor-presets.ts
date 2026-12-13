@@ -9,12 +9,12 @@ export type BoardPreset = {
 }
 
 export const BOARD_PRESETS: BoardPreset[] = [
-  { id: "classic", name: "Klasická doska", ratio: "3:2", w: 720, h: 480 },
-  { id: "square", name: "Instagram príspevok", ratio: "1:1", w: 900, h: 900 },
-  { id: "slide", name: "Prezentácia", ratio: "16:9", w: 1280, h: 720 },
-  { id: "portrait", name: "Plagát / Feed", ratio: "4:5", w: 800, h: 1000 },
+  { id: "classic", name: "Classic board", ratio: "3:2", w: 720, h: 480 },
+  { id: "square", name: "Instagram post", ratio: "1:1", w: 900, h: 900 },
+  { id: "slide", name: "Presentation", ratio: "16:9", w: 1280, h: 720 },
+  { id: "portrait", name: "Poster / Feed", ratio: "4:5", w: 800, h: 1000 },
   { id: "story", name: "Story / Reel", ratio: "9:16", w: 640, h: 1138 },
-  { id: "card", name: "Sociálna karta", ratio: "1.9:1", w: 1200, h: 630 },
+  { id: "card", name: "Social card", ratio: "1.9:1", w: 1200, h: 630 },
 ]
 
 export const COLOR_SWATCHES = [
@@ -69,7 +69,7 @@ export const BACKGROUND_GRADIENTS = [
   },
   {
     id: "swiss-white",
-    name: "Čistá biela",
+    name: "Pure white",
     fill: "#ffffff",
     gradient: undefined,
   },
@@ -102,26 +102,26 @@ export type IconPreset = {
 }
 
 export const ICON_LIBRARY: IconPreset[] = [
-  { id: "spark", label: "Iskra", emoji: "✨", category: "Atmosféra" },
-  { id: "star", label: "Hviezda", emoji: "⭐", category: "Atmosféra" },
-  { id: "fire", label: "Oheň", emoji: "🔥", category: "Atmosféra" },
-  { id: "bolt", label: "Blesk", emoji: "⚡", category: "Atmosféra" },
-  { id: "heart", label: "Srdce", emoji: "❤️", category: "Atmosféra" },
-  { id: "rocket", label: "Raketa", emoji: "🚀", category: "Práca" },
-  { id: "target", label: "Cieľ", emoji: "🎯", category: "Práca" },
-  { id: "chart", label: "Graf", emoji: "📈", category: "Práca" },
-  { id: "bulb", label: "Nápad", emoji: "💡", category: "Práca" },
-  { id: "check", label: "Hotovo", emoji: "✅", category: "Práca" },
-  { id: "palette", label: "Paleta", emoji: "🎨", category: "Dizajn" },
-  { id: "pen", label: "Pero", emoji: "✏️", category: "Dizajn" },
-  { id: "frame", label: "Rám", emoji: "🖼️", category: "Dizajn" },
-  { id: "camera", label: "Foto", emoji: "📷", category: "Dizajn" },
+  { id: "spark", label: "Spark", emoji: "✨", category: "Atmosphere" },
+  { id: "star", label: "Star", emoji: "⭐", category: "Atmosphere" },
+  { id: "fire", label: "Fire", emoji: "🔥", category: "Atmosphere" },
+  { id: "bolt", label: "Bolt", emoji: "⚡", category: "Atmosphere" },
+  { id: "heart", label: "Heart", emoji: "❤️", category: "Atmosphere" },
+  { id: "rocket", label: "Raketa", emoji: "🚀", category: "Work" },
+  { id: "target", label: "Target", emoji: "🎯", category: "Work" },
+  { id: "chart", label: "Graf", emoji: "📈", category: "Work" },
+  { id: "bulb", label: "Idea", emoji: "💡", category: "Work" },
+  { id: "check", label: "Done", emoji: "✅", category: "Work" },
+  { id: "palette", label: "Palette", emoji: "🎨", category: "Dizajn" },
+  { id: "pen", label: "Pen", emoji: "✏️", category: "Dizajn" },
+  { id: "frame", label: "Frame", emoji: "🖼️", category: "Dizajn" },
+  { id: "camera", label: "Photo", emoji: "📷", category: "Dizajn" },
   { id: "film", label: "Film", emoji: "🎬", category: "Dizajn" },
-  { id: "music", label: "Hudba", emoji: "🎵", category: "Životný štýl" },
-  { id: "coffee", label: "Káva", emoji: "☕", category: "Životný štýl" },
-  { id: "plant", label: "Rastlina", emoji: "🌿", category: "Životný štýl" },
-  { id: "globe", label: "Svet", emoji: "🌍", category: "Životný štýl" },
-  { id: "gift", label: "Darček", emoji: "🎁", category: "Životný štýl" },
+  { id: "music", label: "Music", emoji: "🎵", category: "Lifestyle" },
+  { id: "coffee", label: "Coffee", emoji: "☕", category: "Lifestyle" },
+  { id: "plant", label: "Plant", emoji: "🌿", category: "Lifestyle" },
+  { id: "globe", label: "World", emoji: "🌍", category: "Lifestyle" },
+  { id: "gift", label: "Gift", emoji: "🎁", category: "Lifestyle" },
 ]
 
 export type ElementCategory =
@@ -144,19 +144,19 @@ export type ElementPreset = {
 }
 
 export const ELEMENT_CATEGORIES: { id: ElementCategory; label: string }[] = [
-  { id: "shapes", label: "Základné tvary" },
-  { id: "frames", label: "Rámy & plochy" },
+  { id: "shapes", label: "Basic shapes" },
+  { id: "frames", label: "Framey & plochy" },
   { id: "ui", label: "UI komponenty" },
-  { id: "badges", label: "Odznaky & štítky" },
-  { id: "decor", label: "Dekorácie" },
-  { id: "media", label: "Rýchle médiá" },
+  { id: "badges", label: "Badges & labels" },
+  { id: "decor", label: "Decorations" },
+  { id: "media", label: "Quick media" },
 ]
 
 export const ELEMENT_LIBRARY: ElementPreset[] = [
   // —— shapes ——
   {
     id: "square",
-    label: "Štvorec",
+    label: "Square",
     category: "shapes",
     preview: "swatch",
     previewColor: "#ff3270",
@@ -164,7 +164,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "rounded",
-    label: "Zaoblený",
+    label: "Rounded",
     category: "shapes",
     preview: "swatch",
     previewColor: "#6366f1",
@@ -180,7 +180,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "oval",
-    label: "Ovál",
+    label: "Oval",
     category: "shapes",
     preview: "swatch",
     previewColor: "#38bdf8",
@@ -188,7 +188,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "triangle",
-    label: "Trojuholník",
+    label: "Triangle",
     category: "shapes",
     preview: "swatch",
     previewColor: "#38bdf8",
@@ -196,7 +196,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "star",
-    label: "Hviezda",
+    label: "Star",
     category: "shapes",
     preview: "swatch",
     previewColor: "#ffb020",
@@ -220,7 +220,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "arrow",
-    label: "Šípka",
+    label: "Arrow",
     category: "shapes",
     preview: "swatch",
     previewColor: "#ff3270",
@@ -228,7 +228,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "heart",
-    label: "Srdce",
+    label: "Heart",
     category: "shapes",
     preview: "swatch",
     previewColor: "#ff3270",
@@ -236,7 +236,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "line",
-    label: "Čiara",
+    label: "Line",
     category: "shapes",
     preview: "line",
     previewColor: "#f4f4f7",
@@ -253,7 +253,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "capsule",
-    label: "Kapsula",
+    label: "Capsule",
     category: "shapes",
     preview: "pill",
     previewColor: "#ff6b4a",
@@ -263,14 +263,14 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   // —— frames ——
   {
     id: "soft-card",
-    label: "Mäkká karta",
+    label: "Soft card",
     category: "frames",
     preview: "card",
     previewColor: "#1c1c26",
     shapes: [
       {
         type: "rect",
-        name: "Karta",
+        name: "Card",
         w: 320,
         h: 200,
         radius: 24,
@@ -283,14 +283,14 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "outline-frame",
-    label: "Obrysový rám",
+    label: "Outline frame",
     category: "frames",
     preview: "card",
     previewColor: "#31efb8",
     shapes: [
       {
         type: "rect",
-        name: "Rámček",
+        name: "Frame outline",
         w: 280,
         h: 180,
         radius: 16,
@@ -302,14 +302,14 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "ring",
-    label: "Prsteň",
+    label: "Ring",
     category: "frames",
     preview: "ring",
     previewColor: "#a855f7",
     shapes: [
       {
         type: "ellipse",
-        name: "Prsteň",
+        name: "Ring",
         w: 180,
         h: 180,
         fill: "transparent",
@@ -320,14 +320,14 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "photo-slot",
-    label: "Foto slot",
+    label: "Photo slot",
     category: "frames",
     preview: "card",
     previewColor: "#272730",
     shapes: [
       {
         type: "rect",
-        name: "Foto slot",
+        name: "Photo slot",
         w: 280,
         h: 280,
         radius: 20,
@@ -339,7 +339,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "panel-wide",
-    label: "Široký panel",
+    label: "Wide panel",
     category: "frames",
     preview: "card",
     previewColor: "#14141a",
@@ -404,7 +404,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
         name: "CTA text",
         x: 0,
         y: 0,
-        text: "Začať teraz",
+        text: "Get started",
         w: 180,
         h: 48,
         fontSize: 16,
@@ -440,7 +440,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
         name: "Ghost text",
         x: 0,
         y: 0,
-        text: "Zistiť viac",
+        text: "Learn more",
         w: 170,
         h: 44,
         fontSize: 14,
@@ -453,7 +453,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "input-field",
-    label: "Input pole",
+    label: "Input field",
     category: "ui",
     preview: "card",
     previewColor: "#1c1c26",
@@ -475,7 +475,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
         name: "Placeholder",
         x: 16,
         y: 0,
-        text: "Zadaj e-mail…",
+        text: "Enter email…",
         w: 260,
         h: 48,
         fontSize: 15,
@@ -581,7 +581,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "stat-card",
-    label: "Stat karta",
+    label: "Stat card",
     category: "ui",
     preview: "card",
     previewColor: "#ff3270",
@@ -617,7 +617,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
         name: "Stat label",
         x: 20,
         y: 96,
-        text: "Aktívni používatelia",
+        text: "Active users",
         w: 160,
         h: 28,
         fontSize: 12,
@@ -651,7 +651,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
         name: "Toast text",
         x: 18,
         y: 0,
-        text: "✓  Uložené úspešne",
+        text: "✓  Saved successfully",
         w: 260,
         h: 56,
         fontSize: 14,
@@ -842,7 +842,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "price-tag",
-    label: "Cena",
+    label: "Price",
     category: "badges",
     preview: "text",
     previewColor: "#31efb8",
@@ -941,7 +941,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "quote-mark",
-    label: "Úvodzovky",
+    label: "Quotation marks",
     category: "decor",
     preview: "text",
     previewColor: "#f4f4f7",
@@ -964,7 +964,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "dots",
-    label: "Bodky",
+    label: "Dots",
     category: "decor",
     preview: "text",
     previewColor: "#71717a",
@@ -986,7 +986,7 @@ export const ELEMENT_LIBRARY: ElementPreset[] = [
   },
   {
     id: "corner-l",
-    label: "Roh L",
+    label: "Corner L",
     category: "decor",
     preview: "line",
     previewColor: "#f4f4f7",
@@ -1189,38 +1189,38 @@ export type EffectPreset = {
 export const EFFECT_PRESETS: EffectPreset[] = [
   {
     id: "soft-shadow",
-    name: "Mäkký tieň",
-    description: "Hĺbka bez dramatickej žiary",
+    name: "Soft shadow",
+    description: "Depth without harsh glow",
     patch: { shadow: true, glow: false, blur: 0, opacity: 1 },
   },
   {
     id: "neon-glow",
-    name: "Neónová žiara",
-    description: "Výrazný okrajový glow",
+    name: "Neon glow",
+    description: "Bold edge glow",
     patch: { glow: true, shadow: false, blur: 0, opacity: 1 },
   },
   {
     id: "glass",
     name: "Sklo / Frost",
-    description: "Polopriehľadný frost efekt",
+    description: "Semi-transparent frost effect",
     patch: { opacity: 0.55, blur: 1.5, shadow: false, glow: false },
   },
   {
     id: "ghost",
     name: "Ghost",
-    description: "Jemne priesvitný prvok",
+    description: "Lightly transparent element",
     patch: { opacity: 0.35, blur: 0, shadow: false, glow: false },
   },
   {
     id: "solid",
-    name: "Pevný / Flat",
-    description: "Bez efektov, plná krytina",
+    name: "Solid / Flat",
+    description: "No effects, full opacity",
     patch: { opacity: 1, blur: 0, shadow: false, glow: false },
   },
   {
     id: "lift",
-    name: "Zdvihnutý",
-    description: "Tieň + plná krytina",
+    name: "Lifted",
+    description: "Shadow + full opacity",
     patch: { shadow: true, glow: false, blur: 0, opacity: 0.96 },
   },
 ]
@@ -1280,7 +1280,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
   {
     id: "launch-poster",
     name: "Product Launch",
-    category: "Prezentácia",
+    category: "Presentation",
     w: 900,
     h: 560,
     previewBg: "linear-gradient(135deg, #1b1026 0%, #0d161b 100%)",
@@ -1302,7 +1302,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "ellipse",
-        name: "Glow kruh",
+        name: "Glow circle",
         x: 640,
         y: 120,
         w: 240,
@@ -1315,7 +1315,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "ellipse",
-        name: "Mint akcent",
+        name: "Mint accent",
         x: 560,
         y: 310,
         w: 150,
@@ -1341,7 +1341,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Štítok",
+        name: "Badge label",
         x: 138,
         y: 138,
         w: 160,
@@ -1351,7 +1351,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "NOVÁ VERZIA 2.0",
+        text: "NEW VERSION 2.0",
         fontSize: 13,
         fontFamily: "var(--font-plex), monospace",
         fontWeight: 600,
@@ -1359,7 +1359,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Hlavný nadpis",
+        name: "Headline",
         x: 120,
         y: 196,
         w: 460,
@@ -1369,7 +1369,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "Navrhuj rýchlo,\nbez limitov.",
+        text: "Design fast,\nwithout limits.",
         fontSize: 56,
         fontFamily: "var(--font-outfit), sans-serif",
         fontWeight: 700,
@@ -1377,7 +1377,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Podnadpis",
+        name: "Subhead",
         x: 120,
         y: 374,
         w: 420,
@@ -1387,7 +1387,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "Vektorový editor priamo v prehliadači. Exportuj SVG, PNG aj JSON na jeden klik.",
+        text: "Vector editor in your browser. Export SVG, PNG, and JSON in one click.",
         fontSize: 18,
         fontFamily: "var(--font-outfit), sans-serif",
         fontWeight: 400,
@@ -1395,7 +1395,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "rect",
-        name: "CTA tlačidlo",
+        name: "CTA button",
         x: 120,
         y: 468,
         w: 196,
@@ -1419,7 +1419,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "Začať zadarmo →",
+        text: "Start for free →",
         fontSize: 16,
         fontFamily: "var(--font-outfit), sans-serif",
         fontWeight: 700,
@@ -1428,7 +1428,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
   },
   {
     id: "editorial-quote",
-    name: "Editorial Citát",
+    name: "Editorial Quote",
     category: "Instagram 1:1",
     w: 720,
     h: 720,
@@ -1452,7 +1452,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "rect",
-        name: "Vnútorný rám",
+        name: "Inner frame",
         x: 100,
         y: 100,
         w: 640,
@@ -1465,7 +1465,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Úvodzovky",
+        name: "Quotation marks",
         x: 132,
         y: 130,
         w: 120,
@@ -1483,7 +1483,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Citát",
+        name: "Quote",
         x: 140,
         y: 256,
         w: 560,
@@ -1493,7 +1493,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "Dobrý dizajn je tak málo dizajnu, ako je len možné.",
+        text: "Good design is as little design as possible.",
         fontSize: 48,
         fontFamily: "Georgia, 'Times New Roman', serif",
         fontWeight: 400,
@@ -1502,7 +1502,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "line",
-        name: "Deliaca čiara",
+        name: "Divider line",
         x: 140,
         y: 572,
         w: 120,
@@ -1515,7 +1515,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Autor",
+        name: "Author",
         x: 140,
         y: 598,
         w: 360,
@@ -1525,7 +1525,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "DIETER RAMS · 10 PRINCÍPOV",
+        text: "DIETER RAMS · 10 PRINCIPLES",
         fontSize: 14,
         fontFamily: "var(--font-plex), monospace",
         fontWeight: 600,
@@ -1535,8 +1535,8 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
   },
   {
     id: "event-flyer",
-    name: "Workshop Pozvánka",
-    category: "Plagát 4:5",
+    name: "Workshop Invite",
+    category: "Poster 4:5",
     w: 640,
     h: 800,
     previewBg: "linear-gradient(135deg, #ff3270 0%, #ff7b54 100%)",
@@ -1558,7 +1558,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "star",
-        name: "Hviezda",
+        name: "Star",
         x: 520,
         y: 112,
         w: 116,
@@ -1572,7 +1572,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Dátum",
+        name: "Date",
         x: 112,
         y: 124,
         w: 340,
@@ -1582,7 +1582,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 0.9,
-        text: "BRATISLAVA · 18. MÁJ 2026",
+        text: "BRATISLAVA · 18. MAY 2026",
         fontSize: 15,
         fontFamily: "var(--font-plex), monospace",
         fontWeight: 600,
@@ -1590,7 +1590,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Titulok",
+        name: "Title",
         x: 112,
         y: 230,
         w: 520,
@@ -1608,7 +1608,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "rect",
-        name: "Informačná karta",
+        name: "Info card",
         x: 112,
         y: 600,
         w: 536,
@@ -1632,7 +1632,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "Celodenný praktický workshop o typografii, komponentoch a SVG workflow.\n\n10:00 – 17:00 · Nová Cvernovka",
+        text: "Full-day hands-on workshop on typography, components, and SVG workflow.\n\n10:00 – 17:00 · Cvernovka",
         fontSize: 18,
         fontFamily: "var(--font-outfit), sans-serif",
         fontWeight: 400,
@@ -1642,8 +1642,8 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
   },
   {
     id: "social-metric",
-    name: "Statistika / Karta",
-    category: "Sociálne siete",
+    name: "Statistika / Card",
+    category: "Social",
     w: 900,
     h: 520,
     previewBg: "linear-gradient(135deg, #0b2b27 0%, #11433b 100%)",
@@ -1665,7 +1665,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "rect",
-        name: "Karta 1",
+        name: "Card 1",
         x: 110,
         y: 120,
         w: 380,
@@ -1679,7 +1679,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Číslo",
+        name: "Number",
         x: 144,
         y: 170,
         w: 310,
@@ -1697,7 +1697,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "text",
-        name: "Popis metriky",
+        name: "Metric description",
         x: 144,
         y: 300,
         w: 310,
@@ -1707,7 +1707,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "Rýchlejší prechod od návrhu ku kódu pri použití jednotných tokenov.",
+        text: "Faster handoff from design to code with unified tokens.",
         fontSize: 22,
         fontFamily: "var(--font-outfit), sans-serif",
         fontWeight: 500,
@@ -1715,7 +1715,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "triangle",
-        name: "Akcent trojuholník",
+        name: "Accent triangle",
         x: 630,
         y: 148,
         w: 220,
@@ -1728,7 +1728,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "ellipse",
-        name: "Akcent bod",
+        name: "Accent dot",
         x: 560,
         y: 316,
         w: 150,
@@ -1743,7 +1743,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
   },
   {
     id: "brand-kit-card",
-    name: "Brand Kit karta",
+    name: "Brand kit card",
     category: "Brand",
     w: 900,
     h: 560,
@@ -1766,7 +1766,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "hexagon",
-        name: "Hex akcent",
+        name: "Hex accent",
         x: 620,
         y: 120,
         w: 200,
@@ -1829,7 +1829,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "arrow",
-        name: "Šípka CTA",
+        name: "Arrow CTA",
         x: 110,
         y: 420,
         w: 180,
@@ -1853,7 +1853,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "Kompletné brand assets",
+        text: "Complete brand assets",
         fontSize: 16,
         fontFamily: "var(--font-outfit), sans-serif",
         fontWeight: 500,
@@ -1885,7 +1885,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
       },
       {
         type: "heart",
-        name: "Srdce",
+        name: "Heart",
         x: 230,
         y: 220,
         w: 180,
@@ -1909,7 +1909,7 @@ export const DESIGN_TEMPLATES: DesignTemplate[] = [
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        text: "NOVÉ\nDROPY\nDNES.",
+        text: "NEW\nDROPS\nTODAY.",
         fontSize: 72,
         fontFamily: "var(--font-outfit), sans-serif",
         fontWeight: 800,

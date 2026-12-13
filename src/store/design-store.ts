@@ -305,27 +305,29 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
 
         const labelMap: Record<ShapeType, string> = {
           frame: "Board",
-          rect: "Obdĺžnik",
-          ellipse: "Kruh",
-          triangle: "Trojuholník",
-          star: "Hviezda",
-          hexagon: "Šesťuholník",
-          diamond: "Kosoštvorec",
-          arrow: "Šípka",
-          heart: "Srdce",
-          line: "Čiara",
+          rect: "Rectangle",
+          ellipse: "Ellipse",
+          triangle: "Triangle",
+          star: "Star",
+          hexagon: "Hexagon",
+          diamond: "Diamond",
+          arrow: "Arrow",
+          heart: "Heart",
+          line: "Line",
           text: "Text",
-          image: "Obrázok",
-          path: "Cesta",
+          image: "Image",
+          path: "Path",
         }
 
         const shape: Shape = {
           id,
           name: partial.name ?? `${labelMap[partial.type]} ${(file?.shapes.length ?? 0) + 1}`,
           ...base,
+          ...partial,
           x: partial.x ?? defaultX,
           y: partial.y ?? defaultY,
-          ...partial,
+          // Keep new layers on the active page so they stay visible after templates.
+          pageId: partial.pageId ?? file?.activePageId ?? board?.pageId,
         }
 
         const fileId = get().activeFileId
@@ -953,20 +955,35 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       applyTemplate: (templateShapes) => {
         const file = get().activeFile()
         if (!file) return
-        const hydrated: Shape[] = templateShapes.map((sh) => ({
-          ...structuredClone(sh),
-          id: nanoid(8),
+        const raw = templateShapes.map(
+          (sh) => ({ ...structuredClone(sh), id: nanoid(8) }) as Shape,
+        )
+        const frames = raw.filter((s) => s.type === "frame")
+        const boardId = frames[0]?.id
+        const pageId = nanoid(10)
+        const hydrated = raw.map((s) => ({
+          ...s,
+          pageId,
+          parentId: undefined,
         }))
         set((s) => ({
           past: pushPast(s.past, file.shapes),
           future: [],
           selectedId: null,
+          selectedIds: [],
           editingTextId: null,
           revision: s.revision + 1,
           files: s.files.map((f) =>
             f.id === file.id
-              ? { ...f, shapes: hydrated, updatedAt: Date.now() }
-              : f
+              ? {
+                  ...f,
+                  shapes: hydrated,
+                  pages: [{ id: pageId, name: "Page 1", order: 0 }],
+                  activePageId: pageId,
+                  activeBoardId: boardId,
+                  updatedAt: Date.now(),
+                }
+              : f,
           ),
         }))
       },

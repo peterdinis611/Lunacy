@@ -28,11 +28,17 @@ export const list = query({
         shapeId: r.shapeId,
         userId: r.userId,
         userName: r.userName,
+        /** Soft locks: advisory only — never blocks remote edits. */
+        mode: "soft" as const,
         updatedAt: r.updatedAt,
       }))
   },
 })
 
+/**
+ * Soft claim: always takes the lock (steal). Returns `contested` when
+ * another live holder was displaced so the client can show a warn overlay.
+ */
 export const claim = mutation({
   args: {
     fileId: v.id("files"),
@@ -53,19 +59,16 @@ export const claim = mutation({
     const now = Date.now()
     if (existing) {
       const stale = now - existing.updatedAt > LOCK_TTL_MS
-      if (!stale && existing.userId !== userId) {
-        return {
-          ok: false as const,
-          holder: existing.userName,
-          userId: existing.userId,
-        }
-      }
+      const contested =
+        !stale && existing.userId !== userId
+          ? { holder: existing.userName, userId: existing.userId }
+          : null
       await ctx.db.patch(existing._id, {
         userId,
         userName: args.userName,
         updatedAt: now,
       })
-      return { ok: true as const, userId }
+      return { ok: true as const, userId, contested, mode: "soft" as const }
     }
     await ctx.db.insert("shapeLocks", {
       fileId: args.fileId,
@@ -74,7 +77,7 @@ export const claim = mutation({
       userName: args.userName,
       updatedAt: now,
     })
-    return { ok: true as const, userId }
+    return { ok: true as const, userId, contested: null, mode: "soft" as const }
   },
 })
 
@@ -118,9 +121,9 @@ export const release = mutation({
 })
 
 /**
- * Merge remote shapes with local — server locks win as authority.
- * Client may hint lockedShapeIds; only locks held by the caller in DB apply.
- * Optional ops path applies CRDT shape-ops on top of LWW merge.
+ * Soft merge: last-writer (local batch) wins for all shapes.
+ * Locks are advisory for UI overlays only — they do not block remote edits.
+ * Optional ops path applies shape-level CRDT ops on top.
  */
 export const mergeShapes = mutation({
   args: {
@@ -134,26 +137,6 @@ export const mergeShapes = mutation({
     const { file, role } = await fileAccess(ctx, args.fileId, userId)
     if (!canEdit(role)) throw new Error("Not allowed")
 
-    const cutoff = Date.now() - LOCK_TTL_MS
-    const lockRows = await ctx.db
-      .query("shapeLocks")
-      .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
-      .collect()
-    const myLocks = new Set(
-      lockRows
-        .filter((r) => r.userId === userId && r.updatedAt >= cutoff)
-        .map((r) => r.shapeId),
-    )
-    // Never trust client-only lock claims — intersect with DB locks for this user.
-    const clientHint = new Set(args.lockedShapeIds ?? [])
-    const locked = new Set(
-      [...myLocks].filter((id) => clientHint.size === 0 || clientHint.has(id)),
-    )
-    // If the client sent no hint, use all of the caller's live locks.
-    if (clientHint.size === 0) {
-      for (const id of myLocks) locked.add(id)
-    }
-
     const remote = Array.isArray(file.shapes) ? file.shapes : []
     const local = Array.isArray(args.localShapes) ? args.localShapes : []
     const byId = new Map<string, Record<string, unknown>>()
@@ -163,14 +146,10 @@ export const mergeShapes = mutation({
         byId.set(String((s as { id: string }).id), s as Record<string, unknown>)
       }
     }
+    // Soft: local always overlays remote (LWW for this flush).
     for (const s of local) {
       if (s && typeof s === "object" && "id" in s) {
-        const id = String((s as { id: string }).id)
-        // Local wins only for shapes this user actually holds a lock on,
-        // or brand-new shapes not yet on the server.
-        if (locked.has(id) || !byId.has(id)) {
-          byId.set(id, s as Record<string, unknown>)
-        }
+        byId.set(String((s as { id: string }).id), s as Record<string, unknown>)
       }
     }
 

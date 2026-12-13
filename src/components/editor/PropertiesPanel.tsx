@@ -47,15 +47,14 @@ export function PropertiesPanel({ embedded = false }: { embedded?: boolean }) {
         )}
         <div className="scrollbar-thin flex-1 space-y-3 overflow-auto p-3">
           <p className="text-[11px] leading-relaxed text-[var(--muted)]">
-            Vyber vrstvu na plátne. Tu upravíš pozíciu, výplň a typografiu bez
-            skákania do ľavého panela.
+            Select a layer on the canvas. Adjust position, fill, and typography here without jumping to the left panel.
           </p>
           {board && (
             <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--ink)] p-2.5">
               <p className="font-mono text-[9px] uppercase tracking-wide text-[var(--muted)]">
-                Plátno
+                Canvas
               </p>
-              <Field label="Pozadie">
+              <Field label="Background">
                 <div className="flex items-center gap-2">
                   <input
                     type="color"

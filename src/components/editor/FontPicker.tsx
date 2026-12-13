@@ -77,18 +77,18 @@ export function FontPicker({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Hľadať font…"
+          placeholder="Find font…"
           className="h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] pr-3 pl-8 text-xs text-[var(--fg)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
         />
       </label>
 
       <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2.5 py-1.5 text-[11px] text-[var(--muted)]">
-        Aktívne: <span className="font-medium text-[var(--fg)]">{currentLabel}</span>
+        Active: <span className="font-medium text-[var(--fg)]">{currentLabel}</span>
       </div>
 
       {isError && (
         <p className="text-[11px] text-[var(--warn)]">
-          Request na Google Fonts zlyhal — používam lokálny fallback.
+          Google Fonts request failed — using local fallback.
         </p>
       )}
 
@@ -96,7 +96,7 @@ export function FontPicker({
         {localFonts.length > 0 && (
           <div className="mb-2">
             <p className="mb-1 px-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Lokálne
+              Local
             </p>
             {localFonts.map((font) => {
               const active = value === font.value
@@ -127,7 +127,7 @@ export function FontPicker({
         {isFetching && fonts.length === 0 ? (
           <div className="flex items-center gap-2 px-2 py-3 text-xs text-[var(--muted)]">
             <LoaderCircle className="size-3.5 animate-spin" />
-            Načítavam fonty…
+            Loading fonts…
           </div>
         ) : (
           fonts.slice(0, compact ? 24 : 48).map((font) => {

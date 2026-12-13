@@ -129,7 +129,7 @@ export function MediaBrowser({
 
   const modes: { id: MediaMode; label: string }[] = [
     { id: "photos", label: "Stock" },
-    { id: "art", label: "Múzeá" },
+    { id: "art", label: "Museums" },
     { id: "avatars", label: "Avatary" },
   ]
 
@@ -159,7 +159,7 @@ export function MediaBrowser({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={mode === "art" ? "Hľadať dielo…" : "Hľadať fotku…"}
+            placeholder={mode === "art" ? "Find dielo…" : "Find fotku…"}
             className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] pr-3 pl-8 text-xs text-[var(--fg)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
           />
         </label>
@@ -218,7 +218,7 @@ export function MediaBrowser({
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--fg)] transition hover:border-[var(--accent)]/50"
           >
             <RefreshCw className="size-3" />
-            Nová sada
+            New set
           </button>
         </div>
       )}
@@ -308,14 +308,14 @@ export function MediaBrowser({
       {(photosQuery.isError || artQuery.isError || avatarsQuery.isError) && (
         <div className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2 text-[11px] text-[var(--muted)]">
           <ImageIcon className="size-3.5 shrink-0" />
-          Nepodarilo sa načítať médiá.
+          Failed to load media.
         </div>
       )}
 
       {(photosQuery.isFetching || artQuery.isFetching || avatarsQuery.isFetching) && (
         <p className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--muted)]">
           <LoaderCircle className="size-3 animate-spin" />
-          Načítavam…
+          Loading…
         </p>
       )}
 

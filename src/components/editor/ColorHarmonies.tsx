@@ -39,7 +39,7 @@ export function ColorHarmonies({
     <div className="space-y-5">
       <div>
         <p className="mb-2 text-[11px] leading-relaxed text-[var(--muted)]">
-          Zvoľ seed farbu — dostaneš harmónie a kontrast. Klik na swatch nastaví výplň.
+          Pick a seed color — get harmonies and contrast. Click a swatch to set fill.
         </p>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2 text-xs text-[var(--fg)]">
           <input
@@ -76,7 +76,7 @@ export function ColorHarmonies({
               onClick={() => onApplyPalette(harmony.colors.map((c) => c.hex))}
               className="rounded-md border border-[var(--line)] px-2 py-0.5 text-[10px] font-medium text-[var(--fg)] transition hover:border-[var(--accent)]/50"
             >
-              Aplikovať
+              Apply
             </button>
           </div>
           <div className="grid grid-cols-5 gap-1.5">
@@ -292,7 +292,7 @@ export function ColorHarmonies({
 
       <div>
         <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-          Prednastavené palety
+          Preset palettes
         </p>
         <div className="space-y-3">
           {BRAND_PALETTES.map((palette) => (
@@ -315,7 +315,7 @@ export function ColorHarmonies({
                 onClick={() => onApplyPalette(palette.colors)}
                 className="mt-2 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] py-1.5 text-[11px] font-medium text-[var(--fg)] transition hover:border-[var(--accent)]/50"
               >
-                Aplikovať paletu
+                Apply paletu
               </button>
             </div>
           ))}

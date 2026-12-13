@@ -7,7 +7,8 @@ import { api } from "@convex/_generated/api"
 import type { Id } from "@convex/_generated/dataModel"
 import { buildBoardSvg } from "@/lib/export-board"
 import type { DesignFile, Shape } from "@/lib/types"
-import { BRAND_ACCENT, BRAND_PREFIX, SITE_NAME } from "@/lib/site"
+import { BrandLockup } from "@/components/brand/BrandMark"
+import { SITE_NAME } from "@/lib/site"
 import { PreloadScreen } from "@/components/preload"
 
 export function ShareViewer({
@@ -20,7 +21,9 @@ export function ShareViewer({
   const data = useQuery(api.shares.getByToken, { token })
   const comments = useQuery(
     api.comments.list,
-    data?.fileId ? { fileId: data.fileId as Id<"files"> } : "skip",
+    data?.fileId
+      ? { fileId: data.fileId as Id<"files">, shareToken: token }
+      : "skip",
   )
   const addComment = useMutation(api.comments.add)
   const [authorName, setAuthorName] = useState("")
@@ -77,9 +80,8 @@ export function ShareViewer({
       {!embed && (
         <header className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
           <div className="flex items-center gap-3">
-            <Link href="/" className="font-bold tracking-tight">
-              {BRAND_PREFIX}
-              <span className="text-[var(--accent)]">{BRAND_ACCENT}</span>
+            <Link href="/" className="inline-flex items-center">
+              <BrandLockup size="sm" />
             </Link>
             <span className="text-sm text-[var(--muted)]">{file.name}</span>
             <span className="rounded-md border border-[var(--line)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--muted)]">

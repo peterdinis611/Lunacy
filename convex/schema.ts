@@ -85,6 +85,12 @@ export default defineSchema({
     color: v.string(),
     x: v.number(),
     y: v.number(),
+    /** Soft collab: selection + focus context (Presence 2.0). */
+    selectedIds: v.optional(v.array(v.string())),
+    activePageId: v.optional(v.string()),
+    activeBoardId: v.optional(v.string()),
+    editingTextId: v.optional(v.string()),
+    slot: v.optional(v.union(v.literal("editor"), v.literal("spectator"))),
     updatedAt: v.number(),
   }).index("by_file", ["fileId"]),
   comments: defineTable({

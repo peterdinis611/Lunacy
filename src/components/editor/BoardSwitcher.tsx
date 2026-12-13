@@ -125,11 +125,11 @@ export function BoardSwitcher({ onFocusBoard }: { onFocusBoard?: () => void }) {
             <button
               type="button"
               className="editor-boards-add"
-              title="Nový board"
+              title="New board"
               onClick={handleAdd}
             >
               <Plus className="size-3.5" />
-              Pridať
+              Add
             </button>
           </div>
 
@@ -195,7 +195,7 @@ export function BoardSwitcher({ onFocusBoard }: { onFocusBoard?: () => void }) {
                         type="button"
                         onClick={() => startRename(board.id, board.name)}
                       >
-                        Premenovať
+                        Rename
                       </button>
                       <button
                         type="button"
@@ -208,7 +208,7 @@ export function BoardSwitcher({ onFocusBoard }: { onFocusBoard?: () => void }) {
                         }}
                       >
                         <Copy className="size-3" />
-                        Duplikovať
+                        Duplicate
                       </button>
                       <button
                         type="button"
@@ -220,7 +220,7 @@ export function BoardSwitcher({ onFocusBoard }: { onFocusBoard?: () => void }) {
                         }}
                       >
                         <Trash2 className="size-3" />
-                        Odstrániť
+                        Remove
                       </button>
                     </div>
                   ) : null}

@@ -286,8 +286,11 @@ function ShapeContent({
 
 export function Canvas({
   viewportRef,
+  readOnly = false,
 }: {
   viewportRef: React.RefObject<HTMLDivElement | null>
+  /** Viewer / spectator — pan & zoom only, no shape edits. */
+  readOnly?: boolean
 }) {
   const file = useDesignStore((s) => s.activeFile())
   const board = useDesignStore((s) => s.activeBoard())
@@ -465,7 +468,7 @@ export function Canvas({
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (tool === "hand" || spaceDown || e.button === 1) {
+      if (tool === "hand" || spaceDown || e.button === 1 || readOnly) {
         panDrag.current = {
           x: e.clientX,
           y: e.clientY,
@@ -498,7 +501,7 @@ export function Canvas({
       if (!e.shiftKey && !e.metaKey && !e.ctrlKey) select(null)
       ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     },
-    [tool, spaceDown, panX, panY, select, previewMode, clientToWorld],
+    [tool, spaceDown, panX, panY, select, previewMode, clientToWorld, readOnly],
   )
 
   const onPointerMove = useCallback(

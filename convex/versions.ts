@@ -1,23 +1,19 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
+import { canEdit, canView, fileAccess, requireUser } from "./access"
 import { mutation, query } from "./_generated/server"
-
-async function requireUser(ctx: {
-  auth: Parameters<typeof getAuthUserId>[0]["auth"]
-  runQuery: Parameters<typeof getAuthUserId>[0]["runQuery"]
-}) {
-  const userId = await getAuthUserId(ctx)
-  if (userId === null) throw new Error("Not authenticated")
-  return userId
-}
 
 export const list = query({
   args: { fileId: v.id("files") },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return []
-    const file = await ctx.db.get(args.fileId)
-    if (!file || file.userId !== userId) return []
+    try {
+      const { role } = await fileAccess(ctx, args.fileId, userId)
+      if (!canView(role)) return []
+    } catch {
+      return []
+    }
     const rows = await ctx.db
       .query("fileVersions")
       .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
@@ -39,8 +35,12 @@ export const get = query({
     if (userId === null) return null
     const row = await ctx.db.get(args.id)
     if (!row) return null
-    const file = await ctx.db.get(row.fileId)
-    if (!file || file.userId !== userId) return null
+    try {
+      const { role } = await fileAccess(ctx, row.fileId, userId)
+      if (!canView(role)) return null
+    } catch {
+      return null
+    }
     return {
       id: row._id,
       label: row.label,
@@ -59,8 +59,8 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
-    const file = await ctx.db.get(args.fileId)
-    if (!file || file.userId !== userId) throw new Error("File not found")
+    const { role } = await fileAccess(ctx, args.fileId, userId)
+    if (!canEdit(role)) throw new Error("Not allowed")
     return await ctx.db.insert("fileVersions", {
       fileId: args.fileId,
       userId,
@@ -77,8 +77,8 @@ export const restore = mutation({
     const userId = await requireUser(ctx)
     const row = await ctx.db.get(args.id)
     if (!row) throw new Error("Version not found")
-    const file = await ctx.db.get(row.fileId)
-    if (!file || file.userId !== userId) throw new Error("File not found")
+    const { file, role } = await fileAccess(ctx, row.fileId, userId)
+    if (!canEdit(role)) throw new Error("Not allowed")
 
     // Snapshot current state before restore
     await ctx.db.insert("fileVersions", {

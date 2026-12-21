@@ -30,6 +30,7 @@ import {
   exportFileSvg,
   printFileSvg,
 } from "@/lib/export-board"
+import { prepareCollabFlush } from "@/lib/collab-flush"
 import { CollabRoomBar } from "./CollabRoomBar"
 import { ShareDialog } from "./ShareDialog"
 import { VersionsPanel } from "./VersionsPanel"
@@ -131,6 +132,11 @@ export function EditorShell({ fileId }: { fileId: string }) {
     "saved",
   )
   const [autoRefresh, setAutoRefresh] = useState(true)
+  const [collabSlot, setCollabSlot] = useState<"editor" | "spectator">("editor")
+  const lastSyncedShapesRef = useRef<Shape[]>([])
+  const opClockRef = useRef(0)
+  const opsSinceSnapshotRef = useRef(0)
+  const lastOpAtRef = useRef(0)
   const revisionRef = useRef(revision)
   const saveStateRef = useRef(saveState)
   const persistFileRef = useRef<(force?: boolean) => Promise<boolean>>(
@@ -138,6 +144,16 @@ export function EditorShell({ fileId }: { fileId: string }) {
   )
   revisionRef.current = revision
   saveStateRef.current = saveState
+
+  const fileRole = remoteFile?.role ?? null
+  const readOnly =
+    fileRole === "viewer" || collabSlot === "spectator"
+  const readOnlyReason =
+    fileRole === "viewer"
+      ? "View only — you don’t have edit access"
+      : collabSlot === "spectator"
+        ? "Soft limit — viewing only (editor slots full)"
+        : null
 
   useEffect(() => {
     try {
@@ -211,35 +227,80 @@ export function EditorShell({ fileId }: { fileId: string }) {
   const persistFile = useCallback(async (force = false) => {
     const current = useDesignStore.getState().activeFile()
     if (!current) return false
+    if (readOnly) {
+      setSaveState("saved")
+      return false
+    }
     setSaveState("saving")
     try {
-      const baseUpdatedAt = force
-        ? undefined
-        : lastRemoteUpdatedAtRef.current || undefined
-      const result = await saveFile({
-        id: current.id as Id<"files">,
-        shapes: current.shapes,
-        name: current.name,
-        tokens: current.tokens ?? [],
-        prototypeLinks: current.prototypeLinks ?? [],
-        pages: current.pages,
-        activePageId: current.activePageId,
-        activeBoardId: current.activeBoardId,
-        baseUpdatedAt,
+      const actor = me?.id || me?.username || "local"
+      const flush = await prepareCollabFlush({
+        baseShapes: lastSyncedShapesRef.current as Array<
+          { id: string } & Record<string, unknown>
+        >,
+        localShapes: current.shapes as Array<
+          { id: string } & Record<string, unknown>
+        >,
+        actor,
+        clock: opClockRef.current,
+        opsSinceSnapshot: opsSinceSnapshotRef.current,
+        lastOpAt: lastOpAtRef.current,
       })
-      if (result && "conflict" in result && result.conflict) {
-        setConflict({
-          shapes: result.shapes as Shape[],
-          tokens: result.tokens,
-          prototypeLinks: result.prototypeLinks,
-          updatedAt: result.updatedAt,
+
+      let updatedAt = Date.now()
+      let savedShapes = current.shapes
+
+      if (flush.mergedOps.length > 0 && !force) {
+        // Go → Convex op flush (shape-level).
+        const merged = await mergeShapes({
+          fileId: current.id as Id<"files">,
+          localShapes: flush.shapes,
+          ops: flush.mergedOps,
+          name: current.name,
+          tokens: current.tokens ?? [],
+          prototypeLinks: current.prototypeLinks ?? [],
+          pages: current.pages,
+          activePageId: current.activePageId,
+          activeBoardId: current.activeBoardId,
         })
-        setSaveState("error")
-        return false
+        updatedAt = merged.updatedAt
+        savedShapes = merged.shapes as Shape[]
+        opClockRef.current = flush.clock
+        opsSinceSnapshotRef.current = flush.opsSinceSnapshot
+        lastOpAtRef.current = Date.now()
+      } else {
+        // Metadata-only, force overwrite, or empty op set → classic save.
+        const baseUpdatedAt = force
+          ? undefined
+          : lastRemoteUpdatedAtRef.current || undefined
+        const result = await saveFile({
+          id: current.id as Id<"files">,
+          shapes: current.shapes,
+          name: current.name,
+          tokens: current.tokens ?? [],
+          prototypeLinks: current.prototypeLinks ?? [],
+          pages: current.pages,
+          activePageId: current.activePageId,
+          activeBoardId: current.activeBoardId,
+          baseUpdatedAt,
+        })
+        if (result && "conflict" in result && result.conflict) {
+          setConflict({
+            shapes: result.shapes as Shape[],
+            tokens: result.tokens,
+            prototypeLinks: result.prototypeLinks,
+            updatedAt: result.updatedAt,
+          })
+          setSaveState("error")
+          return false
+        }
+        updatedAt =
+          result && "updatedAt" in result ? result.updatedAt : Date.now()
       }
+
+      lastSyncedShapesRef.current = structuredClone(savedShapes)
       lastSavedRevisionRef.current = useDesignStore.getState().revision
-      lastRemoteUpdatedAtRef.current =
-        result && "updatedAt" in result ? result.updatedAt : Date.now()
+      lastRemoteUpdatedAtRef.current = updatedAt
       setSaveState("saved")
       setConflict(null)
       void recordAudit({
@@ -247,12 +308,19 @@ export function EditorShell({ fileId }: { fileId: string }) {
         action: "save",
         userName: me?.name || me?.username || "You",
       })
+
       const now = Date.now()
-      if (now - lastVersionAtRef.current >= 120_000) {
+      const takeOpSnapshot = flush.mergedOps.length > 0 && flush.shouldSnapshot
+      const takeTimedSnapshot = now - lastVersionAtRef.current >= 120_000
+      if (takeOpSnapshot || takeTimedSnapshot) {
         lastVersionAtRef.current = now
+        if (takeOpSnapshot) opsSinceSnapshotRef.current = 0
         void createVersion({
           fileId: current.id as Id<"files">,
-          shapes: structuredClone(current.shapes),
+          shapes: structuredClone(savedShapes),
+          label: takeOpSnapshot
+            ? `Op snapshot · clock ${flush.clock}`
+            : undefined,
         })
       }
       try {
@@ -276,7 +344,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
       }
       return false
     }
-  }, [saveFile, createVersion, recordAudit, me])
+  }, [saveFile, mergeShapes, createVersion, recordAudit, me, readOnly])
 
   persistFileRef.current = persistFile
 
@@ -352,6 +420,13 @@ export function EditorShell({ fileId }: { fileId: string }) {
       hydratedIdRef.current = remoteFile.id
       lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
       lastSavedRevisionRef.current = useDesignStore.getState().revision
+      // Base for Go op diffs — remote shapes (not dirty draft).
+      lastSyncedShapesRef.current = structuredClone(
+        (remoteFile.shapes as Shape[]) ?? [],
+      )
+      if (!restoredFromDraft) {
+        opsSinceSnapshotRef.current = 0
+      }
       setSaveState(restoredFromDraft ? "dirty" : "saved")
       if (isFirstHydrate) {
         requestAnimationFrame(() => fitBoard())
@@ -378,6 +453,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
     if (!file || revision === 0) return
     if (hydratedIdRef.current !== file.id) return
     if (revision === lastSavedRevisionRef.current) return
+    if (readOnly) return
 
     // Always keep a local draft as revision changes (offline safety).
     const draftTimer = window.setTimeout(() => {
@@ -402,11 +478,11 @@ export function EditorShell({ fileId }: { fileId: string }) {
       window.clearTimeout(timer)
       window.clearTimeout(draftTimer)
     }
-  }, [revision, file?.id, autoRefresh, persistFile])
+  }, [revision, file?.id, autoRefresh, persistFile, readOnly])
 
   // Periodic safety sync while autorefresh is on.
   useEffect(() => {
-    if (!autoRefresh || !file) return
+    if (!autoRefresh || !file || readOnly) return
     const timer = window.setInterval(() => {
       const state = useDesignStore.getState()
       if (state.revision === lastSavedRevisionRef.current) return
@@ -414,7 +490,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
       void persistFile()
     }, 15_000)
     return () => window.clearInterval(timer)
-  }, [autoRefresh, file?.id, persistFile])
+  }, [autoRefresh, file?.id, persistFile, readOnly])
 
   // Turning autorefresh back on flushes any pending local edits.
   useEffect(() => {
@@ -668,23 +744,42 @@ export function EditorShell({ fileId }: { fileId: string }) {
           setSaveState("saved")
         }}
         onMerge={() => {
-          if (!file) return
-          // Server resolves locks from shapeLocks; selection is only a hint.
+          if (!file || readOnly) return
           const locked = useDesignStore.getState().mutableSelectedIds()
-          void mergeShapes({
-            fileId: file.id as Id<"files">,
-            localShapes: file.shapes,
-            lockedShapeIds: locked,
-          }).then((res) => {
-            hydrateFile({
-              ...file,
-              shapes: res.shapes as Shape[],
-              updatedAt: res.updatedAt,
-            })
-            lastRemoteUpdatedAtRef.current = res.updatedAt
-            setConflict(null)
-            setSaveState("saved")
-          })
+          const actor = me?.id || me?.username || "local"
+          void prepareCollabFlush({
+            baseShapes: lastSyncedShapesRef.current as Array<
+              { id: string } & Record<string, unknown>
+            >,
+            localShapes: file.shapes as Array<
+              { id: string } & Record<string, unknown>
+            >,
+            actor,
+            clock: opClockRef.current,
+            opsSinceSnapshot: opsSinceSnapshotRef.current,
+            lastOpAt: lastOpAtRef.current,
+          }).then((flush) =>
+            mergeShapes({
+              fileId: file.id as Id<"files">,
+              localShapes: flush.shapes,
+              lockedShapeIds: locked,
+              ops: flush.mergedOps.length > 0 ? flush.mergedOps : undefined,
+            }).then((res) => {
+              hydrateFile({
+                ...file,
+                shapes: res.shapes as Shape[],
+                updatedAt: res.updatedAt,
+              })
+              lastSyncedShapesRef.current = structuredClone(
+                res.shapes as Shape[],
+              )
+              lastRemoteUpdatedAtRef.current = res.updatedAt
+              opClockRef.current = flush.clock
+              opsSinceSnapshotRef.current = flush.opsSinceSnapshot
+              setConflict(null)
+              setSaveState("saved")
+            }),
+          )
         }}
       />
 
@@ -761,7 +856,9 @@ export function EditorShell({ fileId }: { fileId: string }) {
             <input
               aria-label="Design name"
               value={file.name}
+              readOnly={readOnly}
               onChange={(e) => {
+                if (readOnly) return
                 const name = e.target.value
                 renameFile(file.id, name)
                 void renameRemote({ id: file.id as Id<"files">, name })
@@ -1005,10 +1102,19 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 </div>
               </>
             ) : null}
-            <Canvas viewportRef={viewportRef} />
+            <Canvas viewportRef={viewportRef} readOnly={readOnly} />
             {!hideChrome ? <CanvasMinimap /> : null}
-            <PresenceLayer fileId={file.id} viewportRef={viewportRef} />
-            <ShapeLocksLayer fileId={file.id} />
+            <PresenceLayer
+              fileId={file.id}
+              viewportRef={viewportRef}
+              onSlotChange={setCollabSlot}
+            />
+            {!readOnly ? <ShapeLocksLayer fileId={file.id} /> : null}
+            {readOnlyReason ? (
+              <div className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-md bg-[#ffb020] px-3 py-1.5 text-[11px] font-semibold text-[#121216] shadow-lg">
+                {readOnlyReason}
+              </div>
+            ) : null}
             <PresentOverlay />
             <InspectOverlay />
           </div>

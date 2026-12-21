@@ -123,7 +123,8 @@ export const release = mutation({
 /**
  * Soft merge: last-writer (local batch) wins for all shapes.
  * Locks are advisory for UI overlays only — they do not block remote edits.
- * Optional ops path applies shape-level CRDT ops on top.
+ * Optional ops path applies shape-level CRDT ops (from Go compact) on remote.
+ * Optional metadata fields keep name/tokens/pages in the same flush.
  */
 export const mergeShapes = mutation({
   args: {
@@ -131,6 +132,12 @@ export const mergeShapes = mutation({
     localShapes: v.any(),
     lockedShapeIds: v.optional(v.array(v.string())),
     ops: v.optional(v.any()),
+    name: v.optional(v.string()),
+    tokens: v.optional(v.any()),
+    prototypeLinks: v.optional(v.any()),
+    pages: v.optional(v.any()),
+    activePageId: v.optional(v.string()),
+    activeBoardId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
@@ -139,31 +146,51 @@ export const mergeShapes = mutation({
 
     const remote = Array.isArray(file.shapes) ? file.shapes : []
     const local = Array.isArray(args.localShapes) ? args.localShapes : []
-    const byId = new Map<string, Record<string, unknown>>()
-
-    for (const s of remote) {
-      if (s && typeof s === "object" && "id" in s) {
-        byId.set(String((s as { id: string }).id), s as Record<string, unknown>)
-      }
-    }
-    // Soft: local always overlays remote (LWW for this flush).
-    for (const s of local) {
-      if (s && typeof s === "object" && "id" in s) {
-        byId.set(String((s as { id: string }).id), s as Record<string, unknown>)
-      }
-    }
-
-    let merged = [...byId.values()]
+    let merged: Record<string, unknown>[]
 
     if (Array.isArray(args.ops) && args.ops.length > 0) {
-      merged = applyOps(merged, args.ops as ShapeOp[])
+      // Op path: apply compacted ops onto remote (Go already compacted client-side).
+      merged = applyOps(remote, args.ops as ShapeOp[])
+    } else {
+      const byId = new Map<string, Record<string, unknown>>()
+      for (const s of remote) {
+        if (s && typeof s === "object" && "id" in s) {
+          byId.set(
+            String((s as { id: string }).id),
+            s as Record<string, unknown>,
+          )
+        }
+      }
+      // Soft LWW: local overlays remote when no ops.
+      for (const s of local) {
+        if (s && typeof s === "object" && "id" in s) {
+          byId.set(
+            String((s as { id: string }).id),
+            s as Record<string, unknown>,
+          )
+        }
+      }
+      merged = [...byId.values()]
     }
 
     const updatedAt = Date.now()
-    await ctx.db.patch(args.fileId, {
+    const patch: Record<string, unknown> = {
       shapes: merged,
       updatedAt,
-    })
+    }
+    if (args.name !== undefined) {
+      patch.name = args.name.trim() || file.name
+    }
+    if (args.tokens !== undefined) patch.tokens = args.tokens
+    if (args.prototypeLinks !== undefined) {
+      patch.prototypeLinks = args.prototypeLinks
+    }
+    if (args.pages !== undefined) patch.pages = args.pages
+    if (args.activePageId !== undefined) patch.activePageId = args.activePageId
+    if (args.activeBoardId !== undefined) {
+      patch.activeBoardId = args.activeBoardId
+    }
+    await ctx.db.patch(args.fileId, patch)
     return { shapes: merged, updatedAt }
   },
 })

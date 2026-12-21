@@ -10,9 +10,11 @@ import { useDesignStore } from "@/store/design-store"
 export function PresenceLayer({
   fileId,
   viewportRef,
+  onSlotChange,
 }: {
   fileId: string
   viewportRef: React.RefObject<HTMLDivElement | null>
+  onSlotChange?: (slot: "editor" | "spectator") => void
 }) {
   const me = useQuery(api.users.me)
   const peers = useQuery(api.presence.list, {
@@ -61,6 +63,7 @@ export function PresenceLayer({
       }).then((res) => {
         setSelfId(res.userId)
         setLimited(Boolean(res.limited))
+        onSlotChange?.(res.slot)
       })
     }
 
@@ -95,6 +98,7 @@ export function PresenceLayer({
     activePageId,
     activeBoardId,
     editingTextId,
+    onSlotChange,
   ])
 
   // Re-broadcast when selection / text edit focus changes.
@@ -112,6 +116,7 @@ export function PresenceLayer({
     }).then((res) => {
       setSelfId(res.userId)
       setLimited(Boolean(res.limited))
+      onSlotChange?.(res.slot)
     })
   }, [
     selectionKey,
@@ -121,6 +126,7 @@ export function PresenceLayer({
     fileId,
     me,
     heartbeat,
+    onSlotChange,
   ])
 
   useEffect(() => {

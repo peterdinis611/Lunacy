@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
 import type { Id } from "@convex/_generated/dataModel"
-import { COLLAB } from "@/lib/collab"
+import { panToWorld } from "@/lib/collab"
 import { useDesignStore } from "@/store/design-store"
 
 export function PresenceLayer({
@@ -25,14 +25,16 @@ export function PresenceLayer({
   const panX = useDesignStore((s) => s.panX)
   const panY = useDesignStore((s) => s.panY)
   const zoom = useDesignStore((s) => s.zoom)
+  const setPan = useDesignStore((s) => s.setPan)
   const selectedId = useDesignStore((s) => s.selectedId)
   const selectedIds = useDesignStore((s) => s.selectedIds)
-  const activePageId = useDesignStore((s) => s.activePageId)
-  const activeBoardId = useDesignStore((s) => s.activeBoardId)
   const editingTextId = useDesignStore((s) => s.editingTextId)
+  const followingPeerId = useDesignStore((s) => s.followingPeerId)
+  const setFollowingPeerId = useDesignStore((s) => s.setFollowingPeerId)
   const file = useDesignStore((s) => s.activeFile())
+  const activePageId = file?.activePageId ?? null
+  const activeBoardId = file?.activeBoardId ?? null
   const [selfId, setSelfId] = useState<string | null>(null)
-  const [limited, setLimited] = useState(false)
   const lastSent = useRef(0)
   const cursor = useRef({ x: 0, y: 0 })
 
@@ -62,7 +64,6 @@ export function PresenceLayer({
         editingTextId: editingTextId ?? null,
       }).then((res) => {
         setSelfId(res.userId)
-        setLimited(Boolean(res.limited))
         onSlotChange?.(res.slot)
       })
     }
@@ -101,7 +102,6 @@ export function PresenceLayer({
     onSlotChange,
   ])
 
-  // Re-broadcast when selection / text edit focus changes.
   useEffect(() => {
     if (!me) return
     void heartbeat({
@@ -115,7 +115,6 @@ export function PresenceLayer({
       editingTextId: editingTextId ?? null,
     }).then((res) => {
       setSelfId(res.userId)
-      setLimited(Boolean(res.limited))
       onSlotChange?.(res.slot)
     })
   }, [
@@ -137,68 +136,118 @@ export function PresenceLayer({
 
   const others = (peers ?? []).filter((p) => p.userId !== selfId)
 
+  // Camera follow: keep the followed peer centered.
+  useEffect(() => {
+    if (!followingPeerId) return
+    const peer = others.find((p) => p.userId === followingPeerId)
+    const vp = viewportRef.current
+    if (!peer || !vp) return
+    if (peer.activePageId && activePageId && peer.activePageId !== activePageId) {
+      return
+    }
+    const next = panToWorld({
+      x: peer.x,
+      y: peer.y,
+      zoom,
+      viewportW: vp.clientWidth,
+      viewportH: vp.clientHeight,
+    })
+    setPan(next.panX, next.panY)
+  }, [followingPeerId, others, zoom, viewportRef, activePageId, setPan])
+
+  useEffect(() => {
+    if (!followingPeerId) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFollowingPeerId(null)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [followingPeerId, setFollowingPeerId])
+
+  const followed = others.find((p) => p.userId === followingPeerId)
+
   return (
     <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-      {others.map((peer) => (
-        <div key={peer.userId}>
-          <div
-            className="absolute"
-            style={{
-              left: peer.x * zoom + panX,
-              top: peer.y * zoom + panY,
-              transform: "translate(-2px, -2px)",
-            }}
-          >
-            <div
-              className="h-3 w-3 rotate-45 rounded-[2px]"
-              style={{ background: peer.color }}
-            />
-            <span
-              className="mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold text-[#121216]"
-              style={{ background: peer.color }}
+      {others.map((peer) => {
+        const samePage =
+          !peer.activePageId ||
+          !activePageId ||
+          peer.activePageId === activePageId
+        if (!samePage) return null
+        return (
+          <div key={peer.userId}>
+            <button
+              type="button"
+              className="collab-cursor"
+              style={{
+                left: peer.x * zoom + panX,
+                top: peer.y * zoom + panY,
+              }}
+              title={`Follow ${peer.name}`}
+              onClick={() =>
+                setFollowingPeerId(
+                  followingPeerId === peer.userId ? null : peer.userId,
+                )
+              }
             >
-              {peer.name}
-              {(peer.slot ?? "editor") === "spectator" ? " · view" : ""}
-            </span>
-          </div>
-
-          {(peer.selectedIds ?? []).map((shapeId) => {
-            const shape = file?.shapes.find((s) => s.id === shapeId)
-            if (!shape) return null
-            const isTextEdit = peer.editingTextId === shapeId
-            return (
-              <div
-                key={`${peer.userId}-${shapeId}`}
-                className="absolute rounded-md border-2"
-                style={{
-                  left: shape.x * zoom + panX,
-                  top: shape.y * zoom + panY,
-                  width: shape.w * zoom,
-                  height: shape.h * zoom,
-                  borderColor: peer.color,
-                  borderStyle: isTextEdit ? "solid" : "dashed",
-                  boxShadow: isTextEdit
-                    ? `0 0 0 1px ${peer.color}55`
-                    : undefined,
-                }}
+              <svg
+                width="14"
+                height="18"
+                viewBox="0 0 14 18"
+                aria-hidden="true"
               >
-                <span
-                  className="absolute -top-5 left-0 max-w-[140px] truncate rounded px-1.5 py-0.5 text-[9px] font-bold text-[#121216]"
-                  style={{ background: peer.color }}
-                >
-                  {isTextEdit ? `${peer.name} · typing` : peer.name}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      ))}
+                <path
+                  d="M1.2 1.1 12.4 8.4c.5.3.3 1-.3 1.1L7.4 10l2.4 5.3c.2.4 0 .9-.4 1.1l-1.3.6c-.4.2-.9 0-1.1-.4L4.6 11.3 1.8 13.6c-.5.4-1.2 0-1.1-.6L.4 1.8c0-.6.6-.9 1.1-.7Z"
+                  fill={peer.color}
+                  stroke="#121216"
+                  strokeWidth="1"
+                />
+              </svg>
+              <span style={{ background: peer.color }}>
+                {peer.name}
+                {(peer.slot ?? "editor") === "spectator" ? " · view" : ""}
+                {peer.editingTextId ? " · typing" : ""}
+              </span>
+            </button>
 
-      {limited && (
-        <div className="absolute top-2 right-2 rounded bg-[#ffb020] px-2 py-0.5 text-[10px] font-semibold text-[#121216]">
-          Soft limit — viewing only ({COLLAB.maxEditors} editors)
+            {(peer.selectedIds ?? []).map((shapeId) => {
+              const shape = file?.shapes.find((s) => s.id === shapeId)
+              if (!shape) return null
+              const isTextEdit = peer.editingTextId === shapeId
+              return (
+                <div
+                  key={`${peer.userId}-${shapeId}`}
+                  className="absolute rounded-md border-2"
+                  style={{
+                    left: shape.x * zoom + panX,
+                    top: shape.y * zoom + panY,
+                    width: shape.w * zoom,
+                    height: shape.h * zoom,
+                    borderColor: peer.color,
+                    borderStyle: isTextEdit ? "solid" : "dashed",
+                    boxShadow: isTextEdit
+                      ? `0 0 0 1px ${peer.color}55`
+                      : undefined,
+                  }}
+                >
+                  <span
+                    className="absolute -top-5 left-0 max-w-[140px] truncate rounded px-1.5 py-0.5 text-[9px] font-bold text-[#121216]"
+                    style={{ background: peer.color }}
+                  >
+                    {isTextEdit ? `${peer.name} · typing` : peer.name}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )
+      })}
+
+      {followed ? (
+        <div className="collab-follow-chip">
+          Following {followed.name} · Esc to stop
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

@@ -98,6 +98,7 @@ export function CanvasMinimap() {
       const zy = Math.round(next.y)
       if (zx !== Math.round(panX) || zy !== Math.round(panY)) {
         setPan(zx, zy)
+        useDesignStore.getState().setFollowingPeerId(null)
       }
       const z = Math.round(next.zoom * 1000) / 1000
       if (Math.abs(z - zoom) > 0.001) {

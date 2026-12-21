@@ -835,7 +835,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
             <button
               type="button"
               title="Undo (⌘Z)"
-              disabled={!canUndo}
+              disabled={readOnly || !canUndo}
               onClick={undo}
               className="editor-icon-btn"
             >
@@ -844,7 +844,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
             <button
               type="button"
               title="Redo (⌘⇧Z)"
-              disabled={!canRedo}
+              disabled={readOnly || !canRedo}
               onClick={redo}
               className="editor-icon-btn"
             >
@@ -912,7 +912,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
               ) : saveState === "error" ? (
                 <>
                   <CloudOff className="size-3" />
-                  Chyba
+                  Error
                 </>
               ) : saveState === "dirty" ? (
                 <>
@@ -926,7 +926,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 </>
               )}
             </span>
-            {!autoRefresh && saveState !== "saved" ? (
+            {!autoRefresh && saveState !== "saved" && !readOnly ? (
               <button
                 type="button"
                 onClick={() => void persistFile()}
@@ -936,6 +936,11 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 <Save className="size-3" />
                 Save
               </button>
+            ) : null}
+            {readOnlyReason ? (
+              <span className="editor-readonly-chip" title={readOnlyReason}>
+                View only
+              </span>
             ) : null}
           </div>
         </div>
@@ -952,6 +957,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
           <CollabRoomBar
             fileId={file.id}
             onOpenShare={() => setShareOpen(true)}
+            viewportRef={viewportRef}
           />
 
           <NotificationsBell />
@@ -1078,11 +1084,23 @@ export function EditorShell({ fileId }: { fileId: string }) {
       )}
 
       <div className="editor-chrome-in-delay relative flex min-h-0 flex-1">
-        {!hideChrome ? <CanvaSidebar onFitBoard={fitBoard} /> : null}
+        {!hideChrome ? (
+          <div className={readOnly ? "editor-readonly-fade" : undefined}>
+            <CanvaSidebar onFitBoard={fitBoard} />
+          </div>
+        ) : null}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {!hideChrome ? <ContextBar /> : null}
-          {!hideChrome ? <LayoutConstraintsBar /> : null}
+          {!hideChrome ? (
+            <div className={readOnly ? "editor-readonly-fade" : undefined}>
+              <ContextBar />
+            </div>
+          ) : null}
+          {!hideChrome ? (
+            <div className={readOnly ? "editor-readonly-fade" : undefined}>
+              <LayoutConstraintsBar />
+            </div>
+          ) : null}
           <div className="relative min-h-0 flex-1">
             {showRulers && board ? (
               <>
@@ -1110,18 +1128,17 @@ export function EditorShell({ fileId }: { fileId: string }) {
               onSlotChange={setCollabSlot}
             />
             {!readOnly ? <ShapeLocksLayer fileId={file.id} /> : null}
-            {readOnlyReason ? (
-              <div className="pointer-events-none absolute top-3 left-1/2 z-40 -translate-x-1/2 rounded-md bg-[#ffb020] px-3 py-1.5 text-[11px] font-semibold text-[#121216] shadow-lg">
-                {readOnlyReason}
-              </div>
-            ) : null}
             <PresentOverlay />
             <InspectOverlay />
           </div>
           {!hideChrome ? <BottomBar onFitBoard={fitBoard} /> : null}
         </div>
 
-        {!hideChrome ? <EditorRightDock /> : null}
+        {!hideChrome ? (
+          <div className={readOnly ? "editor-readonly-fade" : undefined}>
+            <EditorRightDock />
+          </div>
+        ) : null}
       </div>
     </div>
   )

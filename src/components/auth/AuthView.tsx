@@ -310,8 +310,7 @@ export function AuthView({ mode }: { mode: AuthMode }) {
             </svg>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4 font-[family-name:var(--font-plex)] text-[11px] tracking-[0.06em] text-[var(--muted)]">
-            <span>{t.stageFoot}</span>
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--line)] pt-4 font-[family-name:var(--font-plex)] text-[11px] tracking-[0.06em] text-[var(--muted)]">
             <span className="font-variant-numeric tabular-nums text-[var(--fg)]">
               X: {String(coords.x).padStart(3, "0")} &nbsp; Y:{" "}
               {String(coords.y).padStart(3, "0")}
@@ -544,10 +543,6 @@ export function AuthView({ mode }: { mode: AuthMode }) {
                 <ArrowRight className="size-5" />
               </button>
             </form>
-
-            <p className="mt-[18px] font-[family-name:var(--font-plex)] text-[11px] leading-relaxed text-[#7c7c8d]">
-              {t.note}
-            </p>
           </div>
         </section>
       </main>

@@ -56,3 +56,17 @@ export function shouldSnapshot(opts: {
   const idle = opts.idleThresholdMs ?? COLLAB.snapshotIdleMs
   return opts.opsSinceSnapshot >= every || opts.idleMs >= idle
 }
+
+/** Camera pan so a world point sits in the viewport center. */
+export function panToWorld(opts: {
+  x: number
+  y: number
+  zoom: number
+  viewportW: number
+  viewportH: number
+}) {
+  return {
+    panX: Math.round(opts.viewportW / 2 - opts.x * opts.zoom),
+    panY: Math.round(opts.viewportH / 2 - opts.y * opts.zoom),
+  }
+}

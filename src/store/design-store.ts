@@ -32,6 +32,7 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       zoom: 1,
       panX: 80,
       panY: 48,
+      followingPeerId: null,
       snapToGuides: true,
       showGrid: false,
       showRulers: false,
@@ -72,6 +73,7 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
           ],
           activeFileId: file.id,
           selectedId: null,
+          followingPeerId: null,
           selectedIds: [],
           editingTextId: null,
           tool: "select",
@@ -213,6 +215,7 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         get().setZoom(Number((current + delta).toFixed(2)))
       },
       setPan: (panX, panY) => set({ panX, panY }),
+      setFollowingPeerId: (followingPeerId) => set({ followingPeerId }),
       toggleSnap: () => set((s) => ({ snapToGuides: !s.snapToGuides })),
       toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
       toggleRulers: () => set((s) => ({ showRulers: !s.showRulers })),

@@ -144,7 +144,6 @@ export type Dictionary = {
     boardAria: string
     statusRegister: string
     statusLogin: string
-    stageFoot: string
     modeAria: string
     loginTab: string
     registerTab: string
@@ -175,7 +174,6 @@ export type Dictionary = {
     submitLogin: string
     pendingRegister: string
     pendingLogin: string
-    note: string
     specimenRegister: string
     specimenLogin: string
     errorGeneric: string

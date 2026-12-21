@@ -449,6 +449,7 @@ export function Canvas({
         setZoom(zoom + delta)
       } else {
         setPan(panX - e.deltaX, panY - e.deltaY)
+        useDesignStore.getState().setFollowingPeerId(null)
       }
     },
     [zoom, setZoom, panX, panY, setPan, bumpLiveCamera]
@@ -509,6 +510,7 @@ export function Canvas({
       if (panDrag.current) {
         const d = panDrag.current
         setPan(d.px + (e.clientX - d.x), d.py + (e.clientY - d.y))
+        useDesignStore.getState().setFollowingPeerId(null)
         return
       }
 

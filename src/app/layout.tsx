@@ -7,6 +7,7 @@ import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth"
 import { AppProviders } from "@/components/providers/AppProviders"
 import { RegisterSW } from "@/components/pwa/RegisterSW"
 import { PreloadScreen } from "@/components/preload"
+import { ScrollToTop } from "@/components/ui/ScrollToTop"
 import "./globals.css"
 
 const outfit = Outfit({
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </ConvexAuthNextjsServerProvider>
         </Suspense>
         <RegisterSW />
+        <ScrollToTop />
       </body>
     </html>
   )

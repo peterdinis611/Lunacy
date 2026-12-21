@@ -21,6 +21,7 @@ export type DesignStore = {
   zoom: number
   panX: number
   panY: number
+  followingPeerId: string | null
   snapToGuides: boolean
   showGrid: boolean
   showRulers: boolean
@@ -49,6 +50,7 @@ export type DesignStore = {
   setZoom: (zoom: number) => void
   zoomBy: (delta: number) => void
   setPan: (x: number, y: number) => void
+  setFollowingPeerId: (id: string | null) => void
   toggleSnap: () => void
   toggleGrid: () => void
   toggleRulers: () => void

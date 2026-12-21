@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
 import type { Id } from "@convex/_generated/dataModel"
@@ -14,6 +14,9 @@ import { useDesignStore } from "@/store/design-store"
  */
 export function ShapeLocksLayer({ fileId }: { fileId: string }) {
   const locks = useQuery(api.locks.list, { fileId: fileId as Id<"files"> })
+  const peers = useQuery(api.presence.list, {
+    fileId: fileId as Id<"files">,
+  })
   const claim = useMutation(api.locks.claim)
   const heartbeat = useMutation(api.locks.heartbeat)
   const release = useMutation(api.locks.release)
@@ -26,7 +29,6 @@ export function ShapeLocksLayer({ fileId }: { fileId: string }) {
   const panY = useDesignStore((s) => s.panY)
   const [warn, setWarn] = useState<string | null>(null)
 
-  // Soft claim on selection; stronger claim while editing text.
   const focusId =
     COLLAB.textEditLock && editingTextId ? editingTextId : selectedId
 
@@ -53,7 +55,6 @@ export function ShapeLocksLayer({ fileId }: { fileId: string }) {
     return () => {
       alive = false
       window.clearInterval(timer)
-      // Keep claim while typing; release when focus leaves the shape.
       if (!editingTextId || editingTextId !== focusId) {
         void release({
           fileId: fileId as Id<"files">,
@@ -74,6 +75,17 @@ export function ShapeLocksLayer({ fileId }: { fileId: string }) {
   }, [editingTextId, fileId, release])
 
   const mine = me?.id
+  const peerById = useMemo(() => {
+    const map = new Map<string, { color: string; selectedIds: string[] }>()
+    for (const p of peers ?? []) {
+      map.set(p.userId, {
+        color: p.color,
+        selectedIds: p.selectedIds ?? [],
+      })
+    }
+    return map
+  }, [peers])
+
   const others = (locks ?? []).filter((l) => l.userId !== mine)
 
   return (
@@ -81,6 +93,10 @@ export function ShapeLocksLayer({ fileId }: { fileId: string }) {
       {others.map((lock) => {
         const shape = file?.shapes.find((s) => s.id === lock.shapeId)
         if (!shape) return null
+        const peer = peerById.get(lock.userId)
+        // Presence already outlines selected shapes — skip a second box.
+        if (peer?.selectedIds.includes(lock.shapeId)) return null
+        const color = peer?.color ?? "#38bdf8"
         return (
           <div
             key={lock.shapeId}
@@ -90,19 +106,20 @@ export function ShapeLocksLayer({ fileId }: { fileId: string }) {
               top: shape.y * zoom + panY,
               width: shape.w * zoom,
               height: shape.h * zoom,
-              borderColor: "#38bdf8",
+              borderColor: color,
             }}
           >
-            <span className="absolute -top-5 left-0 rounded bg-[#38bdf8] px-1.5 py-0.5 text-[9px] font-bold text-[#121216]">
-              {lock.userName} · soft
+            <span
+              className="absolute -top-5 left-0 rounded px-1.5 py-0.5 text-[9px] font-bold text-[#121216]"
+              style={{ background: color }}
+            >
+              {lock.userName} · editing
             </span>
           </div>
         )
       })}
       {warn && (
-        <div className="absolute bottom-3 left-1/2 z-40 -translate-x-1/2 rounded-md bg-[#ffb020] px-3 py-1.5 text-[11px] font-semibold text-[#121216] shadow-lg">
-          {warn}
-        </div>
+        <div className="collab-follow-chip is-warn">{warn}</div>
       )}
     </div>
   )

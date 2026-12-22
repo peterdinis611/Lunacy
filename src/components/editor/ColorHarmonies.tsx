@@ -25,6 +25,10 @@ export function ColorHarmonies({
   const removeAsset = useMutation(api.assets.remove)
   const addShape = useDesignStore((s) => s.addShape)
   const importPaletteAsTokens = useDesignStore((s) => s.importPaletteAsTokens)
+  const file = useDesignStore((s) => s.activeFile())
+  const orgs = useConvexQuery(api.orgs.listMine)
+  const setDefaultTokens = useMutation(api.orgs.setDefaultTokens)
+  const teamOrgId = file?.orgId ?? orgs?.[0]?.id
 
   const { data, isFetching } = useQuery({
     queryKey: ["color-harmonies", deferredSeed],
@@ -115,6 +119,40 @@ export function ColorHarmonies({
             Save current
           </button>
         </div>
+        {teamOrgId ? (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                void createAsset({
+                  kind: "palette",
+                  name: `Team palette ${palettes.length + 1}`,
+                  orgId: teamOrgId as Id<"orgs">,
+                  data: {
+                    colors: (data?.harmonies?.[0]?.colors ?? [])
+                      .map((c) => c.hex)
+                      .slice(0, 5),
+                  },
+                })
+              }
+              className="rounded-md border border-[var(--line)] px-2 py-0.5 text-[10px] hover:border-[var(--accent)]/50"
+            >
+              Save to team kit
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void setDefaultTokens({
+                  orgId: teamOrgId as Id<"orgs">,
+                  tokens: file?.tokens ?? [],
+                })
+              }
+              className="rounded-md border border-[var(--line)] px-2 py-0.5 text-[10px] hover:border-[var(--accent)]/50"
+            >
+              Use file tokens as team default
+            </button>
+          </div>
+        ) : null}
         <div className="space-y-2">
           {palettes.map((asset) => {
             const data = asset.data as { colors?: string[] }

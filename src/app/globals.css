@@ -604,6 +604,142 @@ textarea {
   transform: translateY(-2px);
 }
 
+.dash-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.dash-search {
+  display: flex;
+  min-width: min(100%, 280px);
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 0 12px;
+  color: var(--muted);
+}
+
+.dash-search input {
+  height: 40px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font-size: 13px;
+  outline: none;
+}
+
+.dash-views {
+  display: flex;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 4px;
+}
+
+.dash-views button {
+  border-radius: 8px;
+  padding: 7px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dash-views button.is-on {
+  background: var(--accent);
+  color: #121216;
+  font-weight: 700;
+}
+
+.dash-library-grid {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 900px) {
+  .dash-library-grid {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+.dash-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dash-folders-kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-plex), monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dash-folders > button,
+.dash-folder-row button:first-child,
+.dash-folder-new {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dash-folders > button.is-on,
+.dash-folder-row button.is-on {
+  background: var(--panel-2);
+  color: var(--fg);
+}
+
+.dash-folder-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.dash-folder-row button:not(:first-child) {
+  padding: 6px;
+  color: var(--muted);
+}
+
+.dash-folder-create input,
+.dash-move {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.dash-folder-create input {
+  height: 36px;
+  padding: 0 10px;
+}
+
+.dash-move {
+  height: 30px;
+  padding: 0 8px;
+}
+
+.dash-thumb-svg,
+.dash-thumb-svg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* Editor chrome */
 /* Editor top bar — industrial studio chrome */
 .editor-top {

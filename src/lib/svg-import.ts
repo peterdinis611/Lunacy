@@ -1,4 +1,5 @@
 import { nanoid } from "nanoid"
+import { pathBounds } from "./path-geometry"
 import type { Shape } from "./types"
 
 function attr(el: Element, name: string, fallback = 0) {
@@ -89,20 +90,22 @@ export function importSvgMarkup(svgText: string): Omit<Shape, "id">[] {
       })
     } else if (tag === "path") {
       const d = el.getAttribute("d") || ""
+      const box = pathBounds(d)
       out.push({
         type: "path",
         name: el.getAttribute("id") || "SVG Path",
-        x: 0,
-        y: 0,
-        w: 200,
-        h: 200,
+        x: box.x,
+        y: box.y,
+        w: box.w,
+        h: box.h,
         fill: colorOf(el, "fill", "#a855f7"),
         stroke: colorOf(el, "stroke", "transparent"),
         strokeWidth: attr(el, "stroke-width", 0),
         radius: 0,
         opacity: 1,
         pathData: d,
-        booleanFillRule: "nonzero",
+        booleanFillRule:
+          el.getAttribute("fill-rule") === "evenodd" ? "evenodd" : "nonzero",
       })
     } else if (tag === "image") {
       const href =

@@ -119,6 +119,26 @@ export type Dictionary = {
     emptyHint: string
     emptyCanvas: string
     deleteFile: string
+    restoreFile: string
+    deleteForever: string
+    starFile: string
+    unstarFile: string
+    searchPlaceholder: string
+    recent: string
+    starred: string
+    trash: string
+    folders: string
+    allFiles: string
+    newFolder: string
+    folderName: string
+    renameFolder: string
+    deleteFolder: string
+    moveToFolder: string
+    noFolder: string
+    emptySearch: string
+    emptyStarred: string
+    emptyTrash: string
+    emptyFolder: string
     designName: string
     footer: string
     justNow: string

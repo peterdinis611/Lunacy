@@ -51,20 +51,40 @@ export type BlendMode =
 
 export type TokenKind = "color" | "spacing" | "font" | "radius"
 
+export type TokenMode = "light" | "dark"
+
 export type DesignToken = {
   id: string
   name: string
   kind: TokenKind
   value: string
+  valueDark?: string
 }
 
 export type LayoutMode = "none" | "horizontal" | "vertical"
+
+export type LayoutSizing = "fixed" | "hug" | "fill"
 
 export type AutoLayout = {
   mode: LayoutMode
   gap: number
   padding: number
   align: "start" | "center" | "end" | "stretch"
+  wrap?: boolean
+  primarySizing?: LayoutSizing
+  counterSizing?: LayoutSizing
+}
+
+export type SizeLimits = {
+  minW?: number
+  minH?: number
+  maxW?: number
+  maxH?: number
+}
+
+export type ChildSizing = {
+  w?: LayoutSizing
+  h?: LayoutSizing
 }
 
 export type Constraints = {
@@ -76,11 +96,14 @@ export type Constraints = {
   centerY?: boolean
 }
 
+export type PrototypeTrigger = "click" | "hover" | "delay"
+
 export type PrototypeLink = {
   id: string
   fromShapeId: string
   toShapeId: string
-  trigger: "click"
+  trigger: PrototypeTrigger
+  delayMs?: number
   label?: string
 }
 
@@ -89,6 +112,8 @@ export type PathPoint = {
   y: number
   cx?: number
   cy?: number
+  cx2?: number
+  cy2?: number
   kind?: "line" | "curve"
 }
 
@@ -156,6 +181,8 @@ export type Shape = {
   radiusToken?: string
   spacingToken?: string
   layout?: AutoLayout
+  layoutSizing?: ChildSizing
+  sizeLimits?: SizeLimits
   constraints?: Constraints
   exportSlice?: boolean
   exportName?: string
@@ -190,6 +217,7 @@ export type DesignFile = {
   tokens?: DesignToken[]
   prototypeLinks?: PrototypeLink[]
   orgId?: string
+  tokenMode?: TokenMode
   activeBreakpoint?: BreakpointId
   /** Explicit page tree (migrated from legacy multi-board frames). */
   pages?: DesignPage[]

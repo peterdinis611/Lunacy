@@ -15,6 +15,7 @@ import type { Shape } from "@/lib/types"
 import { distanceBetween } from "@/lib/path-geometry"
 import { cameraWorldRect, cullShapes } from "@/lib/scene-graph"
 import { shapesOnPage } from "@/lib/pages"
+import { PathEditHandles } from "./PathEditHandles"
 
 function shapeFilters(shape: Shape) {
   return [
@@ -975,6 +976,10 @@ export function Canvas({
             </div>
           )
         })}
+
+        {selectedShape?.type === "path" && !previewMode && (
+          <PathEditHandles shape={selectedShape} zoom={zoom} />
+        )}
 
         {/* Floating Canva Mini Action Bar above selected element */}
         {selectedShape && selectedShape.type !== "frame" && !editingTextId && !previewMode && (

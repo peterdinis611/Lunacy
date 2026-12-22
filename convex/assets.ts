@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { mutation, query } from "./_generated/server"
+import type { Id } from "./_generated/dataModel"
 
 async function requireUser(ctx: {
   auth: Parameters<typeof getAuthUserId>[0]["auth"]
@@ -18,41 +19,61 @@ const kindValidator = v.union(
   v.literal("token"),
 )
 
+function mapAsset(row: {
+  _id: Id<"assets">
+  kind: "palette" | "font" | "logo" | "token"
+  name: string
+  data: unknown
+  createdAt: number
+  orgId?: Id<"orgs">
+}) {
+  return {
+    id: row._id,
+    kind: row.kind,
+    name: row.name,
+    data: row.data,
+    createdAt: row.createdAt,
+    orgId: row.orgId,
+  }
+}
+
 export const list = query({
   args: { kind: v.optional(kindValidator) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return []
-    if (args.kind) {
-      return await ctx.db
+
+    const personal = args.kind
+      ? await ctx.db
+          .query("assets")
+          .withIndex("by_user_kind", (q) =>
+            q.eq("userId", userId).eq("kind", args.kind!),
+          )
+          .collect()
+      : (await ctx.db.query("assets").collect()).filter(
+          (row) => row.userId === userId && !row.orgId,
+        )
+
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect()
+    const orgRows = []
+    for (const membership of memberships) {
+      const rows = await ctx.db
         .query("assets")
-        .withIndex("by_user_kind", (q) =>
-          q.eq("userId", userId).eq("kind", args.kind!),
-        )
+        .withIndex("by_org", (q) => q.eq("orgId", membership.orgId))
         .collect()
-        .then((rows) =>
-          rows
-            .map((row) => ({
-              id: row._id,
-              kind: row.kind,
-              name: row.name,
-              data: row.data,
-              createdAt: row.createdAt,
-            }))
-            .sort((a, b) => b.createdAt - a.createdAt),
-        )
+      orgRows.push(
+        ...rows.filter((row) => (args.kind ? row.kind === args.kind : true)),
+      )
     }
-    const rows = await ctx.db.query("assets").collect()
-    return rows
-      .filter((row) => row.userId === userId)
-      .map((row) => ({
-        id: row._id,
-        kind: row.kind,
-        name: row.name,
-        data: row.data,
-        createdAt: row.createdAt,
-      }))
-      .sort((a, b) => b.createdAt - a.createdAt)
+
+    const map = new Map<string, ReturnType<typeof mapAsset>>()
+    for (const row of [...personal.filter((r) => !r.orgId), ...orgRows]) {
+      map.set(row._id, mapAsset(row))
+    }
+    return [...map.values()].sort((a, b) => b.createdAt - a.createdAt)
   },
 })
 
@@ -61,11 +82,24 @@ export const create = mutation({
     kind: kindValidator,
     name: v.string(),
     data: v.any(),
+    orgId: v.optional(v.id("orgs")),
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
+    if (args.orgId) {
+      const membership = await ctx.db
+        .query("memberships")
+        .withIndex("by_org_user", (q) =>
+          q.eq("orgId", args.orgId!).eq("userId", userId),
+        )
+        .unique()
+      if (!membership || membership.role === "viewer") {
+        throw new Error("Not allowed to save team assets")
+      }
+    }
     return await ctx.db.insert("assets", {
       userId,
+      orgId: args.orgId,
       kind: args.kind,
       name: args.name.trim() || "Asset",
       data: args.data,
@@ -79,7 +113,20 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
     const row = await ctx.db.get(args.id)
-    if (!row || row.userId !== userId) throw new Error("Asset not found")
+    if (!row) throw new Error("Asset not found")
+    if (row.orgId) {
+      const membership = await ctx.db
+        .query("memberships")
+        .withIndex("by_org_user", (q) =>
+          q.eq("orgId", row.orgId!).eq("userId", userId),
+        )
+        .unique()
+      if (!membership || membership.role === "viewer") {
+        throw new Error("Asset not found")
+      }
+    } else if (row.userId !== userId) {
+      throw new Error("Asset not found")
+    }
     await ctx.db.delete(args.id)
     return null
   },

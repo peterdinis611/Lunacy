@@ -130,7 +130,9 @@ export type DesignStore = {
     name: string
     kind: TokenKind
     value: string
+    valueDark?: string
   }) => void
+  setTokenMode: (mode: "light" | "dark") => void
   removeDesignToken: (id: string) => void
   importPaletteAsTokens: (name: string, colors: string[]) => void
   bindShapeToken: (
@@ -150,7 +152,13 @@ export type DesignStore = {
     replace: string
   }) => number
 
-  addPrototypeLink: (fromShapeId: string, toShapeId: string, label?: string) => string
+  addPrototypeLink: (
+    fromShapeId: string,
+    toShapeId: string,
+    label?: string,
+    trigger?: "click" | "hover" | "delay",
+    delayMs?: number,
+  ) => string
   removePrototypeLink: (id: string) => void
   setPresentMode: (on: boolean) => void
   presentMode: boolean
@@ -166,7 +174,15 @@ export type DesignStore = {
   updatePathPoint: (
     shapeId: string,
     index: number,
-    point: { x: number; y: number; cx?: number; cy?: number },
+    point: {
+      x: number
+      y: number
+      cx?: number
+      cy?: number
+      cx2?: number
+      cy2?: number
+      kind?: "line" | "curve"
+    },
   ) => void
   setActiveBreakpoint: (bp: string) => void
   addBreakpointFrame: (bp: "desktop" | "tablet" | "mobile") => string

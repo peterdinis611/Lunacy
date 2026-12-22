@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { booleanCompoundPath, pointsToPath, rectPath } from "@/lib/path-geometry"
+import {
+  booleanCompoundPath,
+  pathBounds,
+  pointsToPath,
+  rectPath,
+} from "@/lib/path-geometry"
 import type { Shape } from "@/lib/types"
 
 describe("path-geometry", () => {
@@ -8,6 +13,19 @@ describe("path-geometry", () => {
     expect(pointsToPath([{ x: 0, y: 0 }, { x: 10, y: 10 }], true)).toBe(
       "M0 0L10 10Z",
     )
+    expect(
+      pointsToPath(
+        [
+          { x: 0, y: 0, cx2: 4, cy2: 0, kind: "curve" },
+          { x: 10, y: 10, cx: 8, cy: 12, kind: "curve" },
+        ],
+        false,
+      ),
+    ).toBe("M0 0C4 0 8 12 10 10")
+  })
+
+  it("measures path bounds from coordinates", () => {
+    expect(pathBounds("M10 20 L40 50")).toEqual({ x: 10, y: 20, w: 30, h: 30 })
   })
 
   it("compounds boolean paths", () => {

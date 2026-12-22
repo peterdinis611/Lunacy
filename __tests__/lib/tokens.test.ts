@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { resolveShapePaint, tokensFromPalette, upsertToken } from "@/lib/tokens"
+import {
+  resolveShapePaint,
+  tokensFromPalette,
+  tokensToCss,
+  upsertToken,
+} from "@/lib/tokens"
 import type { Shape } from "@/lib/types"
 
 describe("tokens", () => {
@@ -28,5 +33,25 @@ describe("tokens", () => {
       value: "16",
     })
     expect(tokens[0]!.value).toBe("16")
+  })
+
+  it("resolves dark token values and emits CSS variables", () => {
+    const tokens = [
+      {
+        id: "t1",
+        name: "brand/accent",
+        kind: "color" as const,
+        value: "#112233",
+        valueDark: "#abcdef",
+      },
+    ]
+    const shape = {
+      fill: "#000000",
+      stroke: "transparent",
+      radius: 0,
+      fillToken: "t1",
+    } as Shape
+    expect(resolveShapePaint(shape, tokens, "dark").fill).toBe("#abcdef")
+    expect(tokensToCss(tokens, "light")).toContain("--brand-accent: #112233;")
   })
 })

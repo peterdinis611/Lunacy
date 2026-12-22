@@ -122,7 +122,7 @@ export function EditorMenu({
   onComments: () => void
   onTeams: () => void
   onExportExtra: (
-    kind: "pdf" | "batch" | "slices" | "css" | "tailwind",
+    kind: "pdf" | "batch" | "slices" | "css" | "tailwind" | "tokens",
   ) => void
   onPresent: () => void
   onExportPack: () => void
@@ -345,6 +345,11 @@ export function EditorMenu({
             type: "item",
             label: "Copy Tailwind snippet",
             onSelect: () => onExportExtra("tailwind"),
+          },
+          {
+            type: "item",
+            label: "Copy token CSS variables",
+            onSelect: () => onExportExtra("tokens"),
           },
           {
             type: "item",

@@ -3,9 +3,12 @@ import type { Shape } from "./types"
 export type PathPoint = {
   x: number
   y: number
-  /** Optional cubic bezier handle (absolute). */
+  /** Incoming / quadratic handle. */
   cx?: number
   cy?: number
+  /** Outgoing cubic handle. */
+  cx2?: number
+  cy2?: number
   kind?: "line" | "curve"
 }
 
@@ -38,23 +41,88 @@ export function pointsToPath(points: PathPoint[], closed = true): string {
   if (points.length === 0) return ""
   const [first, ...rest] = points
   let d = `M${first!.x} ${first!.y}`
+  let prev = first!
   for (const p of rest) {
-    if (p.kind === "curve" && p.cx != null && p.cy != null) {
+    const cubic =
+      p.kind === "curve" &&
+      prev.cx2 != null &&
+      prev.cy2 != null &&
+      p.cx != null &&
+      p.cy != null
+    if (cubic) {
+      d += `C${prev.cx2} ${prev.cy2} ${p.cx} ${p.cy} ${p.x} ${p.y}`
+    } else if (p.kind === "curve" && p.cx != null && p.cy != null) {
       d += `Q${p.cx} ${p.cy} ${p.x} ${p.y}`
     } else {
       d += `L${p.x} ${p.y}`
     }
+    prev = p
   }
-  if (closed) d += "Z"
+  if (closed && points.length > 1) {
+    const start = points[0]!
+    const last = points[points.length - 1]!
+    if (
+      last.kind === "curve" &&
+      last.cx2 != null &&
+      last.cy2 != null &&
+      start.cx != null &&
+      start.cy != null
+    ) {
+      d += `C${last.cx2} ${last.cy2} ${start.cx} ${start.cy} ${start.x} ${start.y}`
+    }
+    d += "Z"
+  } else if (closed) {
+    d += "Z"
+  }
   return d
+}
+
+export function pathBounds(d: string): { x: number; y: number; w: number; h: number } {
+  const nums = [...d.matchAll(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)].map((m) => Number(m[0]))
+  if (nums.length < 2) return { x: 0, y: 0, w: 8, h: 8 }
+  const xs: number[] = []
+  const ys: number[] = []
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    xs.push(nums[i]!)
+    ys.push(nums[i + 1]!)
+  }
+  const minX = Math.min(...xs)
+  const minY = Math.min(...ys)
+  const maxX = Math.max(...xs)
+  const maxY = Math.max(...ys)
+  return {
+    x: minX,
+    y: minY,
+    w: Math.max(8, maxX - minX),
+    h: Math.max(8, maxY - minY),
+  }
+}
+
+export function boundsOfPoints(points: PathPoint[]) {
+  if (points.length === 0) return { x: 0, y: 0, w: 8, h: 8 }
+  const xs = points.flatMap((p) => [p.x, p.cx, p.cx2].filter((n): n is number => n != null))
+  const ys = points.flatMap((p) => [p.y, p.cy, p.cy2].filter((n): n is number => n != null))
+  const minX = Math.min(...xs)
+  const minY = Math.min(...ys)
+  return {
+    x: minX,
+    y: minY,
+    w: Math.max(8, Math.max(...xs) - minX),
+    h: Math.max(8, Math.max(...ys) - minY),
+  }
 }
 
 /** Translate local path into board space for combining multiple shapes. */
 export function translatePath(d: string, dx: number, dy: number): string {
   return d.replace(
-    /([MLQ])\s*(-?[\d.]+)\s+(-?[\d.]+)/gi,
-    (_, cmd: string, x: string, y: string) =>
-      `${cmd}${Number(x) + dx} ${Number(y) + dy}`,
+    /([MLQC])([^MLQCZ]*)/gi,
+    (_, cmd: string, rest: string) => {
+      const nums = [...rest.matchAll(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)].map((m) =>
+        Number(m[0]),
+      )
+      const shifted = nums.map((n, i) => n + (i % 2 === 0 ? dx : dy))
+      return `${cmd}${shifted.join(" ")}`
+    },
   )
 }
 

@@ -10,6 +10,7 @@ export function LayoutConstraintsBar() {
   const setInstanceOverride = useDesignStore((s) => s.setInstanceOverride)
   const setVariant = useDesignStore((s) => s.setVariant)
   const updateShape = useDesignStore((s) => s.updateShape)
+  const reflowAutoLayout = useDesignStore((s) => s.reflowAutoLayout)
 
   if (!shape) return null
 
@@ -61,8 +62,110 @@ export function LayoutConstraintsBar() {
                   className="h-7 w-14 rounded border border-[var(--line)] bg-[var(--ink)] px-1"
                 />
               </label>
+              <label className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={Boolean(shape.layout.wrap)}
+                  onChange={(e) =>
+                    setAutoLayout(shape.id, { wrap: e.target.checked })
+                  }
+                />
+                Wrap
+              </label>
+              <select
+                value={shape.layout.primarySizing ?? "fixed"}
+                onChange={(e) =>
+                  setAutoLayout(shape.id, {
+                    primarySizing: e.target.value as "fixed" | "hug" | "fill",
+                  })
+                }
+                className="h-7 rounded border border-[var(--line)] bg-[var(--ink)] px-1.5"
+                title="Primary sizing"
+              >
+                <option value="fixed">Fixed</option>
+                <option value="hug">Hug</option>
+              </select>
+              <select
+                value={shape.layout.counterSizing ?? "fixed"}
+                onChange={(e) =>
+                  setAutoLayout(shape.id, {
+                    counterSizing: e.target.value as "fixed" | "hug" | "fill",
+                  })
+                }
+                className="h-7 rounded border border-[var(--line)] bg-[var(--ink)] px-1.5"
+                title="Counter sizing"
+              >
+                <option value="fixed">Fixed</option>
+                <option value="hug">Hug</option>
+              </select>
             </>
           )}
+        </>
+      )}
+
+      {!isFrame && (
+        <>
+          <span className="font-mono text-[9px] uppercase text-[var(--muted)]">
+            Size
+          </span>
+          <select
+            value={shape.layoutSizing?.w ?? "fixed"}
+            onChange={(e) => {
+              updateShape(
+                shape.id,
+                {
+                  layoutSizing: {
+                    ...(shape.layoutSizing ?? {}),
+                    w: e.target.value as "fixed" | "hug" | "fill",
+                  },
+                },
+                true,
+              )
+              reflowAutoLayout()
+            }}
+            className="h-7 rounded border border-[var(--line)] bg-[var(--ink)] px-1.5"
+          >
+            <option value="fixed">W fixed</option>
+            <option value="fill">W fill</option>
+          </select>
+          <select
+            value={shape.layoutSizing?.h ?? "fixed"}
+            onChange={(e) => {
+              updateShape(
+                shape.id,
+                {
+                  layoutSizing: {
+                    ...(shape.layoutSizing ?? {}),
+                    h: e.target.value as "fixed" | "hug" | "fill",
+                  },
+                },
+                true,
+              )
+              reflowAutoLayout()
+            }}
+            className="h-7 rounded border border-[var(--line)] bg-[var(--ink)] px-1.5"
+          >
+            <option value="fixed">H fixed</option>
+            <option value="fill">H fill</option>
+          </select>
+          <input
+            type="number"
+            placeholder="min W"
+            value={shape.sizeLimits?.minW ?? ""}
+            onChange={(e) =>
+              updateShape(
+                shape.id,
+                {
+                  sizeLimits: {
+                    ...(shape.sizeLimits ?? {}),
+                    minW: e.target.value ? Number(e.target.value) : undefined,
+                  },
+                },
+                true,
+              )
+            }
+            className="h-7 w-14 rounded border border-[var(--line)] bg-[var(--ink)] px-1"
+          />
         </>
       )}
 

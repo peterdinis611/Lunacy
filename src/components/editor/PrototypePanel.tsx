@@ -1,7 +1,9 @@
 "use client"
 
+import { useState } from "react"
 import { Play, Trash2 } from "lucide-react"
 import { useDesignStore } from "@/store/design-store"
+import type { PrototypeTrigger } from "@/lib/types"
 
 export function PrototypePanel() {
   const file = useDesignStore((s) => s.activeFile())
@@ -10,12 +12,14 @@ export function PrototypePanel() {
   const removePrototypeLink = useDesignStore((s) => s.removePrototypeLink)
   const setPresentMode = useDesignStore((s) => s.setPresentMode)
   const links = file?.prototypeLinks ?? []
-  const shapes = (file?.shapes ?? []).filter((s) => s.type !== "frame")
+  const shapes = file?.shapes ?? []
+  const [trigger, setTrigger] = useState<PrototypeTrigger>("click")
+  const [delayMs, setDelayMs] = useState(800)
 
   return (
     <div className="space-y-4 p-1">
       <p className="text-[11px] text-[var(--muted)]">
-        Link a selected layer to another layer. Present mode follows click hotspots.
+        Link a selected layer to another layer or board. Present follows click, hover, and delay.
       </p>
 
       <button
@@ -28,30 +32,60 @@ export function PrototypePanel() {
       </button>
 
       {selectedId && (
-        <label className="block space-y-1.5">
-          <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-            Link selection →
-          </span>
-          <select
-            defaultValue=""
-            onChange={(e) => {
-              const to = e.target.value
-              if (!to || !selectedId) return
-              addPrototypeLink(selectedId, to)
-              e.target.value = ""
-            }}
-            className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs"
-          >
-            <option value="">Choose target…</option>
-            {shapes
-              .filter((s) => s.id !== selectedId)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <div className="space-y-2">
+          <label className="block space-y-1.5">
+            <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+              Trigger
+            </span>
+            <select
+              value={trigger}
+              onChange={(e) => setTrigger(e.target.value as PrototypeTrigger)}
+              className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs"
+            >
+              <option value="click">Click</option>
+              <option value="hover">Hover</option>
+              <option value="delay">Delay</option>
+            </select>
+          </label>
+          {trigger === "delay" && (
+            <label className="block space-y-1.5">
+              <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+                Delay ms
+              </span>
+              <input
+                type="number"
+                min={100}
+                value={delayMs}
+                onChange={(e) => setDelayMs(Number(e.target.value) || 800)}
+                className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs"
+              />
+            </label>
+          )}
+          <label className="block space-y-1.5">
+            <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+              Link selection →
+            </span>
+            <select
+              defaultValue=""
+              onChange={(e) => {
+                const to = e.target.value
+                if (!to || !selectedId) return
+                addPrototypeLink(selectedId, to, undefined, trigger, delayMs)
+                e.target.value = ""
+              }}
+              className="h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs"
+            >
+              <option value="">Choose target…</option>
+              {shapes
+                .filter((s) => s.id !== selectedId)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.type === "frame" ? `Board · ${s.name}` : s.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
       )}
 
       <ul className="space-y-2">
@@ -65,6 +99,10 @@ export function PrototypePanel() {
             >
               <span className="min-w-0 flex-1 truncate">
                 {from} → {to}
+                <span className="ml-1 font-mono text-[10px] text-[var(--muted)]">
+                  {link.trigger}
+                  {link.trigger === "delay" ? ` ${link.delayMs ?? 800}ms` : ""}
+                </span>
               </span>
               <button
                 type="button"

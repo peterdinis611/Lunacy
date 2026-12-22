@@ -15,6 +15,7 @@ export default defineSchema({
     name: v.string(),
     createdBy: v.id("users"),
     createdAt: v.number(),
+    defaultTokens: v.optional(v.any()),
   }).index("by_creator", ["createdBy"]),
   memberships: defineTable({
     orgId: v.id("orgs"),
@@ -36,10 +37,27 @@ export default defineSchema({
     activePageId: v.optional(v.string()),
     activeBoardId: v.optional(v.string()),
     orgId: v.optional(v.id("orgs")),
+    folderId: v.optional(v.id("folders")),
+    deletedAt: v.optional(v.number()),
+    tokenMode: v.optional(v.union(v.literal("light"), v.literal("dark"))),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])
-    .index("by_org", ["orgId"]),
+    .index("by_org", ["orgId"])
+    .index("by_folder", ["folderId"]),
+  folders: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
+  fileStars: defineTable({
+    userId: v.id("users"),
+    fileId: v.id("files"),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_file", ["fileId"])
+    .index("by_user_file", ["userId", "fileId"]),
   fileMembers: defineTable({
     fileId: v.id("files"),
     userId: v.id("users"),
@@ -68,6 +86,7 @@ export default defineSchema({
   }).index("by_file", ["fileId", "createdAt"]),
   assets: defineTable({
     userId: v.id("users"),
+    orgId: v.optional(v.id("orgs")),
     kind: v.union(
       v.literal("palette"),
       v.literal("font"),
@@ -77,7 +96,9 @@ export default defineSchema({
     name: v.string(),
     data: v.any(),
     createdAt: v.number(),
-  }).index("by_user_kind", ["userId", "kind"]),
+  })
+    .index("by_user_kind", ["userId", "kind"])
+    .index("by_org", ["orgId"]),
   presence: defineTable({
     fileId: v.id("files"),
     userId: v.string(),

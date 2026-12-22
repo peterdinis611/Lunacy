@@ -1,6 +1,6 @@
 import type { DesignFile, Shape } from "./types"
 import { buildBoardSvg, exportFilePng, exportFileSvg } from "./export-board"
-import { resolveShapePaint } from "./tokens"
+import { resolveShapePaint, tokensToCss } from "./tokens"
 
 function slug(name: string) {
   return name
@@ -19,10 +19,14 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export function selectionToCss(shapes: Shape[], tokens?: DesignFile["tokens"]): string {
+export function selectionToCss(
+  shapes: Shape[],
+  tokens?: DesignFile["tokens"],
+  mode?: DesignFile["tokenMode"],
+): string {
   return shapes
     .map((s) => {
-      const paint = resolveShapePaint(s, tokens)
+      const paint = resolveShapePaint(s, tokens, mode ?? "light")
       const lines = [
         `/* ${s.name} */`,
         `.layer-${slug(s.name)} {`,
@@ -44,10 +48,14 @@ export function selectionToCss(shapes: Shape[], tokens?: DesignFile["tokens"]): 
     .join("\n\n")
 }
 
-export function selectionToTailwind(shapes: Shape[], tokens?: DesignFile["tokens"]): string {
+export function selectionToTailwind(
+  shapes: Shape[],
+  tokens?: DesignFile["tokens"],
+  mode?: DesignFile["tokenMode"],
+): string {
   return shapes
     .map((s) => {
-      const paint = resolveShapePaint(s, tokens)
+      const paint = resolveShapePaint(s, tokens, mode ?? "light")
       const classes = [
         `w-[${Math.round(s.w)}px]`,
         `h-[${Math.round(s.h)}px]`,
@@ -96,16 +104,26 @@ export async function exportNamedSlices(file: DesignFile) {
 
 export async function copyCssSnippet(file: DesignFile, shapeIds: string[]) {
   const shapes = file.shapes.filter((s) => shapeIds.includes(s.id))
-  const css = selectionToCss(shapes, file.tokens)
+  const css = selectionToCss(shapes, file.tokens, file.tokenMode)
   await navigator.clipboard.writeText(css)
   return css
 }
 
 export async function copyTailwindSnippet(file: DesignFile, shapeIds: string[]) {
   const shapes = file.shapes.filter((s) => shapeIds.includes(s.id))
-  const tw = selectionToTailwind(shapes, file.tokens)
+  const tw = selectionToTailwind(shapes, file.tokens, file.tokenMode)
   await navigator.clipboard.writeText(tw)
   return tw
+}
+
+export function fileTokensCss(file: DesignFile) {
+  return tokensToCss(file.tokens, file.tokenMode ?? "light")
+}
+
+export async function copyTokenCss(file: DesignFile) {
+  const css = fileTokensCss(file)
+  await navigator.clipboard.writeText(css)
+  return css
 }
 
 /** Lightweight PDF via print stylesheet (no jspdf dependency). */

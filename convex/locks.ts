@@ -138,6 +138,7 @@ export const mergeShapes = mutation({
     pages: v.optional(v.any()),
     activePageId: v.optional(v.string()),
     activeBoardId: v.optional(v.string()),
+    tokenMode: v.optional(v.union(v.literal("light"), v.literal("dark"))),
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
@@ -190,6 +191,7 @@ export const mergeShapes = mutation({
     if (args.activeBoardId !== undefined) {
       patch.activeBoardId = args.activeBoardId
     }
+    if (args.tokenMode !== undefined) patch.tokenMode = args.tokenMode
     await ctx.db.patch(args.fileId, patch)
     return { shapes: merged, updatedAt }
   },

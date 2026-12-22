@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
+import type { MutationCtx, QueryCtx } from "./_generated/server"
 import {
   canEdit,
   cascadeDeleteFile,
@@ -8,8 +9,13 @@ import {
   requireUser,
 } from "./access"
 import { mutation, query } from "./_generated/server"
+import { buildFilePreviewSvg, filePreviewIsEmpty } from "./filePreview"
 
-function listMeta(file: Doc<"files">, userId: Id<"users">) {
+function listMeta(
+  file: Doc<"files">,
+  userId: Id<"users">,
+  starredIds: Set<string>,
+) {
   const shapes = Array.isArray(file.shapes) ? file.shapes : []
   const frames = shapes.filter(
     (s) => s && typeof s === "object" && (s as { type?: string }).type === "frame",
@@ -22,12 +28,62 @@ function listMeta(file: Doc<"files">, userId: Id<"users">) {
     name: file.name,
     updatedAt: file.updatedAt,
     orgId: file.orgId,
+    folderId: file.folderId,
+    deletedAt: file.deletedAt,
+    starred: starredIds.has(file._id),
     isOwner: file.userId === userId,
     shapeCount: shapes.length,
     boardCount: frames.length,
     previewFill: firstFrame?.gradient || firstFrame?.fill || "#1a1a22",
     previewName: firstFrame?.name ?? file.name,
+    previewSvg: buildFilePreviewSvg(file.shapes),
+    previewEmpty: filePreviewIsEmpty(file.shapes),
   }
+}
+
+async function starredSet(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
+  const rows = await ctx.db
+    .query("fileStars")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect()
+  return new Set(rows.map((row) => row.fileId as string))
+}
+
+async function visibleFiles(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
+  const owned = await ctx.db
+    .query("files")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect()
+
+  const memberships = await ctx.db
+    .query("fileMembers")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect()
+
+  const shared: Doc<"files">[] = []
+  for (const m of memberships) {
+    const file = await ctx.db.get(m.fileId)
+    if (file && file.userId !== userId) shared.push(file)
+  }
+
+  const orgMemberships = await ctx.db
+    .query("memberships")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect()
+  const orgFiles: Doc<"files">[] = []
+  for (const m of orgMemberships) {
+    const rows = await ctx.db
+      .query("files")
+      .withIndex("by_org", (q) => q.eq("orgId", m.orgId))
+      .collect()
+    for (const f of rows) {
+      if (f.userId !== userId) orgFiles.push(f)
+    }
+  }
+
+  const map = new Map<string, Doc<"files">>()
+  for (const f of [...owned, ...shared, ...orgFiles]) map.set(f._id, f)
+  return [...map.values()]
 }
 
 export const list = query({
@@ -35,44 +91,28 @@ export const list = query({
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx)
     if (userId === null) return []
+    const stars = await starredSet(ctx, userId)
+    return (await visibleFiles(ctx, userId))
+      .filter((file) => !file.deletedAt)
+      .map((file) => listMeta(file, userId, stars))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+  },
+})
 
+export const listTrash = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return []
+    const stars = await starredSet(ctx, userId)
     const owned = await ctx.db
       .query("files")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect()
-
-    const memberships = await ctx.db
-      .query("fileMembers")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect()
-
-    const shared: Doc<"files">[] = []
-    for (const m of memberships) {
-      const file = await ctx.db.get(m.fileId)
-      if (file && file.userId !== userId) shared.push(file)
-    }
-
-    const orgMemberships = await ctx.db
-      .query("memberships")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .collect()
-    const orgFiles: Doc<"files">[] = []
-    for (const m of orgMemberships) {
-      const rows = await ctx.db
-        .query("files")
-        .withIndex("by_org", (q) => q.eq("orgId", m.orgId))
-        .collect()
-      for (const f of rows) {
-        if (f.userId !== userId) orgFiles.push(f)
-      }
-    }
-
-    const map = new Map<string, Doc<"files">>()
-    for (const f of [...owned, ...shared, ...orgFiles]) map.set(f._id, f)
-
-    return [...map.values()]
-      .map((file) => listMeta(file, userId))
-      .sort((a, b) => b.updatedAt - a.updatedAt)
+    return owned
+      .filter((file) => Boolean(file.deletedAt))
+      .map((file) => listMeta(file, userId, stars))
+      .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0))
   },
 })
 
@@ -83,7 +123,7 @@ export const get = query({
     if (userId === null) return null
     try {
       const { file, role } = await fileAccess(ctx, args.id, userId)
-      if (!role) return null
+      if (!role || file.deletedAt) return null
       return {
         id: file._id,
         name: file.name,
@@ -95,6 +135,7 @@ export const get = query({
         activePageId: file.activePageId,
         activeBoardId: file.activeBoardId,
         orgId: file.orgId,
+        tokenMode: file.tokenMode ?? "light",
         role,
       }
     } catch {
@@ -128,11 +169,16 @@ export const create = mutation({
       }
     }
     const name = args.name.trim() || "Nový návrh"
+    let tokens = args.tokens ?? []
+    if ((!tokens || (Array.isArray(tokens) && tokens.length === 0)) && args.orgId) {
+      const org = await ctx.db.get(args.orgId)
+      if (org?.defaultTokens) tokens = org.defaultTokens
+    }
     return await ctx.db.insert("files", {
       userId,
       name,
       shapes: args.shapes,
-      tokens: args.tokens ?? [],
+      tokens,
       prototypeLinks: args.prototypeLinks ?? [],
       pages: args.pages,
       activePageId: args.activePageId,
@@ -151,7 +197,7 @@ export const rename = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
     const { file, role } = await fileAccess(ctx, args.id, userId)
-    if (!canEdit(role)) throw new Error("Not allowed")
+    if (!canEdit(role) || file.deletedAt) throw new Error("Not allowed")
     await ctx.db.patch(args.id, {
       name: args.name.trim() || file.name,
       updatedAt: Date.now(),
@@ -165,9 +211,88 @@ export const remove = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
-    const { role } = await fileAccess(ctx, args.id, userId)
+    const { file, role } = await fileAccess(ctx, args.id, userId)
     if (role !== "owner") throw new Error("Only owner can delete")
+    if (file.deletedAt) {
+      await cascadeDeleteFile(ctx, args.id)
+      return null
+    }
+    await ctx.db.patch(args.id, { deletedAt: Date.now() })
+    return null
+  },
+})
+
+export const restore = mutation({
+  args: { id: v.id("files") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx)
+    const { file, role } = await fileAccess(ctx, args.id, userId)
+    if (role !== "owner") throw new Error("Only owner can restore")
+    if (!file.deletedAt) return null
+    await ctx.db.patch(args.id, { deletedAt: undefined })
+    return null
+  },
+})
+
+export const purge = mutation({
+  args: { id: v.id("files") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx)
+    const { file, role } = await fileAccess(ctx, args.id, userId)
+    if (role !== "owner") throw new Error("Only owner can delete")
+    if (!file.deletedAt) throw new Error("Move the file to trash first")
     await cascadeDeleteFile(ctx, args.id)
+    return null
+  },
+})
+
+export const toggleStar = mutation({
+  args: { id: v.id("files") },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx)
+    const { file, role } = await fileAccess(ctx, args.id, userId)
+    if (!role || file.deletedAt) throw new Error("Not allowed")
+    const existing = await ctx.db
+      .query("fileStars")
+      .withIndex("by_user_file", (q) =>
+        q.eq("userId", userId).eq("fileId", args.id),
+      )
+      .unique()
+    if (existing) {
+      await ctx.db.delete(existing._id)
+      return false
+    }
+    await ctx.db.insert("fileStars", {
+      userId,
+      fileId: args.id,
+      createdAt: Date.now(),
+    })
+    return true
+  },
+})
+
+export const moveToFolder = mutation({
+  args: {
+    id: v.id("files"),
+    folderId: v.union(v.id("folders"), v.null()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx)
+    const { file, role } = await fileAccess(ctx, args.id, userId)
+    if (role !== "owner" || file.deletedAt) {
+      throw new Error("Only owner can move files")
+    }
+    if (args.folderId) {
+      const folder = await ctx.db.get(args.folderId)
+      if (!folder || folder.userId !== userId) throw new Error("Folder not found")
+    }
+    await ctx.db.patch(args.id, {
+      folderId: args.folderId ?? undefined,
+    })
     return null
   },
 })
@@ -182,12 +307,13 @@ export const save = mutation({
     pages: v.optional(v.any()),
     activePageId: v.optional(v.string()),
     activeBoardId: v.optional(v.string()),
+    tokenMode: v.optional(v.union(v.literal("light"), v.literal("dark"))),
     baseUpdatedAt: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
     const { file, role } = await fileAccess(ctx, args.id, userId)
-    if (!canEdit(role)) throw new Error("Not allowed")
+    if (!canEdit(role) || file.deletedAt) throw new Error("Not allowed")
 
     if (
       args.baseUpdatedAt !== undefined &&
@@ -222,6 +348,7 @@ export const save = mutation({
     if (args.activeBoardId !== undefined) {
       patch.activeBoardId = args.activeBoardId
     }
+    if (args.tokenMode !== undefined) patch.tokenMode = args.tokenMode
     await ctx.db.patch(args.id, patch)
     return {
       conflict: false as const,

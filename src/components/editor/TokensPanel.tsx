@@ -8,6 +8,7 @@ import type { TokenKind } from "@/lib/types"
 export function TokensPanel() {
   const file = useDesignStore((s) => s.activeFile())
   const upsertDesignToken = useDesignStore((s) => s.upsertDesignToken)
+  const setTokenMode = useDesignStore((s) => s.setTokenMode)
   const removeDesignToken = useDesignStore((s) => s.removeDesignToken)
   const bindShapeToken = useDesignStore((s) => s.bindShapeToken)
   const selectedId = useDesignStore((s) => s.selectedId)
@@ -15,14 +16,32 @@ export function TokensPanel() {
   const [name, setName] = useState("accent")
   const [kind, setKind] = useState<TokenKind>("color")
   const [value, setValue] = useState("#ff3270")
+  const [valueDark, setValueDark] = useState("#ffd0de")
 
   const tokens = file?.tokens ?? []
+  const mode = file?.tokenMode ?? "light"
 
   return (
     <div className="space-y-4 p-1">
       <p className="text-[11px] leading-relaxed text-[var(--muted)]">
-        Design tokens bind colors, fonts, radius to layers. Changing a token updates bound shapes on next bind.
+        Design tokens bind colors, fonts, radius to layers. Light and dark values follow the file mode.
       </p>
+      <div className="flex gap-1 rounded-xl border border-[var(--line)] p-1">
+        {(["light", "dark"] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTokenMode(id)}
+            className={`flex-1 rounded-lg py-1.5 text-[11px] capitalize ${
+              mode === id
+                ? "bg-[var(--accent)] font-bold text-[#121216]"
+                : "text-[var(--muted)]"
+            }`}
+          >
+            {id}
+          </button>
+        ))}
+      </div>
 
       <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--ink)] p-3">
         <p className="font-mono text-[10px] uppercase tracking-wide text-[var(--muted)]">
@@ -48,13 +67,20 @@ export function TokensPanel() {
           <input
             value={value}
             onChange={(e) => setValue(e.target.value)}
+            placeholder="Light"
             className="h-8 flex-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 font-mono text-xs"
           />
         </div>
+        <input
+          value={valueDark}
+          onChange={(e) => setValueDark(e.target.value)}
+          placeholder="Dark value"
+          className="h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 font-mono text-xs"
+        />
         <button
           type="button"
           onClick={() => {
-            upsertDesignToken({ name, kind, value })
+            upsertDesignToken({ name, kind, value, valueDark })
             setName("")
           }}
           className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] py-2 text-xs font-bold text-[#121216]"
@@ -83,7 +109,7 @@ export function TokensPanel() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium">{token.name}</p>
               <p className="truncate font-mono text-[10px] text-[var(--muted)]">
-                {token.value}
+                {mode === "dark" && token.valueDark ? token.valueDark : token.value}
               </p>
             </div>
             {selectedId && selectedShape?.type !== "frame" && token.kind === "color" && (

@@ -35,6 +35,56 @@ export const listMine = query({
   },
 })
 
+export const getBrandKit = query({
+  args: { orgId: v.id("orgs") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx)
+    if (userId === null) return null
+    const membership = await ctx.db
+      .query("memberships")
+      .withIndex("by_org_user", (q) =>
+        q.eq("orgId", args.orgId).eq("userId", userId),
+      )
+      .unique()
+    if (!membership) return null
+    const org = await ctx.db.get(args.orgId)
+    if (!org) return null
+    const assets = await ctx.db
+      .query("assets")
+      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+      .collect()
+    return {
+      orgId: org._id,
+      name: org.name,
+      defaultTokens: org.defaultTokens ?? [],
+      assets: assets.map((row) => ({
+        id: row._id,
+        kind: row.kind,
+        name: row.name,
+        data: row.data,
+      })),
+    }
+  },
+})
+
+export const setDefaultTokens = mutation({
+  args: { orgId: v.id("orgs"), tokens: v.any() },
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx)
+    const membership = await ctx.db
+      .query("memberships")
+      .withIndex("by_org_user", (q) =>
+        q.eq("orgId", args.orgId).eq("userId", userId),
+      )
+      .unique()
+    if (!membership || membership.role === "viewer") {
+      throw new Error("Not allowed")
+    }
+    await ctx.db.patch(args.orgId, { defaultTokens: args.tokens })
+    return null
+  },
+})
+
 export const create = mutation({
   args: { name: v.string() },
   handler: async (ctx, args) => {

@@ -64,6 +64,7 @@ export async function cascadeDeleteFile(
       | "shapeLocks"
       | "auditLog"
       | "notifications"
+      | "fileStars"
     index: "by_file"
   }> = [
     { table: "fileMembers", index: "by_file" },
@@ -74,6 +75,7 @@ export async function cascadeDeleteFile(
     { table: "shapeLocks", index: "by_file" },
     { table: "auditLog", index: "by_file" },
     { table: "notifications", index: "by_file" },
+    { table: "fileStars", index: "by_file" },
   ]
 
   for (const { table, index } of tables) {

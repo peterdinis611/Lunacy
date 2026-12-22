@@ -4,12 +4,17 @@ import { create } from "zustand"
 import { nanoid } from "nanoid"
 import type { PrototypeLink, Shape, ShapeType } from "@/lib/types"
 import {
-  applyAutoLayoutToChildren,
   applyConstraintsOnResize,
   defaultLayout,
+  reflowAutoLayouts,
 } from "@/lib/auto-layout"
-import { removeToken, tokensFromPalette, upsertToken } from "@/lib/tokens"
-import { booleanCompoundPath, pointsToPath } from "@/lib/path-geometry"
+import {
+  applyTokenModeToShapes,
+  removeToken,
+  tokensFromPalette,
+  upsertToken,
+} from "@/lib/tokens"
+import { booleanCompoundPath, boundsOfPoints, pointsToPath } from "@/lib/path-geometry"
 import {
   aiAutoLayoutSelection,
   aiFillCopy,
@@ -1349,11 +1354,35 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         const file = get().activeFile()
         if (!file) return
         const tokens = upsertToken(file.tokens ?? [], input)
+        const mode = file.tokenMode ?? "light"
         set((s) => ({
           revision: s.revision + 1,
           files: s.files.map((f) =>
             f.id === file.id
-              ? { ...f, tokens, updatedAt: Date.now() }
+              ? {
+                  ...f,
+                  tokens,
+                  shapes: applyTokenModeToShapes(f.shapes, tokens, mode),
+                  updatedAt: Date.now(),
+                }
+              : f,
+          ),
+        }))
+      },
+
+      setTokenMode: (mode) => {
+        const file = get().activeFile()
+        if (!file) return
+        set((s) => ({
+          revision: s.revision + 1,
+          files: s.files.map((f) =>
+            f.id === file.id
+              ? {
+                  ...f,
+                  tokenMode: mode,
+                  shapes: applyTokenModeToShapes(f.shapes, f.tokens, mode),
+                  updatedAt: Date.now(),
+                }
               : f,
           ),
         }))
@@ -1437,8 +1466,7 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
             : s,
         )
         if (nextLayout && nextLayout.mode !== "none") {
-          const parent = shapes.find((s) => s.id === frameId)!
-          shapes = applyAutoLayoutToChildren(parent, shapes)
+          shapes = reflowAutoLayouts(shapes, frameId)
         }
         set((s) => ({
           past: pushPast(s.past, file.shapes),
@@ -1455,16 +1483,7 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       reflowAutoLayout: (frameId) => {
         const file = get().activeFile()
         if (!file) return
-        const frames = file.shapes.filter(
-          (s) =>
-            s.layout &&
-            s.layout.mode !== "none" &&
-            (!frameId || s.id === frameId),
-        )
-        let shapes = file.shapes
-        for (const frame of frames) {
-          shapes = applyAutoLayoutToChildren(frame, shapes)
-        }
+        const shapes = reflowAutoLayouts(file.shapes, frameId)
         set((s) => ({
           revision: s.revision + 1,
           files: s.files.map((f) =>
@@ -1536,14 +1555,15 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         return count
       },
 
-      addPrototypeLink: (fromShapeId, toShapeId, label) => {
+      addPrototypeLink: (fromShapeId, toShapeId, label, trigger = "click", delayMs) => {
         const file = get().activeFile()
         if (!file) return ""
         const link: PrototypeLink = {
           id: nanoid(8),
           fromShapeId,
           toShapeId,
-          trigger: "click",
+          trigger,
+          delayMs: trigger === "delay" ? delayMs ?? 800 : undefined,
           label,
         }
         set((s) => ({
@@ -1592,9 +1612,22 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       navigatePrototype: (toShapeId) => {
         const file = get().activeFile()
         const target = file?.shapes.find((s) => s.id === toShapeId)
-        if (!target) return
+        if (!file || !target) return
+        if (target.type === "frame") {
+          get().setActiveBoard(target.id)
+          set({ presentFrameId: target.id, selectedId: target.id })
+          return
+        }
+        const host = file.shapes.find(
+          (s) =>
+            s.type === "frame" &&
+            target.x >= s.x &&
+            target.y >= s.y &&
+            target.x + target.w <= s.x + s.w + 1 &&
+            target.y + target.h <= s.y + s.h + 1,
+        )
+        if (host) get().setActiveBoard(host.id)
         set({ presentFrameId: toShapeId, selectedId: toShapeId })
-        // Pan to target
         const zoom = get().zoom
         get().setPan(80 - target.x * zoom, 48 - target.y * zoom)
       },
@@ -1732,11 +1765,14 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
         const points = shape.pathPoints.map((p, i) =>
           i === index ? { ...p, ...point } : p,
         )
+        const box = boundsOfPoints(points)
         get().updateShape(
           shapeId,
           {
             pathPoints: points,
             pathData: pointsToPath(points, shape.pathClosed ?? true),
+            w: Math.max(shape.w, box.w),
+            h: Math.max(shape.h, box.h),
           },
           true,
         )

@@ -47,6 +47,7 @@ import { NotificationsBell } from "./NotificationsBell"
 import {
   copyCssSnippet,
   copyTailwindSnippet,
+  copyTokenCss,
   exportBatchFormats,
   exportNamedSlices,
   exportPdfPreset,
@@ -185,6 +186,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
               pages: item.payload.pages,
               activePageId: item.payload.activePageId,
               activeBoardId: item.payload.activeBoardId,
+              tokenMode: item.payload.tokenMode,
               baseUpdatedAt: item.baseUpdatedAt,
             })
             if (result && "conflict" in result && result.conflict) {
@@ -262,6 +264,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
           pages: current.pages,
           activePageId: current.activePageId,
           activeBoardId: current.activeBoardId,
+          tokenMode: current.tokenMode,
         })
         updatedAt = merged.updatedAt
         savedShapes = merged.shapes as Shape[]
@@ -282,6 +285,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
           pages: current.pages,
           activePageId: current.activePageId,
           activeBoardId: current.activeBoardId,
+          tokenMode: current.tokenMode,
           baseUpdatedAt,
         })
         if (result && "conflict" in result && result.conflict) {
@@ -416,6 +420,10 @@ export function EditorShell({ fileId }: { fileId: string }) {
         pages: (remoteFile as { pages?: DesignFile["pages"] }).pages,
         activePageId: (remoteFile as { activePageId?: string }).activePageId,
         activeBoardId,
+        orgId: (remoteFile as { orgId?: string }).orgId,
+        tokenMode:
+          (remoteFile as { tokenMode?: DesignFile["tokenMode"] }).tokenMode ??
+          "light",
       })
       hydratedIdRef.current = remoteFile.id
       lastRemoteUpdatedAtRef.current = remoteFile.updatedAt
@@ -521,7 +529,8 @@ export function EditorShell({ fileId }: { fileId: string }) {
       | "batch"
       | "slices"
       | "css"
-      | "tailwind",
+      | "tailwind"
+      | "tokens",
   ) {
     if (!file) return
     setExportBusy(kind)
@@ -545,6 +554,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
           ids.length ? ids : file.shapes.map((s) => s.id),
         )
       }
+      if (kind === "tokens") await copyTokenCss(file)
     } finally {
       setExportBusy(null)
       setExportOpen(false)

@@ -93,10 +93,15 @@ export const getByToken = query({
       .unique()
     if (!share || share.revokedAt) return null
     const file = await ctx.db.get(share.fileId)
-    if (!file) return null
+    if (!file || file.deletedAt) return null
     return {
       name: file.name,
       shapes: file.shapes,
+      tokens: file.tokens ?? [],
+      prototypeLinks: file.prototypeLinks ?? [],
+      pages: file.pages ?? [],
+      activeBoardId: file.activeBoardId,
+      tokenMode: file.tokenMode ?? "light",
       updatedAt: file.updatedAt,
       token: share.token,
       commentsEnabled: share.commentsEnabled ?? false,

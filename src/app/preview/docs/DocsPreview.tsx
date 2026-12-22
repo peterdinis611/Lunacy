@@ -1,6 +1,7 @@
 "use client"
 
 import { BrandLockup } from "@/components/brand/BrandMark"
+import { SafeSvg } from "@/components/SafeSvg"
 import { buildBoardSvg } from "@/lib/export-board"
 import type { DesignFile } from "@/lib/types"
 import {
@@ -221,8 +222,13 @@ export function DocsPreview({ view }: { view: "workspace" | "editor" }) {
           <div
             className="absolute top-10 left-1/2 max-w-[90%] -translate-x-1/2 overflow-hidden rounded-lg bg-white shadow-2xl"
             style={{ width, height: Math.min(height, 520) }}
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
+          >
+            <SafeSvg
+              svg={svg}
+              alt="Docs preview"
+              className="h-full w-full object-contain"
+            />
+          </div>
           <div className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-md bg-[#121216]/85 px-2 py-1 text-[10px] text-white/80">
             <Check className="size-3 text-[#31efb8]" />
             Soft collab · shape ops

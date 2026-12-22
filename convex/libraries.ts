@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { mutation, query } from "./_generated/server"
+import { assertFilePayload } from "./limits"
 
 async function requireUser(ctx: {
   auth: Parameters<typeof getAuthUserId>[0]["auth"]
@@ -99,6 +100,7 @@ export const publish = mutation({
         .unique()
       if (!m || m.role === "viewer") throw new Error("Not allowed")
     }
+    assertFilePayload({ shapes: args.shapes, tokens: args.tokens, name: args.name })
     const now = Date.now()
     return await ctx.db.insert("libraries", {
       userId,

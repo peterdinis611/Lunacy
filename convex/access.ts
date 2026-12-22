@@ -35,10 +35,18 @@ export async function fileAccess(
         q.eq("orgId", file.orgId!).eq("userId", userId),
       )
       .unique()
-    if (membership) return { file, role: membership.role }
+    if (membership) {
+      // Org owners manage the team, not someone else's file ownership.
+      const role = membership.role === "owner" ? "editor" : membership.role
+      return { file, role }
+    }
   }
 
   return { file, role: null }
+}
+
+export function assertLiveFile(file: { deletedAt?: number }) {
+  if (file.deletedAt) throw new Error("Not allowed")
 }
 
 export function canEdit(role: Access) {

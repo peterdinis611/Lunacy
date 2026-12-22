@@ -75,3 +75,18 @@ func TestCollabOpsPOST_CompactAndApply(t *testing.T) {
 		t.Fatalf("missing shape a in %v", payload.Shapes)
 	}
 }
+
+func TestCollabOpsPOST_RejectsTooManyOps(t *testing.T) {
+	ops := make([]map[string]any, 1001)
+	for i := range ops {
+		ops[i] = map[string]any{"type": "upsert", "shapeId": "a", "clock": i, "actor": "u1"}
+	}
+	raw, _ := json.Marshal(map[string]any{"ops": ops})
+	req := httptest.NewRequest(http.MethodPost, "/api/collab/ops", bytes.NewReader(raw))
+	req.RemoteAddr = "203.0.113.9:1234"
+	rr := httptest.NewRecorder()
+	collabops.POST(rr, req)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d body=%s", rr.Code, rr.Body.String())
+	}
+}

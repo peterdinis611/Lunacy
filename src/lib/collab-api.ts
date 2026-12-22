@@ -25,6 +25,7 @@ export async function compactCollabOps(input: {
 }): Promise<CollabOpsResult> {
   const res = await fetch("/api/collab/ops", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ops: input.ops,

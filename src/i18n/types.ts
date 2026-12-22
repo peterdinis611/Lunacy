@@ -214,4 +214,13 @@ export type Dictionary = {
       RATE_LIMITED: string
     }
   }
+  share: {
+    kicker: string
+    title: string
+    body: string
+    backHome: string
+    openWorkspace: string
+    boardMeta: string
+    status: string
+  }
 }

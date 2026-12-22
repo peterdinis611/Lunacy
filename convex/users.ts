@@ -25,7 +25,7 @@ export const setName = mutation({
     if (userId === null) {
       throw new Error("Not authenticated")
     }
-    const clean = args.name.trim()
+    const clean = args.name.trim().slice(0, 64)
     if (clean.length < 2) {
       throw new Error("Name too short")
     }

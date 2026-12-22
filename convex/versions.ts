@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
-import { canEdit, canView, fileAccess, requireUser } from "./access"
+import { assertLiveFile, canEdit, canView, fileAccess, requireUser } from "./access"
+import { assertShapes } from "./limits"
 import { mutation, query } from "./_generated/server"
 
 export const list = query({
@@ -61,6 +62,18 @@ export const create = mutation({
     const userId = await requireUser(ctx)
     const { role } = await fileAccess(ctx, args.fileId, userId)
     if (!canEdit(role)) throw new Error("Not allowed")
+    const file = await ctx.db.get(args.fileId)
+    if (!file) throw new Error("Not allowed")
+    assertLiveFile(file)
+    assertShapes(args.shapes)
+    const existing = await ctx.db
+      .query("fileVersions")
+      .withIndex("by_file", (q) => q.eq("fileId", args.fileId))
+      .collect()
+    if (existing.length >= 80) {
+      const oldest = existing.sort((a, b) => a.createdAt - b.createdAt)[0]
+      if (oldest) await ctx.db.delete(oldest._id)
+    }
     return await ctx.db.insert("fileVersions", {
       fileId: args.fileId,
       userId,
@@ -79,6 +92,8 @@ export const restore = mutation({
     if (!row) throw new Error("Version not found")
     const { file, role } = await fileAccess(ctx, row.fileId, userId)
     if (!canEdit(role)) throw new Error("Not allowed")
+    assertLiveFile(file)
+    assertShapes(row.shapes)
 
     // Snapshot current state before restore
     await ctx.db.insert("fileVersions", {

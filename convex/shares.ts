@@ -34,7 +34,9 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
     const file = await ctx.db.get(args.fileId)
-    if (!file || file.userId !== userId) throw new Error("File not found")
+    if (!file || file.userId !== userId || file.deletedAt) {
+      throw new Error("File not found")
+    }
 
     const existing = await ctx.db
       .query("shares")
@@ -105,7 +107,6 @@ export const getByToken = query({
       updatedAt: file.updatedAt,
       token: share.token,
       commentsEnabled: share.commentsEnabled ?? false,
-      fileId: file._id,
     }
   },
 })

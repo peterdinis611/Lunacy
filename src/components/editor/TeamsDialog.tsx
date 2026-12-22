@@ -106,7 +106,7 @@ export function TeamsDialog({
               <input
                 value={inviteName}
                 onChange={(e) => setInviteName(e.target.value)}
-                placeholder="Display name of user"
+                placeholder="Email of user"
                 className="h-9 flex-1 rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs"
               />
               <select

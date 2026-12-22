@@ -1,6 +1,8 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { mutation, query } from "./_generated/server"
+import { userIdByEmail } from "./identity"
+import { assertOptionalList } from "./limits"
 
 async function requireUser(ctx: {
   auth: Parameters<typeof getAuthUserId>[0]["auth"]
@@ -80,6 +82,7 @@ export const setDefaultTokens = mutation({
     if (!membership || membership.role === "viewer") {
       throw new Error("Not allowed")
     }
+    assertOptionalList(args.tokens, 200, "tokens")
     await ctx.db.patch(args.orgId, { defaultTokens: args.tokens })
     return null
   },
@@ -109,11 +112,7 @@ export const addMember = mutation({
   args: {
     orgId: v.id("orgs"),
     username: v.string(),
-    role: v.union(
-      v.literal("editor"),
-      v.literal("viewer"),
-      v.literal("owner"),
-    ),
+    role: v.union(v.literal("editor"), v.literal("viewer")),
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
@@ -125,11 +124,9 @@ export const addMember = mutation({
       .unique()
     if (!me || me.role !== "owner") throw new Error("Only org owner can invite")
 
-    const users = await ctx.db.query("users").collect()
-    const target = users.find(
-      (u) => u.name.toLowerCase() === args.username.trim().toLowerCase(),
-    )
-    if (!target) throw new Error("User not found")
+    const targetId = await userIdByEmail(ctx, args.username)
+    if (!targetId) throw new Error("Could not invite that account")
+    const target = { _id: targetId }
 
     const existing = await ctx.db
       .query("memberships")
@@ -185,14 +182,16 @@ export const assignFile = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
     const file = await ctx.db.get(args.fileId)
-    if (!file || file.userId !== userId) throw new Error("Only owner can assign")
+    if (!file || file.userId !== userId || file.deletedAt) {
+      throw new Error("Only owner can assign")
+    }
     const me = await ctx.db
       .query("memberships")
       .withIndex("by_org_user", (q) =>
         q.eq("orgId", args.orgId).eq("userId", userId),
       )
       .unique()
-    if (!me) throw new Error("Not an org member")
+    if (!me || me.role === "viewer") throw new Error("Not an org member")
     await ctx.db.patch(args.fileId, { orgId: args.orgId, updatedAt: Date.now() })
     return null
   },

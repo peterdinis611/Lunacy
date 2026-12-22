@@ -4,11 +4,48 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
+	"sync"
+	"time"
 
 	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
-const maxBodyBytes = 2 << 20 // 2 MiB
+const (
+	maxBodyBytes = 512 << 10 // 512 KiB
+	maxOps       = 1000
+	rateWindow   = 10 * time.Second
+	rateMax      = 40
+)
+
+var (
+	rateMu   sync.Mutex
+	rateHits = map[string][]time.Time{}
+)
+
+func allowCollabOps(r *http.Request) bool {
+	ip := strings.TrimSpace(strings.Split(r.Header.Get("x-forwarded-for"), ",")[0])
+	if ip == "" {
+		ip = r.RemoteAddr
+	}
+	now := time.Now()
+	cutoff := now.Add(-rateWindow)
+
+	rateMu.Lock()
+	defer rateMu.Unlock()
+	recent := rateHits[ip][:0]
+	for _, hit := range rateHits[ip] {
+		if hit.After(cutoff) {
+			recent = append(recent, hit)
+		}
+	}
+	if len(recent) >= rateMax {
+		rateHits[ip] = recent
+		return false
+	}
+	rateHits[ip] = append(recent, now)
+	return true
+}
 
 type opsRequest struct {
 	Ops             []ShapeOp       `json:"ops"`
@@ -35,6 +72,10 @@ func POST(w http.ResponseWriter, r *http.Request) {
 	if !apikit.RequireMethod(w, r, http.MethodPost) {
 		return
 	}
+	if !allowCollabOps(r) {
+		apikit.WriteError(w, http.StatusTooManyRequests, "rate_limited", "Too many collab requests", nil)
+		return
+	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	defer r.Body.Close()
 
@@ -48,8 +89,8 @@ func POST(w http.ResponseWriter, r *http.Request) {
 		apikit.WriteError(w, http.StatusBadRequest, "invalid_json", "Body must be JSON", nil)
 		return
 	}
-	if len(req.Ops) > 5000 {
-		apikit.WriteError(w, http.StatusBadRequest, "too_many_ops", "At most 5000 ops per request", nil)
+	if len(req.Ops) > maxOps || len(req.BaseOps) > maxOps {
+		apikit.WriteError(w, http.StatusBadRequest, "too_many_ops", "At most 1000 ops per request", nil)
 		return
 	}
 

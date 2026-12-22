@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server"
 import {
   convexAuthNextjsProxy,
   nextjsProxyRedirect,
@@ -11,13 +12,34 @@ const PUBLIC_PATHS = new Set([
   "/sitemap.xml",
   "/social-card",
   "/icon.svg",
+  "/sw.js",
+  "/manifest.webmanifest",
 ])
+
+function isPublicAsset(path: string) {
+  return (
+    path.startsWith("/icons/") ||
+    path.startsWith("/media/") ||
+    path === "/next.svg" ||
+    path === "/globe.svg" ||
+    path === "/file.svg"
+  )
+}
+
+function isPublicApi(path: string, method: string) {
+  if (!path.startsWith("/api/")) return false
+  if (path.startsWith("/api/collab/") && method !== "GET" && method !== "HEAD") {
+    return false
+  }
+  return true
+}
 
 export default convexAuthNextjsProxy(async (request, { isAuthenticated }) => {
   const path = request.nextUrl.pathname
   const isPublic =
     PUBLIC_PATHS.has(path) ||
-    path.startsWith("/api/") ||
+    isPublicAsset(path) ||
+    isPublicApi(path, request.method) ||
     path.startsWith("/_next") ||
     path.startsWith("/preview/") ||
     path.startsWith("/s/")
@@ -42,6 +64,12 @@ export default convexAuthNextjsProxy(async (request, { isAuthenticated }) => {
   }
 
   if (!isPublic && !authed) {
+    if (path.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "Sign in required", code: "unauthenticated" },
+        { status: 401 },
+      )
+    }
     return nextjsProxyRedirect(request, "/login")
   }
 })

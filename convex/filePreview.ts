@@ -86,7 +86,7 @@ function shapeMarkup(shape: LooseShape, ox: number, oy: number) {
     return `<text x="${x + 2}" y="${y + fontSize}" fill="${fill}" font-size="${fontSize}" font-weight="${num(shape.fontWeight, 600)}" font-family="sans-serif" opacity="${opacity}"${rot}>${label}</text>`
   }
   if (shape.type === "path" && shape.pathData) {
-    return `<path d="${esc(shape.pathData)}" transform="translate(${x} ${y})" fill="${fill}"${stroke} opacity="${opacity}"${rot} />`
+    return `<path d="${esc(shape.pathData.replace(/[<>]/g, "").slice(0, 20_000))}" transform="translate(${x} ${y})" fill="${fill}"${stroke} opacity="${opacity}"${rot} />`
   }
   if (shape.type === "line") {
     const color = esc(

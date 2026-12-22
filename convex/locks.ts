@@ -1,6 +1,8 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
-import { canEdit, canView, fileAccess, requireUser } from "./access"
+import { assertLiveFile, canEdit, canView, fileAccess, requireUser } from "./access"
+import { displayNameFor } from "./identity"
+import { assertFilePayload } from "./limits"
 import { applyOps, type ShapeOp } from "./shapeOps"
 import { mutation, query } from "./_generated/server"
 
@@ -47,8 +49,10 @@ export const claim = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
-    const { role } = await fileAccess(ctx, args.fileId, userId)
+    const { file, role } = await fileAccess(ctx, args.fileId, userId)
     if (!canEdit(role)) throw new Error("Not allowed")
+    assertLiveFile(file)
+    const userName = await displayNameFor(ctx, userId)
 
     const existing = await ctx.db
       .query("shapeLocks")
@@ -65,7 +69,7 @@ export const claim = mutation({
           : null
       await ctx.db.patch(existing._id, {
         userId,
-        userName: args.userName,
+        userName,
         updatedAt: now,
       })
       return { ok: true as const, userId, contested, mode: "soft" as const }
@@ -74,7 +78,7 @@ export const claim = mutation({
       fileId: args.fileId,
       shapeId: args.shapeId,
       userId,
-      userName: args.userName,
+      userName,
       updatedAt: now,
     })
     return { ok: true as const, userId, contested: null, mode: "soft" as const }
@@ -144,6 +148,15 @@ export const mergeShapes = mutation({
     const userId = await requireUser(ctx)
     const { file, role } = await fileAccess(ctx, args.fileId, userId)
     if (!canEdit(role)) throw new Error("Not allowed")
+    assertLiveFile(file)
+    assertFilePayload({
+      shapes: args.localShapes,
+      tokens: args.tokens,
+      pages: args.pages,
+      prototypeLinks: args.prototypeLinks,
+      ops: args.ops,
+      name: args.name,
+    })
 
     const remote = Array.isArray(file.shapes) ? file.shapes : []
     const local = Array.isArray(args.localShapes) ? args.localShapes : []
@@ -174,6 +187,7 @@ export const mergeShapes = mutation({
       merged = [...byId.values()]
     }
 
+    assertFilePayload({ shapes: merged })
     const updatedAt = Date.now()
     const patch: Record<string, unknown> = {
       shapes: merged,

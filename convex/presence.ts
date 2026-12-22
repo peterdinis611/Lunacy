@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
-import { canView, fileAccess, requireUser } from "./access"
+import { assertLiveFile, canView, fileAccess, requireUser } from "./access"
+import { displayNameFor } from "./identity"
 import { mutation, query } from "./_generated/server"
 
 const COLORS = ["#ff3270", "#31efb8", "#ffb020", "#38bdf8", "#a855f7", "#f97316"]
@@ -56,10 +57,11 @@ export const heartbeat = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
-    const { role } = await fileAccess(ctx, args.fileId, userId)
+    const { file, role } = await fileAccess(ctx, args.fileId, userId)
     if (!canView(role)) throw new Error("Not allowed")
+    assertLiveFile(file)
 
-    const name = args.name.trim() || "You"
+    const name = await displayNameFor(ctx, userId)
     const selectedIds = (args.selectedIds ?? []).slice(0, 64)
     const now = Date.now()
     const cutoff = now - PRESENCE_TTL_MS

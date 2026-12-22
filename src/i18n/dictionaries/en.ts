@@ -306,13 +306,13 @@ const en: Dictionary = {
     errorPasswordsMismatch: "Passwords don’t match. Check the confirmation.",
     errorInvalidEmail: "Enter a valid email address.",
     errors: {
-      USERNAME_TAKEN: "This email already has an account.",
+      USERNAME_TAKEN: "Could not create that account.",
       USERNAME_TOO_SHORT: "Email is too short.",
       USERNAME_TOO_LONG: "Email is too long.",
       USERNAME_HAS_SURROUNDING_WHITESPACE:
         "Email can’t start or end with a space.",
       USERNAME_HAS_INVALID_CHARACTERS: "Email contains invalid characters.",
-      USER_NOT_FOUND: "No account exists for this email.",
+      USER_NOT_FOUND: "Incorrect email or password.",
       INVALID_CREDENTIALS: "Incorrect email or password.",
       PASSWORD_TOO_SHORT: "Password must be at least {n} characters.",
       PASSWORD_TOO_LONG: "Password is too long.",
@@ -321,6 +321,15 @@ const en: Dictionary = {
       PASSWORD_TOO_COMMON: "That password is too common. Pick another.",
       RATE_LIMITED: "Too many attempts. Try again in {n} s.",
     },
+  },
+  share: {
+    kicker: "Share / offline",
+    title: "This board is gone",
+    body: "The link was revoked, expired, or never existed. Ask the owner for a new share.",
+    backHome: "Back to {site}",
+    openWorkspace: "Open workspace",
+    boardMeta: "Board · empty",
+    status: "NO SIGNAL",
   },
 }
 

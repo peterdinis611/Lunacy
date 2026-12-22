@@ -2,6 +2,9 @@ import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import type { Id } from "./_generated/dataModel"
+import { MAX_NAME, clip } from "./limits"
+
+const MAX_ASSET_CHARS = 800_000
 
 async function requireUser(ctx: {
   auth: Parameters<typeof getAuthUserId>[0]["auth"]
@@ -50,9 +53,18 @@ export const list = query({
             q.eq("userId", userId).eq("kind", args.kind!),
           )
           .collect()
-      : (await ctx.db.query("assets").collect()).filter(
-          (row) => row.userId === userId && !row.orgId,
-        )
+      : (
+          await Promise.all(
+            (["palette", "font", "logo", "token"] as const).map((kind) =>
+              ctx.db
+                .query("assets")
+                .withIndex("by_user_kind", (q) =>
+                  q.eq("userId", userId).eq("kind", kind),
+                )
+                .collect(),
+            ),
+          )
+        ).flat()
 
     const memberships = await ctx.db
       .query("memberships")
@@ -97,11 +109,19 @@ export const create = mutation({
         throw new Error("Not allowed to save team assets")
       }
     }
+    const name = clip(args.name, MAX_NAME) || "Asset"
+    let size = 0
+    try {
+      size = JSON.stringify(args.data)?.length ?? 0
+    } catch {
+      throw new Error("Invalid asset")
+    }
+    if (size > MAX_ASSET_CHARS) throw new Error("Asset too large")
     return await ctx.db.insert("assets", {
       userId,
       orgId: args.orgId,
       kind: args.kind,
-      name: args.name.trim() || "Asset",
+      name,
       data: args.data,
       createdAt: Date.now(),
     })
@@ -124,6 +144,9 @@ export const remove = mutation({
       if (!membership || membership.role === "viewer") {
         throw new Error("Asset not found")
       }
+      if (membership.role !== "owner" && row.userId !== userId) {
+        throw new Error("Asset not found")
+      }
     } else if (row.userId !== userId) {
       throw new Error("Asset not found")
     }
@@ -143,6 +166,7 @@ export const generateUploadUrl = mutation({
 export const getLogoUrl = query({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, args) => {
+    await requireUser(ctx)
     return await ctx.storage.getUrl(args.storageId)
   },
 })

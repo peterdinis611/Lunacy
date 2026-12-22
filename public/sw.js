@@ -1,6 +1,15 @@
-/* Lunacy service worker — precache shell, network-first for navigations/API. */
-const CACHE = "lunacy-shell-v1"
-const PRECACHE = ["/", "/workspace", "/manifest.webmanifest"]
+/* Lunacy service worker — cache only the public shell. */
+const CACHE = "lunacy-shell-v2"
+const PRECACHE = ["/", "/manifest.webmanifest"]
+
+function isPublicShell(url) {
+  return (
+    url.pathname === "/" ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/icon.svg" ||
+    url.pathname.startsWith("/icons/")
+  )
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,19 +32,27 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // Never cache Convex / auth / API mutations path
   if (
     url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/workspace") ||
+    url.pathname.startsWith("/file/") ||
+    url.pathname.startsWith("/s/") ||
+    url.pathname.startsWith("/login") ||
+    url.pathname.startsWith("/register") ||
     url.pathname.includes("convex") ||
     request.headers.get("accept")?.includes("text/event-stream")
   ) {
     return
   }
 
+  if (!isPublicShell(url) && request.mode === "navigate") {
+    return
+  }
+
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok && request.mode === "navigate") {
+        if (response.ok && isPublicShell(url)) {
           const copy = response.clone()
           void caches.open(CACHE).then((cache) => cache.put(request, copy))
         }
@@ -45,7 +62,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(request)
         if (cached) return cached
         if (request.mode === "navigate") {
-          const fallback = await caches.match("/workspace")
+          const fallback = await caches.match("/")
           if (fallback) return fallback
         }
         return Response.error()

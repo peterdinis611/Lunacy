@@ -308,13 +308,13 @@ const cs: Dictionary = {
     errorPasswordsMismatch: "Hesla se neshodují. Zkontroluj potvrzení hesla.",
     errorInvalidEmail: "Zadej platnou e-mailovou adresu.",
     errors: {
-      USERNAME_TAKEN: "Tento e-mail už má účet.",
+      USERNAME_TAKEN: "Tento účet se nepodařilo vytvořit.",
       USERNAME_TOO_SHORT: "E-mail je příliš krátký.",
       USERNAME_TOO_LONG: "E-mail je příliš dlouhý.",
       USERNAME_HAS_SURROUNDING_WHITESPACE:
         "E-mail nesmí začínat ani končit mezerou.",
       USERNAME_HAS_INVALID_CHARACTERS: "E-mail obsahuje nepovolené znaky.",
-      USER_NOT_FOUND: "Účet s tímto e-mailem neexistuje.",
+      USER_NOT_FOUND: "Nesprávný e-mail nebo heslo.",
       INVALID_CREDENTIALS: "Nesprávný e-mail nebo heslo.",
       PASSWORD_TOO_SHORT: "Heslo musí mít alespoň {n} znaků.",
       PASSWORD_TOO_LONG: "Heslo je příliš dlouhé.",
@@ -323,6 +323,15 @@ const cs: Dictionary = {
       PASSWORD_TOO_COMMON: "Toto heslo je příliš běžné. Zvol jiné.",
       RATE_LIMITED: "Příliš mnoho pokusů. Zkus o {n} s.",
     },
+  },
+  share: {
+    kicker: "Sdílení / offline",
+    title: "Tato deska už není",
+    body: "Odkaz byl zrušen, vypršel, nebo nikdy neexistoval. Požádej vlastníka o nové sdílení.",
+    backHome: "Zpět na {site}",
+    openWorkspace: "Otevřít workspace",
+    boardMeta: "Deska · prázdná",
+    status: "BEZ SIGNÁLU",
   },
 }
 

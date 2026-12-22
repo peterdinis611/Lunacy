@@ -4,12 +4,12 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
-import type { Id } from "@convex/_generated/dataModel"
 import { buildBoardSvg } from "@/lib/export-board"
 import type { DesignFile, PrototypeLink, Shape } from "@/lib/types"
 import { BrandLockup } from "@/components/brand/BrandMark"
-import { SITE_NAME } from "@/lib/site"
 import { PreloadScreen } from "@/components/preload"
+import { SafeSvg } from "@/components/SafeSvg"
+import { ShareUnavailable } from "./ShareUnavailable"
 
 function hostBoard(shapes: Shape[], target: Shape | undefined) {
   if (!target) return shapes.find((s) => s.type === "frame")
@@ -36,21 +36,18 @@ export function ShareViewer({
   const data = useQuery(api.shares.getByToken, { token })
   const comments = useQuery(
     api.comments.list,
-    data?.fileId
-      ? { fileId: data.fileId as Id<"files">, shareToken: token }
-      : "skip",
+    data ? { shareToken: token } : "skip",
   )
   const addComment = useMutation(api.comments.add)
   const [authorName, setAuthorName] = useState("")
   const [body, setBody] = useState("")
   const [shapeId, setShapeId] = useState("")
-  const [guestId] = useState(() => `guest-${Math.random().toString(36).slice(2, 10)}`)
   const [boardId, setBoardId] = useState<string | null>(null)
 
   const file = useMemo<DesignFile | null>(() => {
     if (!data) return null
     return {
-      id: String(data.fileId),
+      id: token,
       name: data.name,
       updatedAt: data.updatedAt,
       shapes: data.shapes as Shape[],
@@ -120,21 +117,7 @@ export function ShareViewer({
   }
 
   if (data === null || !file || !svg) {
-    return (
-      <div className="grid min-h-svh place-items-center bg-[#121216] px-6 text-center">
-        <div>
-          <p className="text-lg font-semibold text-[var(--fg)]">Link unavailable</p>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            This share was revoked or never existed.
-          </p>
-          {!embed && (
-            <Link href="/" className="mt-4 inline-block text-[var(--accent)]">
-              Back to {SITE_NAME}
-            </Link>
-          )}
-        </div>
-      </div>
-    )
+    return <ShareUnavailable embed={embed} />
   }
 
   const shapes = file.shapes.filter((s) => s.type !== "frame")
@@ -162,7 +145,11 @@ export function ShareViewer({
 
       <div className={embed ? "p-0" : "grid gap-6 p-4 lg:grid-cols-[1fr_280px]"}>
         <div className="relative overflow-auto rounded-xl border border-[var(--line)] bg-[#1a1a20] p-4">
-          <div dangerouslySetInnerHTML={{ __html: svg.svg }} />
+          <SafeSvg
+            svg={svg.svg}
+            alt={file.name}
+            className="block h-auto max-w-full"
+          />
           {activeBoard &&
             links.map((link) => {
               const from = file.shapes.find((s) => s.id === link.fromShapeId)
@@ -245,11 +232,9 @@ export function ShareViewer({
               disabled={!body.trim() || !shapeId}
               onClick={async () => {
                 await addComment({
-                  fileId: data.fileId as Id<"files">,
                   shapeId,
                   body,
                   authorName: authorName || "Guest",
-                  guestId,
                   shareToken: token,
                 })
                 setBody("")

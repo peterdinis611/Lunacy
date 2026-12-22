@@ -16,6 +16,7 @@ import { distanceBetween } from "@/lib/path-geometry"
 import { cameraWorldRect, cullShapes } from "@/lib/scene-graph"
 import { shapesOnPage } from "@/lib/pages"
 import { PathEditHandles } from "./PathEditHandles"
+import { safeImageHref } from "@/lib/safe-url"
 
 function shapeFilters(shape: Shape) {
   return [
@@ -203,10 +204,10 @@ function ShapeContent({
           filter: filterCss,
         }}
       >
-        {shape.src ? (
+        {safeImageHref(shape.src) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={shape.src}
+            src={safeImageHref(shape.src)!}
             alt={shape.name}
             draggable={false}
             className="pointer-events-none size-full object-cover"

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { baseSecurityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -21,6 +22,22 @@ const nextConfig: NextConfig = {
     instantInsights: {
       validationLevel: "manual-warning",
     },
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: baseSecurityHeaders(),
+      },
+      {
+        source: "/s/:path*",
+        headers: baseSecurityHeaders({ share: true }),
+      },
+      {
+        source: "/s/:token/embed",
+        headers: baseSecurityHeaders({ share: true, embed: true }),
+      },
+    ];
   },
 };
 

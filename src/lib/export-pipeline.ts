@@ -1,5 +1,14 @@
 import type { DesignFile, Shape } from "./types"
 import { buildBoardSvg, exportFilePng, exportFileSvg } from "./export-board"
+import { sanitizeSvgMarkup } from "./svg-sanitize"
+
+function esc(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+}
 import { resolveShapePaint, tokensToCss } from "./tokens"
 
 function slug(name: string) {
@@ -129,13 +138,14 @@ export async function copyTokenCss(file: DesignFile) {
 /** Lightweight PDF via print stylesheet (no jspdf dependency). */
 export function exportPdfPreset(file: DesignFile) {
   const { svg, width, height } = buildBoardSvg(file)
+  const clean = sanitizeSvgMarkup(svg)
   const win = window.open("", "_blank", "noopener,noreferrer")
   if (!win) return
   win.document.write(`<!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>${file.name} — PDF</title>
+  <title>${esc(file.name)} — PDF</title>
   <style>
     @page { margin: 10mm; size: auto; }
     body { margin: 0; background: #fff; }
@@ -146,7 +156,7 @@ export function exportPdfPreset(file: DesignFile) {
 </head>
 <body>
   <p class="hint">Use Print → Save as PDF</p>
-  <div class="sheet">${svg.replace(
+  <div class="sheet">${clean.replace(
     `width="${width}" height="${height}"`,
     `width="${width}" height="${height}" style="width:min(100%,${width}px)"`,
   )}</div>

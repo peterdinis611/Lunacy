@@ -1,4 +1,31 @@
 import type { DesignFile, Shape } from "./types"
+import { safeImageHref, safePathData } from "./safe-url"
+import { sanitizeSvgMarkup } from "./svg-sanitize"
+
+function finite(value: unknown, fallback = 0) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback
+}
+
+function safeShape(s: Shape): Shape {
+  return {
+    ...s,
+    x: finite(s.x),
+    y: finite(s.y),
+    w: Math.max(0, finite(s.w, 1)),
+    h: Math.max(0, finite(s.h, 1)),
+    opacity: Math.min(1, Math.max(0, finite(s.opacity, 1))),
+    rotation: finite(s.rotation, 0),
+    strokeWidth: Math.max(0, finite(s.strokeWidth, 0)),
+    radius: Math.max(0, finite(s.radius, 0)),
+    fontSize: s.fontSize !== undefined ? finite(s.fontSize, 28) : undefined,
+    fontWeight: s.fontWeight !== undefined ? finite(s.fontWeight, 600) : undefined,
+    letterSpacing:
+      s.letterSpacing !== undefined ? finite(s.letterSpacing, 0) : undefined,
+    lineHeight: s.lineHeight !== undefined ? finite(s.lineHeight, 1.2) : undefined,
+    fontStyle: s.fontStyle === "italic" ? "italic" : "normal",
+    booleanFillRule: s.booleanFillRule === "evenodd" ? "evenodd" : "nonzero",
+  }
+}
 
 function esc(value: string) {
   return value
@@ -71,7 +98,8 @@ export function heartPath(w: number, h: number, ox = 0, oy = 0): string {
   ].join(" ")
 }
 
-function shapeToSvg(s: Shape, ox: number, oy: number): string {
+function shapeToSvg(raw: Shape, ox: number, oy: number): string {
+  const s = safeShape(raw)
   if (s.visible === false) return ""
   const x = s.x - ox
   const y = s.y - oy
@@ -118,11 +146,15 @@ function shapeToSvg(s: Shape, ox: number, oy: number): string {
 
   if (s.type === "path" && s.pathData) {
     const rule = s.booleanFillRule ?? "nonzero"
-    return `<path d="${esc(s.pathData)}" transform="translate(${x} ${y})" fill="${esc(s.fill)}" fill-rule="${rule}"${strokeAttr} opacity="${s.opacity}"${rot} />`
+    return `<path d="${esc(safePathData(s.pathData))}" transform="translate(${x} ${y})" fill="${esc(s.fill)}" fill-rule="${rule}"${strokeAttr} opacity="${s.opacity}"${rot} />`
   }
 
   if (s.type === "image" && s.src) {
-    return `<image href="${esc(s.src)}" x="${x}" y="${y}" width="${s.w}" height="${s.h}" preserveAspectRatio="xMidYMid slice" opacity="${s.opacity}"${rot} />`
+    const href = safeImageHref(s.src)
+    if (!href) {
+      return `<rect x="${x}" y="${y}" width="${s.w}" height="${s.h}" fill="#2a2a34" opacity="${s.opacity}"${rot} />`
+    }
+    return `<image href="${esc(href)}" x="${x}" y="${y}" width="${s.w}" height="${s.h}" preserveAspectRatio="xMidYMid slice" opacity="${s.opacity}"${rot} />`
   }
 
   if (s.type === "text") {
@@ -256,6 +288,7 @@ export async function copyFileSvg(file: DesignFile): Promise<boolean> {
 
 export function printFileSvg(file: DesignFile) {
   const { svg, width, height } = buildBoardSvg(file)
+  const clean = sanitizeSvgMarkup(svg)
   const win = window.open("", "_blank", "noopener,noreferrer")
   if (!win) return
   win.document.write(`<!doctype html>
@@ -274,7 +307,7 @@ export function printFileSvg(file: DesignFile) {
   </style>
 </head>
 <body>
-  <div class="sheet">${svg.replace(
+  <div class="sheet">${clean.replace(
     `width="${width}" height="${height}"`,
     `width="${width}" height="${height}" style="width:min(100%,${width}px)"`,
   )}</div>

@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import {
+  assertLiveFile,
   canEdit,
   cascadeDeleteFile,
   fileAccess,
@@ -10,6 +11,8 @@ import {
 } from "./access"
 import { mutation, query } from "./_generated/server"
 import { buildFilePreviewSvg, filePreviewIsEmpty } from "./filePreview"
+import { userIdByEmail } from "./identity"
+import { assertFilePayload, MAX_NAME } from "./limits"
 
 function listMeta(
   file: Doc<"files">,
@@ -168,7 +171,8 @@ export const create = mutation({
         throw new Error("Not allowed to create in org")
       }
     }
-    const name = args.name.trim() || "Nový návrh"
+    assertFilePayload(args)
+    const name = (args.name.trim() || "Nový návrh").slice(0, MAX_NAME)
     let tokens = args.tokens ?? []
     if ((!tokens || (Array.isArray(tokens) && tokens.length === 0)) && args.orgId) {
       const org = await ctx.db.get(args.orgId)
@@ -314,6 +318,7 @@ export const save = mutation({
     const userId = await requireUser(ctx)
     const { file, role } = await fileAccess(ctx, args.id, userId)
     if (!canEdit(role) || file.deletedAt) throw new Error("Not allowed")
+    assertFilePayload(args)
 
     if (
       args.baseUpdatedAt !== undefined &&
@@ -365,19 +370,14 @@ export const inviteMember = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
-    const { role } = await fileAccess(ctx, args.fileId, userId)
+    const { file, role } = await fileAccess(ctx, args.fileId, userId)
     if (role !== "owner") throw new Error("Only owner can invite")
+    assertLiveFile(file)
 
-    const needle = args.username.trim().toLowerCase()
-    if (!needle || needle.length > 64) throw new Error("Invalid username")
-
-    // Prefer indexed lookup when name matches exactly via scan of candidates —
-    // users table is small for this product; avoid leaking other user data.
-    const users = await ctx.db.query("users").collect()
-    const target =
-      users.find((u) => u.name.toLowerCase() === needle) ?? null
-    if (!target) throw new Error("User not found — they must sign up first")
-    if (target._id === userId) throw new Error("Cannot invite yourself")
+    const targetId = await userIdByEmail(ctx, args.username)
+    if (!targetId) throw new Error("Could not invite that account")
+    if (targetId === userId) throw new Error("Cannot invite yourself")
+    const target = { _id: targetId }
 
     const existing = await ctx.db
       .query("fileMembers")

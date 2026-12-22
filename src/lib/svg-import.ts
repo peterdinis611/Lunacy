@@ -1,5 +1,7 @@
 import { nanoid } from "nanoid"
 import { pathBounds } from "./path-geometry"
+import { safeImageHref, safePathData } from "./safe-url"
+import { sanitizeSvgMarkup } from "./svg-sanitize"
 import type { Shape } from "./types"
 
 function attr(el: Element, name: string, fallback = 0) {
@@ -16,7 +18,10 @@ function colorOf(el: Element, key: "fill" | "stroke", fallback: string) {
 /** Parse a subset of SVG into Lunacy shapes (rect, circle, ellipse, text, path, image). */
 export function importSvgMarkup(svgText: string): Omit<Shape, "id">[] {
   if (typeof DOMParser === "undefined") return []
-  const doc = new DOMParser().parseFromString(svgText, "image/svg+xml")
+  const doc = new DOMParser().parseFromString(
+    sanitizeSvgMarkup(svgText),
+    "image/svg+xml",
+  )
   const root = doc.documentElement
   if (!root || root.nodeName.toLowerCase() !== "svg") return []
 
@@ -89,7 +94,7 @@ export function importSvgMarkup(svgText: string): Omit<Shape, "id">[] {
         fontSize: attr(el, "font-size", 16) || 16,
       })
     } else if (tag === "path") {
-      const d = el.getAttribute("d") || ""
+      const d = safePathData(el.getAttribute("d") || "")
       const box = pathBounds(d)
       out.push({
         type: "path",
@@ -122,7 +127,7 @@ export function importSvgMarkup(svgText: string): Omit<Shape, "id">[] {
         strokeWidth: 0,
         radius: 0,
         opacity: 1,
-        src: href || undefined,
+        src: safeImageHref(href) || undefined,
       })
     }
     for (const child of Array.from(el.children)) walk(child)

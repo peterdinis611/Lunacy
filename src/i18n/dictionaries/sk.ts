@@ -308,13 +308,13 @@ const sk: Dictionary = {
     errorPasswordsMismatch: "Heslá sa nezhodujú. Skontroluj potvrdenie hesla.",
     errorInvalidEmail: "Zadaj platnú e-mailovú adresu.",
     errors: {
-      USERNAME_TAKEN: "Tento e-mail už má účet.",
+      USERNAME_TAKEN: "Tento účet sa nepodarilo vytvoriť.",
       USERNAME_TOO_SHORT: "E-mail je príliš krátky.",
       USERNAME_TOO_LONG: "E-mail je príliš dlhý.",
       USERNAME_HAS_SURROUNDING_WHITESPACE:
         "E-mail nesmie začínať ani končiť medzerou.",
       USERNAME_HAS_INVALID_CHARACTERS: "E-mail obsahuje nepovolené znaky.",
-      USER_NOT_FOUND: "Účet s týmto e-mailom neexistuje.",
+      USER_NOT_FOUND: "Nesprávny e-mail alebo heslo.",
       INVALID_CREDENTIALS: "Nesprávny e-mail alebo heslo.",
       PASSWORD_TOO_SHORT: "Heslo musí mať aspoň {n} znakov.",
       PASSWORD_TOO_LONG: "Heslo je príliš dlhé.",
@@ -323,6 +323,15 @@ const sk: Dictionary = {
       PASSWORD_TOO_COMMON: "Toto heslo je príliš bežné. Zvoľ iné.",
       RATE_LIMITED: "Príliš veľa pokusov. Skús o {n} s.",
     },
+  },
+  share: {
+    kicker: "Zdieľanie / offline",
+    title: "Táto doska už nie je",
+    body: "Odkaz bol zrušený, vypršal, alebo nikdy neexistoval. Požiadaj vlastníka o nové zdieľanie.",
+    backHome: "Späť na {site}",
+    openWorkspace: "Otvoriť workspace",
+    boardMeta: "Doska · prázdna",
+    status: "BEZ SIGNÁLU",
   },
 }
 

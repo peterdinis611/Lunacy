@@ -20,6 +20,7 @@ import { useMutation, useQuery } from "convex/react"
 import { api } from "@convex/_generated/api"
 import type { Id } from "@convex/_generated/dataModel"
 import { createDefaultBoardShapes } from "@/lib/default-board"
+import { SafeSvg } from "@/components/SafeSvg"
 import {
   LocaleSwitcher,
   designFileName,
@@ -49,9 +50,10 @@ function FileThumb({
   return (
     <div className="relative mb-3 aspect-[16/10] overflow-hidden rounded-xl bg-[#08080c] ring-1 ring-[var(--line)]">
       {previewSvg ? (
-        <div
-          className="dash-thumb-svg absolute inset-0"
-          dangerouslySetInnerHTML={{ __html: previewSvg }}
+        <SafeSvg
+          svg={previewSvg}
+          alt=""
+          className="dash-thumb-svg absolute inset-0 h-full w-full object-contain"
         />
       ) : (
         <div

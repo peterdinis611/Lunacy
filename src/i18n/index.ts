@@ -5,6 +5,7 @@ export { LocaleSwitcher } from "./LocaleSwitcher"
 export {
   displayUserName,
   formatFileCount,
+  formatCounted,
   relativeUpdated,
   designFileName,
 } from "./format"

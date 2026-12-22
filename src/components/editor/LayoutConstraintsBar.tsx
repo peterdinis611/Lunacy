@@ -1,8 +1,11 @@
 "use client"
 
+import { useState } from "react"
+import { ChevronDown, ChevronUp } from "lucide-react"
 import { useDesignStore } from "@/store/design-store"
 
 export function LayoutConstraintsBar() {
+  const [open, setOpen] = useState(false)
   const shape = useDesignStore((s) => s.selectedShape())
   const board = useDesignStore((s) => s.activeBoard())
   const setAutoLayout = useDesignStore((s) => s.setAutoLayout)
@@ -17,7 +20,20 @@ export function LayoutConstraintsBar() {
   const isFrame = shape.type === "frame" || shape.id === board?.id
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-[11px]">
+    <div className="border-b border-[var(--line)] bg-[var(--panel)]">
+      <div className="flex h-8 items-center px-3">
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          className="inline-flex h-6 items-center gap-1.5 rounded-md px-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] hover:bg-[var(--panel-2)] hover:text-[var(--fg)]"
+          aria-expanded={open}
+        >
+          {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+          Layout
+        </button>
+      </div>
+      {open ? (
+    <div className="flex flex-wrap items-center gap-2 px-3 pb-2 text-[11px]">
       {isFrame && (
         <>
           <span className="font-mono text-[9px] uppercase text-[var(--muted)]">
@@ -251,6 +267,8 @@ export function LayoutConstraintsBar() {
           </button>
         </>
       )}
+    </div>
+      ) : null}
     </div>
   )
 }

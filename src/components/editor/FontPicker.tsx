@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Check, LoaderCircle, Search, Type } from "lucide-react"
 import {
   FALLBACK_GOOGLE_FONTS,
+  fontDisplayName,
   fontFamilyCss,
   loadGoogleFont,
   type GoogleFontsResponse,
@@ -52,7 +53,7 @@ export function FontPicker({
     onChange(loadRemote ? fontFamilyCss(family) : family)
   }
 
-  const currentLabel = value?.replace(/^"|"$/g, "").split(",")[0]?.replace(/"/g, "") ?? "Outfit"
+  const currentLabel = fontDisplayName(value)
 
   return (
     <div className={compact ? "space-y-2" : "space-y-3"}>

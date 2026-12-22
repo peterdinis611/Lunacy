@@ -46,6 +46,22 @@ export function formatFileCount(
   return dict.dashboard.fileMany.replace("{n}", n)
 }
 
+export function formatCounted(
+  count: number,
+  locale: Locale,
+  one: string,
+  few: string,
+  many: string,
+): string {
+  const n = String(count)
+  if (locale === "en") {
+    return count === 1 ? one.replace("{n}", n) : many.replace("{n}", n)
+  }
+  if (count === 1) return one.replace("{n}", n)
+  if (count >= 2 && count <= 4) return few.replace("{n}", n)
+  return many.replace("{n}", n)
+}
+
 export function relativeUpdated(
   ts: number,
   locale: Locale,

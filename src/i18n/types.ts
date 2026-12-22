@@ -118,6 +118,12 @@ export type Dictionary = {
     emptyTitle: string
     emptyHint: string
     emptyCanvas: string
+    boardOne: string
+    boardFew: string
+    boardMany: string
+    layerOne: string
+    layerFew: string
+    layerMany: string
     deleteFile: string
     restoreFile: string
     deleteForever: string

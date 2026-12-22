@@ -1,11 +1,22 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest"
-import { fontFamilyCss, loadGoogleFont } from "@/lib/google-fonts"
+import { fontDisplayName, fontFamilyCss, loadGoogleFont } from "@/lib/google-fonts"
 
 describe("fontFamilyCss", () => {
   it("quotes the family name", () => {
     expect(fontFamilyCss("Playfair Display")).toBe(
       `"Playfair Display", sans-serif`,
     )
+  })
+})
+
+describe("fontDisplayName", () => {
+  it("turns theme tokens and stacks into readable names", () => {
+    expect(fontDisplayName("var(--font-outfit), sans-serif")).toBe("Outfit")
+    expect(fontDisplayName("var(--font-plex), monospace")).toBe("IBM Plex Mono")
+    expect(fontDisplayName(`"Playfair Display", sans-serif`)).toBe(
+      "Playfair Display",
+    )
+    expect(fontDisplayName(undefined)).toBe("Outfit")
   })
 })
 

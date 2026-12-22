@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   MiniMap,
   ReactFlow,
@@ -79,6 +79,24 @@ export function CanvasMinimap() {
   const selectedId = useDesignStore((s) => s.selectedId)
   const previewMode = useDesignStore((s) => s.previewMode)
   const focusMode = useDesignStore((s) => s.focusMode)
+  const [open, setOpen] = useState(true)
+
+  useEffect(() => {
+    try {
+      setOpen(window.localStorage.getItem("lunacy_minimap_open") !== "0")
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  function setMinimapOpen(next: boolean) {
+    setOpen(next)
+    try {
+      window.localStorage.setItem("lunacy_minimap_open", next ? "1" : "0")
+    } catch {
+      /* ignore */
+    }
+  }
 
   const pageShapes = useMemo(
     () => (file ? shapesOnPage(file) : []),
@@ -122,6 +140,18 @@ export function CanvasMinimap() {
   )
 
   if (!file || previewMode || focusMode || nodes.length === 0) return null
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setMinimapOpen(true)}
+        className="absolute right-3 bottom-3 z-30 rounded-md border border-[var(--line)] bg-[var(--ink)]/85 px-2 py-1 font-mono text-[9px] tracking-wide text-[var(--muted)] uppercase backdrop-blur-sm hover:text-[var(--fg)]"
+      >
+        Overview
+      </button>
+    )
+  }
 
   return (
     <div
@@ -169,8 +199,17 @@ export function CanvasMinimap() {
           }}
         />
       </ReactFlow>
-      <div className="pointer-events-none absolute right-3 bottom-[8.1rem] z-30 rounded bg-[var(--ink)]/70 px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-[var(--muted)] uppercase backdrop-blur-sm">
-        Overview · {nodes.length}
+      <div className="pointer-events-none absolute right-3 bottom-[8.1rem] z-30 flex items-center gap-1">
+        <span className="rounded bg-[var(--ink)]/70 px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-[var(--muted)] uppercase backdrop-blur-sm">
+          Overview · {nodes.length}
+        </span>
+        <button
+          type="button"
+          onClick={() => setMinimapOpen(false)}
+          className="pointer-events-auto rounded bg-[var(--ink)]/80 px-1.5 py-0.5 font-mono text-[9px] text-[var(--muted)] uppercase hover:text-[var(--fg)]"
+        >
+          Hide
+        </button>
       </div>
     </div>
   )

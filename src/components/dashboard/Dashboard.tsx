@@ -6,6 +6,7 @@ import { useMemo, useState } from "react"
 import {
   ArrowLeft,
   FilePlus2,
+  Folder,
   FolderPlus,
   LogOut,
   RotateCcw,
@@ -25,9 +26,12 @@ import {
   LocaleSwitcher,
   designFileName,
   displayUserName,
+  formatCounted,
   formatFileCount,
   relativeUpdated,
   useI18n,
+  type Dictionary,
+  type Locale,
 } from "@/i18n"
 
 type ViewId = "recent" | "starred" | "trash"
@@ -35,48 +39,55 @@ type ViewId = "recent" | "starred" | "trash"
 function FileThumb({
   previewSvg,
   previewFill,
-  shapeCount,
-  boardCount,
+  meta,
   empty,
   emptyLabel,
 }: {
   previewSvg?: string
   previewFill: string
-  shapeCount: number
-  boardCount: number
+  meta: string
   empty: boolean
   emptyLabel: string
 }) {
   return (
-    <div className="relative mb-3 aspect-[16/10] overflow-hidden rounded-xl bg-[#08080c] ring-1 ring-[var(--line)]">
+    <div className="dash-thumb">
       {previewSvg ? (
-        <SafeSvg
-          svg={previewSvg}
-          alt=""
-          className="dash-thumb-svg absolute inset-0 h-full w-full object-contain"
-        />
+        <SafeSvg svg={previewSvg} alt="" className="dash-thumb-svg" />
       ) : (
         <div
-          className="absolute inset-[14%] rounded-md ring-1 ring-white/10"
+          className="dash-thumb-fallback"
           style={{
             background: `linear-gradient(145deg, ${previewFill} 0%, #0c0c12 72%)`,
           }}
         />
       )}
-      <div className="absolute right-3 bottom-3 flex gap-1.5 font-mono text-[9px] text-white/70">
-        <span>
-          {boardCount} board{boardCount === 1 ? "" : "s"}
-        </span>
-        <span>·</span>
-        <span>{shapeCount} layers</span>
-      </div>
-      {empty ? (
-        <div className="absolute inset-0 grid place-items-center text-[10px] text-[var(--muted)]">
-          {emptyLabel}
-        </div>
-      ) : null}
+      <div className="dash-thumb-meta">{meta}</div>
+      {empty ? <div className="dash-thumb-empty">{emptyLabel}</div> : null}
     </div>
   )
+}
+
+function fileMeta(
+  boardCount: number,
+  layerCount: number,
+  locale: Locale,
+  dict: Dictionary,
+) {
+  const boards = formatCounted(
+    boardCount,
+    locale,
+    dict.dashboard.boardOne,
+    dict.dashboard.boardFew,
+    dict.dashboard.boardMany,
+  )
+  const layers = formatCounted(
+    layerCount,
+    locale,
+    dict.dashboard.layerOne,
+    dict.dashboard.layerFew,
+    dict.dashboard.layerMany,
+  )
+  return `${boards} · ${layers}`
 }
 
 export function Dashboard() {
@@ -394,56 +405,56 @@ export function Dashboard() {
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {visible.map((file) => (
                   <li key={file.id} className="group relative">
+                    <article className="dash-file dash-file-card">
                     {view === "trash" ? (
-                      <div className="dash-file block rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-3">
+                      <div className="dash-file-open">
                         <FileThumb
                           previewSvg={file.previewSvg}
                           previewFill={file.previewFill ?? "#1a1a22"}
-                          shapeCount={file.shapeCount ?? 0}
-                          boardCount={file.boardCount ?? 0}
+                          meta={fileMeta(
+                            file.boardCount ?? 0,
+                            file.shapeCount ?? 0,
+                            locale,
+                            dict,
+                          )}
                           empty={Boolean(file.previewEmpty)}
                           emptyLabel={dict.dashboard.emptyCanvas}
                         />
-                        <div className="px-1 pb-1">
-                          <p className="truncate text-sm font-semibold text-[var(--fg)]">
-                            {file.name}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[10px] text-[var(--muted)]">
+                        <div className="dash-file-body">
+                          <p className="dash-file-name">{file.name}</p>
+                          <p className="dash-file-date">
                             {relativeUpdated(file.deletedAt ?? file.updatedAt, locale, dict)}
                           </p>
                         </div>
                       </div>
                     ) : (
-                      <Link
-                        href={`/file/${file.id}`}
-                        className="dash-file block rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-3"
-                      >
+                      <Link href={`/file/${file.id}`} className="dash-file-open">
                         <FileThumb
                           previewSvg={file.previewSvg}
                           previewFill={file.previewFill ?? "#1a1a22"}
-                          shapeCount={file.shapeCount ?? 0}
-                          boardCount={file.boardCount ?? 0}
+                          meta={fileMeta(
+                            file.boardCount ?? 0,
+                            file.shapeCount ?? 0,
+                            locale,
+                            dict,
+                          )}
                           empty={Boolean(file.previewEmpty)}
                           emptyLabel={dict.dashboard.emptyCanvas}
                         />
-                        <div className="flex items-start justify-between gap-2 px-1 pb-1">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-[var(--fg)]">
-                              {file.name}
-                            </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-[var(--muted)]">
-                              {relativeUpdated(file.updatedAt, locale, dict)}
-                            </p>
-                          </div>
+                        <div className="dash-file-body">
+                          <p className="dash-file-name">{file.name}</p>
+                          <p className="dash-file-date">
+                            {relativeUpdated(file.updatedAt, locale, dict)}
+                          </p>
                         </div>
                       </Link>
                     )}
 
                     <div
-                      className={`absolute top-3 right-3 flex gap-1 transition ${
+                      className={`dash-file-actions ${
                         file.starred && view !== "trash"
-                          ? "opacity-100"
-                          : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+                          ? "is-on"
+                          : ""
                       }`}
                     >
                       {view !== "trash" ? (
@@ -511,7 +522,8 @@ export function Dashboard() {
                     </div>
 
                     {view !== "trash" && file.isOwner ? (
-                      <label className="mt-2 block px-1">
+                      <label className="dash-move-wrap">
+                        <Folder className="size-3.5" aria-hidden="true" />
                         <span className="sr-only">{dict.dashboard.moveToFolder}</span>
                         <select
                           value={file.folderId ?? ""}
@@ -535,6 +547,7 @@ export function Dashboard() {
                         </select>
                       </label>
                     ) : null}
+                    </article>
                   </li>
                 ))}
               </ul>

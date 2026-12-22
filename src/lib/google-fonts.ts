@@ -17,6 +17,16 @@ export function fontFamilyCss(family: string) {
   return `"${family}", sans-serif`
 }
 
+/** Human label for a CSS font-family stack, including theme tokens. */
+export function fontDisplayName(value?: string | null) {
+  if (!value?.trim()) return "Outfit"
+  const raw = value.trim()
+  if (raw.includes("--font-outfit")) return "Outfit"
+  if (raw.includes("--font-plex")) return "IBM Plex Mono"
+  const first = raw.split(",")[0]?.trim() ?? raw
+  return first.replace(/^["']|["']$/g, "") || "Outfit"
+}
+
 export function loadGoogleFont(family: string, weights: number[] = [400, 500, 600, 700]) {
   if (typeof document === "undefined") return
   if (loadedFamilies.has(family)) return

@@ -412,7 +412,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
     >
       <nav
         aria-label="Editor categories"
-        className="editor-rail editor-rail-in scrollbar-thin relative z-0 flex w-[4.25rem] flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] bg-[#0e0e13] px-1 py-2"
+        className="editor-rail editor-rail-in scrollbar-thin relative z-0 flex w-[5.25rem] flex-col gap-0.5 overflow-y-auto border-r border-[var(--line)] bg-[#0e0e13] px-1 py-2"
       >
         {PRIMARY_NAV.map(({ id, label, icon: Icon, hint }) => {
           const active = sidebarTab === id
@@ -445,7 +445,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                 ].join(" ")}
                 strokeWidth={active ? 2.25 : 1.8}
               />
-              <span className="max-w-full truncate px-0.5">{label}</span>
+              <span className="max-w-full px-0.5 text-center leading-tight">{label}</span>
             </button>
           )
         })}
@@ -576,7 +576,7 @@ export function CanvaSidebar({ onFitBoard }: { onFitBoard: () => void }) {
                     <Plus className="size-3.5 text-[var(--accent)]" />
                     Save current board as template
                   </button>
-                  <p className="mt-1.5 text-[10px] leading-snug text-[var(--muted)]">
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--muted)]">
                     Saves layers from this file so you can reuse them later.
                   </p>
                 </div>

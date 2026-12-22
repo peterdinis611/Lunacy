@@ -40,6 +40,7 @@ import { useDesignStore } from "@/store/design-store"
 import { BACKGROUND_GRADIENTS, COLOR_SWATCHES } from "@/lib/editor-presets"
 import type { BlendMode } from "@/lib/types"
 import { FontPicker } from "./FontPicker"
+import { fontDisplayName } from "@/lib/google-fonts"
 
 type OpenMenu =
   | "fill"
@@ -438,14 +439,10 @@ export function ContextBar() {
                 type="button"
                 title="Google Fonts"
                 onClick={() => toggle("font")}
-                className="inline-flex h-8 max-w-[132px] items-center gap-1.5 truncate rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs text-[var(--fg)] transition hover:border-[var(--line-strong)]"
+                className="inline-flex h-8 max-w-[168px] items-center gap-1.5 truncate rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-xs text-[var(--fg)] transition hover:border-[var(--line-strong)]"
+                style={{ fontFamily: shape.fontFamily ?? "var(--font-outfit), sans-serif" }}
               >
-                <span className="truncate">
-                  {(shape.fontFamily ?? "Outfit")
-                    .replace(/^"|"$/g, "")
-                    .split(",")[0]
-                    ?.replace(/"/g, "")}
-                </span>
+                <span className="truncate">{fontDisplayName(shape.fontFamily)}</span>
               </button>
               {openMenu === "font" && (
                 <div className="absolute left-0 top-10 z-40 w-72 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] p-3 shadow-2xl">

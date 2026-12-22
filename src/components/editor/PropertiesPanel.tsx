@@ -1,6 +1,7 @@
 "use client"
 
 import { useDesignStore } from "@/store/design-store"
+import { fontDisplayName } from "@/lib/google-fonts"
 
 function Field({
   label,
@@ -227,6 +228,14 @@ export function PropertiesPanel({ embedded = false }: { embedded?: boolean }) {
                 onChange={(e) =>
                   updateShape(shape.id, { text: e.target.value })
                 }
+              />
+            </Field>
+            <Field label="Font">
+              <input
+                className={inputClass}
+                readOnly
+                value={fontDisplayName(shape.fontFamily)}
+                style={{ fontFamily: shape.fontFamily ?? "var(--font-outfit), sans-serif" }}
               />
             </Field>
             <Field label="Font size">

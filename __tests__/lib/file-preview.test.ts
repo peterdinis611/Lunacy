@@ -86,6 +86,72 @@ describe("file preview", () => {
     expect(svg).toContain("tokeny.")
   })
 
+  it("escapes markup, skips hidden layers, and draws other shapes", () => {
+    const svg = buildFilePreviewSvg([
+      {
+        id: "b",
+        type: "frame",
+        x: 0,
+        y: 0,
+        w: 200,
+        h: 120,
+        fill: "#111111",
+      },
+      {
+        id: "hidden",
+        type: "rect",
+        x: 10,
+        y: 10,
+        w: 20,
+        h: 20,
+        fill: "#abcdef",
+        visible: false,
+      },
+      {
+        id: "star",
+        type: "star",
+        x: 20,
+        y: 20,
+        w: 40,
+        h: 40,
+        fill: "#ffb020",
+      },
+      {
+        id: "hex",
+        type: "hexagon",
+        x: 70,
+        y: 20,
+        w: 40,
+        h: 40,
+        fill: "#31efb8",
+      },
+      {
+        id: "t",
+        type: "text",
+        x: 10,
+        y: 70,
+        w: 160,
+        h: 40,
+        fill: '#fff" onclick="alert(1)',
+        text: `<script>alert(1)</script>`,
+        fontSize: 14,
+      },
+    ])
+    expect(svg).not.toContain("#abcdef")
+    expect(svg).toContain("#ffb020")
+    expect(svg).toContain("#31efb8")
+    expect(svg).toContain("&lt;script&gt;")
+    expect(svg).not.toContain("<script>")
+    expect(svg).not.toContain('onclick="alert')
+  })
+
+  it("returns a fallback board for invalid input", () => {
+    const svg = buildFilePreviewSvg(null)
+    expect(svg).toContain('viewBox="0 0 720 480"')
+    expect(filePreviewIsEmpty(null)).toBe(true)
+    expect(filePreviewIsEmpty("nope")).toBe(true)
+  })
+
   it("treats a board-only file as empty", () => {
     expect(
       filePreviewIsEmpty([{ id: "b", type: "frame", x: 0, y: 0, w: 10, h: 10 }]),

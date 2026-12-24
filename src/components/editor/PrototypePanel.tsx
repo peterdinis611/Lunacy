@@ -11,6 +11,8 @@ export function PrototypePanel() {
   const addPrototypeLink = useDesignStore((s) => s.addPrototypeLink)
   const removePrototypeLink = useDesignStore((s) => s.removePrototypeLink)
   const setPresentMode = useDesignStore((s) => s.setPresentMode)
+  const setTool = useDesignStore((s) => s.setTool)
+  const tool = useDesignStore((s) => s.tool)
   const links = file?.prototypeLinks ?? []
   const shapes = file?.shapes ?? []
   const [trigger, setTrigger] = useState<PrototypeTrigger>("click")
@@ -19,7 +21,7 @@ export function PrototypePanel() {
   return (
     <div className="space-y-4 p-1">
       <p className="text-[11px] text-[var(--muted)]">
-        Link a selected layer to another layer or board. Present follows click, hover, and delay.
+        Link a selected layer to another layer or board. Present follows click, hover, and delay. Prototype tool connects by clicking source, then target on the canvas.
       </p>
 
       <button
@@ -29,6 +31,14 @@ export function PrototypePanel() {
       >
         <Play className="size-4" />
         Present
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setTool(tool === "prototype" ? "select" : "prototype")}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--line-strong)] py-2 text-xs font-semibold text-[var(--fg)]"
+      >
+        {tool === "prototype" ? "Stop connecting" : "Connect on canvas"}
       </button>
 
       {selectedId && (

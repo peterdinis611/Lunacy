@@ -179,6 +179,11 @@ export function EditorHotkeys({
       callback: () => setTool("pen"),
       options: { enabled: canEdit },
     },
+    {
+      hotkey: "Shift+P",
+      callback: () => setTool("prototype"),
+      options: { enabled: canEdit },
+    },
 
     {
       hotkey: "F",

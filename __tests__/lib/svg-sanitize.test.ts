@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { safeImageHref, safePathData } from "@/lib/safe-url"
+import { safeImageHref, safePathData, safeSvgHref } from "@/lib/safe-url"
 import { sanitizeSvgMarkup } from "@/lib/svg-sanitize"
 import { importSvgMarkup } from "@/lib/svg-import"
 import { buildBoardSvg } from "@/lib/export-board"
@@ -21,6 +21,17 @@ describe("safe urls", () => {
 
   it("strips markup from path data", () => {
     expect(safePathData('M0 0"><script>')).toBe('M0 0"script')
+  })
+
+  it("allows in-document fragment refs and same-origin paths", () => {
+    expect(safeSvgHref("#mark")).toBe("#mark")
+    expect(safeSvgHref("#mark onclick=alert(1)")).toBeNull()
+    expect(safeImageHref("/media/logo.png")).toBe("/media/logo.png")
+    expect(safeImageHref("//evil.example/x.png")).toBeNull()
+    expect(safeImageHref("blob:https://lunacy.app/abc")).toBe(
+      "blob:https://lunacy.app/abc",
+    )
+    expect(safeImageHref("")).toBeNull()
   })
 })
 

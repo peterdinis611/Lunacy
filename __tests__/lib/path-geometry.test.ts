@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import {
   booleanCompoundPath,
+  localizePathData,
   pathBounds,
+  pathWorldBounds,
   pointsToPath,
   rectPath,
 } from "@/lib/path-geometry"
@@ -26,6 +28,22 @@ describe("path-geometry", () => {
 
   it("measures path bounds from coordinates", () => {
     expect(pathBounds("M10 20 L40 50")).toEqual({ x: 10, y: 20, w: 30, h: 30 })
+  })
+
+  it("measures H/V commands and localizes absolute paths", () => {
+    expect(pathWorldBounds("M10 10 H40 V30")).toEqual({
+      x: 10,
+      y: 10,
+      w: 30,
+      h: 20,
+    })
+    expect(localizePathData("M10 20 L40 50")).toEqual({
+      pathData: "M0 0L30 30",
+      x: 10,
+      y: 20,
+      w: 30,
+      h: 30,
+    })
   })
 
   it("compounds boolean paths", () => {

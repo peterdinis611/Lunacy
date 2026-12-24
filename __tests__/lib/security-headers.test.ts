@@ -16,4 +16,16 @@ describe("security headers", () => {
       "https://fonts.googleapis.com",
     )
   })
+
+  it("keeps nosniff, permissions, and HSTS on app responses", () => {
+    const headers = Object.fromEntries(
+      baseSecurityHeaders().map((header) => [header.key, header.value]),
+    )
+    expect(headers["X-Content-Type-Options"]).toBe("nosniff")
+    expect(headers["Permissions-Policy"]).toContain("camera=()")
+    expect(headers["X-Frame-Options"]).toBe("DENY")
+    if (process.env.NODE_ENV === "production") {
+      expect(headers["Strict-Transport-Security"]).toContain("max-age=")
+    }
+  })
 })

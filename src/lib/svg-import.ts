@@ -1,5 +1,5 @@
 import { nanoid } from "nanoid"
-import { pathBounds } from "./path-geometry"
+import { localizePathData } from "./path-geometry"
 import { safeImageHref, safePathData } from "./safe-url"
 import { sanitizeSvgMarkup } from "./svg-sanitize"
 import type { Shape } from "./types"
@@ -15,7 +15,54 @@ function colorOf(el: Element, key: "fill" | "stroke", fallback: string) {
   return v
 }
 
-/** Parse a subset of SVG into Lunacy shapes (rect, circle, ellipse, text, path, image). */
+function parsePointList(raw: string | null): { x: number; y: number }[] {
+  if (!raw) return []
+  const nums = raw
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number)
+    .filter((n) => Number.isFinite(n))
+  const pts: { x: number; y: number }[] = []
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    pts.push({ x: nums[i]!, y: nums[i + 1]! })
+  }
+  return pts
+}
+
+function pathShapeFromD(
+  d: string,
+  el: Element,
+  name: string,
+  closedFill: string,
+): Omit<Shape, "id"> | null {
+  const safe = safePathData(d)
+  if (!safe) return null
+  const local = localizePathData(safe)
+  return {
+    type: "path",
+    name: el.getAttribute("id") || name,
+    x: local.x,
+    y: local.y,
+    w: local.w,
+    h: local.h,
+    fill: colorOf(el, "fill", closedFill),
+    stroke: colorOf(el, "stroke", "transparent"),
+    strokeWidth: attr(el, "stroke-width", 0),
+    radius: 0,
+    opacity: Number(el.getAttribute("opacity") ?? 1),
+    pathData: local.pathData,
+    booleanFillRule:
+      el.getAttribute("fill-rule") === "evenodd" ? "evenodd" : "nonzero",
+  }
+}
+
+function pointsToD(points: { x: number; y: number }[], close: boolean) {
+  if (points.length === 0) return ""
+  const [first, ...rest] = points
+  return `M${first!.x} ${first!.y}${rest.map((p) => `L${p.x} ${p.y}`).join("")}${close ? "Z" : ""}`
+}
+
+/** Parse a subset of SVG into Lunacy shapes (rect, circle, ellipse, text, path, image, line, polygon, polyline). */
 export function importSvgMarkup(svgText: string): Omit<Shape, "id">[] {
   if (typeof DOMParser === "undefined") return []
   const doc = new DOMParser().parseFromString(
@@ -94,24 +141,52 @@ export function importSvgMarkup(svgText: string): Omit<Shape, "id">[] {
         fontSize: attr(el, "font-size", 16) || 16,
       })
     } else if (tag === "path") {
-      const d = safePathData(el.getAttribute("d") || "")
-      const box = pathBounds(d)
-      out.push({
-        type: "path",
-        name: el.getAttribute("id") || "SVG Path",
-        x: box.x,
-        y: box.y,
-        w: box.w,
-        h: box.h,
-        fill: colorOf(el, "fill", "#a855f7"),
-        stroke: colorOf(el, "stroke", "transparent"),
-        strokeWidth: attr(el, "stroke-width", 0),
-        radius: 0,
-        opacity: 1,
-        pathData: d,
-        booleanFillRule:
-          el.getAttribute("fill-rule") === "evenodd" ? "evenodd" : "nonzero",
-      })
+      const shape = pathShapeFromD(
+        el.getAttribute("d") || "",
+        el,
+        "SVG Path",
+        "#a855f7",
+      )
+      if (shape) out.push(shape)
+    } else if (tag === "line") {
+      const x1 = attr(el, "x1")
+      const y1 = attr(el, "y1")
+      const x2 = attr(el, "x2")
+      const y2 = attr(el, "y2")
+      const shape = pathShapeFromD(
+        `M${x1} ${y1}L${x2} ${y2}`,
+        el,
+        "SVG Line",
+        "transparent",
+      )
+      if (shape) {
+        out.push({
+          ...shape,
+          fill: "transparent",
+          stroke: colorOf(el, "stroke", colorOf(el, "fill", "#f4f4f7")),
+          strokeWidth: attr(el, "stroke-width", 2) || 2,
+        })
+      }
+    } else if (tag === "polygon" || tag === "polyline") {
+      const pts = parsePointList(el.getAttribute("points"))
+      const shape = pathShapeFromD(
+        pointsToD(pts, tag === "polygon"),
+        el,
+        tag === "polygon" ? "SVG Polygon" : "SVG Polyline",
+        tag === "polygon" ? "#ffb020" : "transparent",
+      )
+      if (shape) {
+        out.push(
+          tag === "polyline"
+            ? {
+                ...shape,
+                fill: "transparent",
+                stroke: colorOf(el, "stroke", colorOf(el, "fill", "#f4f4f7")),
+                strokeWidth: attr(el, "stroke-width", 2) || 2,
+              }
+            : shape,
+        )
+      }
     } else if (tag === "image") {
       const href =
         el.getAttribute("href") || el.getAttributeNS("http://www.w3.org/1999/xlink", "href")

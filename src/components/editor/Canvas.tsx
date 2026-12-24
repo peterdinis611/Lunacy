@@ -289,10 +289,14 @@ function ShapeContent({
 export function Canvas({
   viewportRef,
   readOnly = false,
+  protoFrom,
+  onProtoFromChange,
 }: {
   viewportRef: React.RefObject<HTMLDivElement | null>
   /** Viewer / spectator — pan & zoom only, no shape edits. */
   readOnly?: boolean
+  protoFrom?: string | null
+  onProtoFromChange?: (id: string | null) => void
 }) {
   const file = useDesignStore((s) => s.activeFile())
   const board = useDesignStore((s) => s.activeBoard())
@@ -367,6 +371,9 @@ export function Canvas({
     w: number
     h: number
   } | null>(null)
+  useEffect(() => {
+    if (tool !== "prototype") onProtoFromChange?.(null)
+  }, [tool, onProtoFromChange])
   const cameraIdleRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const bumpLiveCamera = useCallback(() => {
@@ -490,6 +497,10 @@ export function Canvas({
       if (tool === "inspect") {
         return
       }
+      if (tool === "prototype") {
+        onProtoFromChange?.(null)
+        return
+      }
       if (tool !== "select" || previewMode) {
         select(null)
         return
@@ -504,7 +515,7 @@ export function Canvas({
       if (!e.shiftKey && !e.metaKey && !e.ctrlKey) select(null)
       ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     },
-    [tool, spaceDown, panX, panY, select, previewMode, clientToWorld, readOnly],
+    [tool, spaceDown, panX, panY, select, previewMode, clientToWorld, readOnly, onProtoFromChange],
   )
 
   const onPointerMove = useCallback(
@@ -655,7 +666,7 @@ export function Canvas({
       onWheel={onWheel}
       style={{
         cursor:
-          tool === "eyedropper"
+          tool === "eyedropper" || tool === "prototype"
             ? "crosshair"
             : tool === "hand" || spaceDown
               ? isPanning
@@ -785,6 +796,21 @@ export function Canvas({
                 e.stopPropagation()
                 marqueeDrag.current = null
                 setMarquee(null)
+                if (tool === "prototype" && !previewMode && !readOnly) {
+                  if (!protoFrom) {
+                    onProtoFromChange?.(shape.id)
+                    select(shape.id)
+                    return
+                  }
+                  if (protoFrom !== shape.id) {
+                    useDesignStore
+                      .getState()
+                      .addPrototypeLink(protoFrom, shape.id)
+                    onProtoFromChange?.(null)
+                    select(shape.id)
+                  }
+                  return
+                }
                 if (tool === "eyedropper") {
                   const color =
                     shape.type === "line"

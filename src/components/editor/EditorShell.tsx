@@ -36,6 +36,8 @@ import { ShareDialog } from "./ShareDialog"
 import { VersionsPanel } from "./VersionsPanel"
 import { CommentsPanel } from "./CommentsPanel"
 import { PresenceLayer } from "./PresenceLayer"
+import { CommentPinsLayer } from "./CommentPinsLayer"
+import { PrototypeLinksLayer } from "./PrototypeLinksLayer"
 import { OfflineBanner } from "./OfflineBanner"
 import { TeamsDialog } from "./TeamsDialog"
 import { ConflictDialog } from "./ConflictDialog"
@@ -116,6 +118,7 @@ export function EditorShell({ fileId }: { fileId: string }) {
   const [shareOpen, setShareOpen] = useState(false)
   const [versionsOpen, setVersionsOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [protoFrom, setProtoFrom] = useState<string | null>(null)
   const [teamsOpen, setTeamsOpen] = useState(false)
   const [conflict, setConflict] = useState<{
     shapes: Shape[]
@@ -1130,8 +1133,18 @@ export function EditorShell({ fileId }: { fileId: string }) {
                 </div>
               </>
             ) : null}
-            <Canvas viewportRef={viewportRef} readOnly={readOnly} />
+            <Canvas
+              viewportRef={viewportRef}
+              readOnly={readOnly}
+              protoFrom={protoFrom}
+              onProtoFromChange={setProtoFrom}
+            />
             {!hideChrome ? <CanvasMinimap /> : null}
+            <PrototypeLinksLayer protoFrom={protoFrom} />
+            <CommentPinsLayer
+              fileId={file.id}
+              onOpen={() => setCommentsOpen(true)}
+            />
             <PresenceLayer
               fileId={file.id}
               viewportRef={viewportRef}

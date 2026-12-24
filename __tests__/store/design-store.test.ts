@@ -203,4 +203,36 @@ describe("useDesignStore", () => {
         ?.instanceOf,
     ).toBeUndefined()
   })
+
+  it("aligns a multi-selection to the selection bounds", () => {
+    const a = useDesignStore.getState().addShape({ type: "rect", x: 40, y: 40, w: 40, h: 20 })
+    const b = useDesignStore.getState().addShape({ type: "rect", x: 120, y: 80, w: 20, h: 20 })
+    useDesignStore.getState().selectMany([a, b])
+    useDesignStore.getState().alignSelected("left")
+    const file = useDesignStore.getState().activeFile()!
+    expect(file.shapes.find((s) => s.id === a)?.x).toBe(40)
+    expect(file.shapes.find((s) => s.id === b)?.x).toBe(40)
+  })
+
+  it("creates a boolean path from two selected shapes", () => {
+    const a = useDesignStore.getState().addShape({ type: "rect", x: 20, y: 20, w: 40, h: 40 })
+    const b = useDesignStore.getState().addShape({ type: "rect", x: 40, y: 40, w: 40, h: 40 })
+    useDesignStore.getState().selectMany([a, b])
+    const id = useDesignStore.getState().booleanOperate("union")
+    expect(id).toBeTruthy()
+    const file = useDesignStore.getState().activeFile()!
+    expect(file.shapes.some((s) => s.id === a || s.id === b)).toBe(false)
+    expect(file.shapes.find((s) => s.id === id)?.type).toBe("path")
+  })
+
+  it("adds prototype links once per source, target, and trigger", () => {
+    const a = useDesignStore.getState().addShape({ type: "rect" })
+    const b = useDesignStore.getState().addShape({ type: "ellipse" })
+    const first = useDesignStore.getState().addPrototypeLink(a, b)
+    const again = useDesignStore.getState().addPrototypeLink(a, b)
+    expect(first).toBeTruthy()
+    expect(again).toBe(first)
+    expect(useDesignStore.getState().activeFile()?.prototypeLinks).toHaveLength(1)
+    expect(useDesignStore.getState().addPrototypeLink(a, a)).toBe("")
+  })
 })

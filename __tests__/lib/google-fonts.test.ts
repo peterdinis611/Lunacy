@@ -17,6 +17,9 @@ describe("fontDisplayName", () => {
       "Playfair Display",
     )
     expect(fontDisplayName(undefined)).toBe("Outfit")
+    expect(fontDisplayName("   ")).toBe("Outfit")
+    expect(fontDisplayName("Georgia, 'Times New Roman', serif")).toBe("Georgia")
+    expect(fontDisplayName("'Helvetica Neue', sans-serif")).toBe("Helvetica Neue")
   })
 })
 

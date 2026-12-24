@@ -23,6 +23,7 @@ export function CommentsPanel({
   const addComment = useMutation(api.comments.add)
   const resolveComment = useMutation(api.comments.resolve)
   const selectedId = useDesignStore((s) => s.selectedId)
+  const select = useDesignStore((s) => s.select)
   const file = useDesignStore((s) => s.activeFile())
   const [body, setBody] = useState("")
 
@@ -54,16 +55,26 @@ export function CommentsPanel({
             return (
               <div
                 key={c.id}
-                className="rounded-xl border border-[var(--line)] bg-[var(--ink)] p-3"
+                role="button"
+                tabIndex={0}
+                onClick={() => select(c.shapeId)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault()
+                    select(c.shapeId)
+                  }
+                }}
+                className="w-full rounded-xl border border-[var(--line)] bg-[var(--ink)] p-3 text-left"
               >
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <p className="text-xs font-medium">{c.authorName}</p>
                   <button
                     type="button"
                     title="Resolve"
-                    onClick={() =>
+                    onClick={(e) => {
+                      e.stopPropagation()
                       void resolveComment({ id: c.id as Id<"comments"> })
-                    }
+                    }}
                     className="rounded p-1 text-[var(--muted)] hover:text-[var(--accent-2)]"
                   >
                     <Check className="size-3.5" />

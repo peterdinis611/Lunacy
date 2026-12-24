@@ -93,6 +93,38 @@ describe("buildBoardSvg", () => {
     expect(svg).not.toContain("<world>")
   })
 
+  it("coerces unsafe numeric attributes before export", () => {
+    const file: DesignFile = {
+      id: "file-3",
+      name: "Unsafe",
+      updatedAt: 1,
+      shapes: [
+        frame(),
+        {
+          ...frame({
+            id: "text-2",
+            name: "Body",
+            type: "text",
+            x: 20,
+            y: 20,
+            w: 180,
+            h: 40,
+            fill: "#111",
+            text: "Safe",
+            fontSize: Number.NaN,
+            opacity: 4,
+            fontStyle: "italic",
+          }),
+        },
+      ],
+    }
+    const { svg } = buildBoardSvg(file)
+    expect(svg).toContain('font-size="28"')
+    expect(svg).toContain('opacity="1"')
+    expect(svg).toContain('font-style="italic"')
+    expect(svg).not.toContain("NaN")
+  })
+
   it("skips hidden shapes", () => {
     const file: DesignFile = {
       id: "file-2",

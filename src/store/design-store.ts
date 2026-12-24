@@ -913,9 +913,31 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       alignSelected: (alignment) => {
         const ids = get().mutableSelectedIds()
         if (ids.length === 0) return
+        if (ids.length === 1) {
+          get().snapshotHistory()
+          get().alignShape(ids[0]!, alignment)
+          return
+        }
+        const file = get().activeFile()
+        if (!file) return
+        const shapes = file.shapes.filter((s) => ids.includes(s.id) && !s.locked)
+        if (shapes.length < 2) return
+        const minX = Math.min(...shapes.map((s) => s.x))
+        const minY = Math.min(...shapes.map((s) => s.y))
+        const maxX = Math.max(...shapes.map((s) => s.x + s.w))
+        const maxY = Math.max(...shapes.map((s) => s.y + s.h))
         get().snapshotHistory()
-        for (const id of ids) {
-          get().alignShape(id, alignment)
+        for (const shape of shapes) {
+          const patch: Partial<Shape> = {}
+          if (alignment === "left") patch.x = minX
+          if (alignment === "centerX")
+            patch.x = Math.round(minX + (maxX - minX - shape.w) / 2)
+          if (alignment === "right") patch.x = Math.round(maxX - shape.w)
+          if (alignment === "top") patch.y = minY
+          if (alignment === "centerY")
+            patch.y = Math.round(minY + (maxY - minY - shape.h) / 2)
+          if (alignment === "bottom") patch.y = Math.round(maxY - shape.h)
+          get().updateShape(shape.id, patch, false)
         }
       },
 
@@ -1558,6 +1580,16 @@ export const useDesignStore = create<DesignStore>()((set, get) => ({
       addPrototypeLink: (fromShapeId, toShapeId, label, trigger = "click", delayMs) => {
         const file = get().activeFile()
         if (!file) return ""
+        if (fromShapeId === toShapeId) return ""
+        if (!file.shapes.some((s) => s.id === fromShapeId)) return ""
+        if (!file.shapes.some((s) => s.id === toShapeId)) return ""
+        const existing = (file.prototypeLinks ?? []).find(
+          (l) =>
+            l.fromShapeId === fromShapeId &&
+            l.toShapeId === toShapeId &&
+            l.trigger === trigger,
+        )
+        if (existing) return existing.id
         const link: PrototypeLink = {
           id: nanoid(8),
           fromShapeId,

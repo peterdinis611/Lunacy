@@ -98,6 +98,174 @@ export function pathBounds(d: string): { x: number; y: number; w: number; h: num
   }
 }
 
+const PATH_ARITY: Record<string, number> = {
+  M: 2,
+  L: 2,
+  T: 2,
+  H: 1,
+  V: 1,
+  C: 6,
+  S: 4,
+  Q: 4,
+  A: 7,
+  Z: 0,
+}
+
+type PathCmd = { cmd: string; nums: number[] }
+
+function parsePathCommands(d: string): PathCmd[] {
+  const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) ?? []
+  const out: PathCmd[] = []
+  let cmd = ""
+  let nums: number[] = []
+  const flush = () => {
+    if (!cmd) return
+    const arity = PATH_ARITY[cmd.toUpperCase()] ?? 0
+    if (arity === 0) {
+      out.push({ cmd, nums: [] })
+      return
+    }
+    for (let i = 0; i + arity <= nums.length; i += arity) {
+      const nextCmd =
+        i > 0 && cmd === "M" ? "L" : i > 0 && cmd === "m" ? "l" : cmd
+      out.push({ cmd: nextCmd, nums: nums.slice(i, i + arity) })
+    }
+  }
+  for (const token of tokens) {
+    if (/^[MmLlHhVvCcSsQqTtAaZz]$/.test(token)) {
+      flush()
+      cmd = token
+      nums = []
+    } else {
+      nums.push(Number(token))
+    }
+  }
+  flush()
+  return out
+}
+
+function collectPathPoints(d: string): { x: number; y: number }[] {
+  const pts: { x: number; y: number }[] = []
+  let cx = 0
+  let cy = 0
+  let sx = 0
+  let sy = 0
+  let first = true
+  for (const { cmd, nums } of parsePathCommands(d)) {
+    const rel = cmd === cmd.toLowerCase()
+    const kind = cmd.toUpperCase()
+    const abs = (x: number, y: number) =>
+      rel && !first ? { x: cx + x, y: cy + y } : { x, y }
+    if (kind === "Z") {
+      cx = sx
+      cy = sy
+      first = false
+      continue
+    }
+    if (kind === "H") {
+      cx = rel && !first ? cx + nums[0]! : nums[0]!
+      pts.push({ x: cx, y: cy })
+      first = false
+      continue
+    }
+    if (kind === "V") {
+      cy = rel && !first ? cy + nums[0]! : nums[0]!
+      pts.push({ x: cx, y: cy })
+      first = false
+      continue
+    }
+    if (kind === "A") {
+      const end = abs(nums[5]!, nums[6]!)
+      cx = end.x
+      cy = end.y
+      pts.push({ x: cx, y: cy })
+      first = false
+      continue
+    }
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      const p = abs(nums[i]!, nums[i + 1]!)
+      pts.push(p)
+      if (i + 2 >= nums.length) {
+        cx = p.x
+        cy = p.y
+      }
+    }
+    if (kind === "M") {
+      sx = cx
+      sy = cy
+    }
+    first = false
+  }
+  return pts
+}
+
+/** Bounds that respect H/V/A commands and relative path segments. */
+export function pathWorldBounds(d: string): {
+  x: number
+  y: number
+  w: number
+  h: number
+} {
+  const pts = collectPathPoints(d)
+  if (pts.length === 0) return { x: 0, y: 0, w: 8, h: 8 }
+  const minX = Math.min(...pts.map((p) => p.x))
+  const minY = Math.min(...pts.map((p) => p.y))
+  const maxX = Math.max(...pts.map((p) => p.x))
+  const maxY = Math.max(...pts.map((p) => p.y))
+  return {
+    x: minX,
+    y: minY,
+    w: Math.max(2, maxX - minX),
+    h: Math.max(2, maxY - minY),
+  }
+}
+
+/** Shift absolute path coordinates; relative segments stay as deltas. */
+export function shiftAbsolutePath(d: string, dx: number, dy: number): string {
+  const cmds = parsePathCommands(d)
+  let first = true
+  return cmds
+    .map(({ cmd, nums }) => {
+      const rel = cmd === cmd.toLowerCase()
+      const kind = cmd.toUpperCase()
+      if (kind === "Z") {
+        first = false
+        return cmd
+      }
+      const treatAbs = !rel || first
+      let shifted = nums
+      if (treatAbs) {
+        if (kind === "H") shifted = [nums[0]! + dx]
+        else if (kind === "V") shifted = [nums[0]! + dy]
+        else if (kind === "A") {
+          shifted = [...nums]
+          shifted[5] = nums[5]! + dx
+          shifted[6] = nums[6]! + dy
+        } else {
+          shifted = nums.map((n, i) => n + (i % 2 === 0 ? dx : dy))
+        }
+      }
+      first = false
+      return `${cmd}${shifted.join(" ")}`
+    })
+    .join("")
+}
+
+/** Move a path into local 0..w / 0..h space for canvas rendering. */
+export function localizePathData(d: string): {
+  pathData: string
+  x: number
+  y: number
+  w: number
+  h: number
+} {
+  const box = pathWorldBounds(d)
+  return {
+    pathData: shiftAbsolutePath(d, -box.x, -box.y),
+    ...box,
+  }
+}
+
 export function boundsOfPoints(points: PathPoint[]) {
   if (points.length === 0) return { x: 0, y: 0, w: 8, h: 8 }
   const xs = points.flatMap((p) => [p.x, p.cx, p.cx2].filter((n): n is number => n != null))

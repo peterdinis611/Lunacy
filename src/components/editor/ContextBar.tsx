@@ -108,6 +108,7 @@ export function ContextBar() {
   const board = useDesignStore((s) => s.activeBoard())
   const updateShape = useDesignStore((s) => s.updateShape)
   const removeShape = useDesignStore((s) => s.removeShape)
+  const removeSelected = useDesignStore((s) => s.removeSelected)
   const duplicateSelection = useDesignStore((s) => s.duplicateSelection)
   const flipShape = useDesignStore((s) => s.flipShape)
   const copyStyle = useDesignStore((s) => s.copyStyle)
@@ -120,13 +121,20 @@ export function ContextBar() {
   const alignShape = useDesignStore((s) => s.alignShape)
   const setBoardBackground = useDesignStore((s) => s.setBoardBackground)
   const setSidebarTab = useDesignStore((s) => s.setSidebarTab)
+  const selectedIds = useDesignStore((s) => s.selectedIds)
+  const alignSelected = useDesignStore((s) => s.alignSelected)
+  const distributeSelected = useDesignStore((s) => s.distributeSelected)
+  const groupSelected = useDesignStore((s) => s.groupSelected)
+  const ungroupSelected = useDesignStore((s) => s.ungroupSelected)
+  const booleanOperate = useDesignStore((s) => s.booleanOperate)
+  const file = useDesignStore((s) => s.activeFile())
 
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null)
   const barRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setOpenMenu(null)
-  }, [shape?.id])
+  }, [shape?.id, selectedIds.join(",")])
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -225,6 +233,105 @@ export function ContextBar() {
       ) : null}
     </div>
   )
+
+  const mutableIds = selectedIds.filter((id) => {
+    const item = file?.shapes.find((s) => s.id === id)
+    return item && item.type !== "frame"
+  })
+
+  if (mutableIds.length > 1) {
+    const canDistribute = mutableIds.length >= 3
+    const canUngroup = Boolean(
+      file?.shapes.some((s) => mutableIds.includes(s.id) && s.groupId),
+    )
+    const chip =
+      "inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--ink)] px-2 text-[11px] text-[var(--fg)] transition hover:border-[var(--line-strong)] disabled:opacity-40"
+    return (
+      <div
+        ref={barRef}
+        className="context-bar relative z-20 flex h-11 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--panel)]/95 px-2 backdrop-blur-md sm:px-3"
+      >
+        <span className="rounded-md bg-[var(--ink)] px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] ring-1 ring-[var(--line)]">
+          {mutableIds.length} layers
+        </span>
+        <Divider />
+        <div className="context-bar-scroll scrollbar-thin flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
+          <button type="button" title="Align left" className={chip} onClick={() => alignSelected("left")}>
+            <AlignLeft className="size-3.5" />
+          </button>
+          <button type="button" title="Align center" className={chip} onClick={() => alignSelected("centerX")}>
+            <AlignHorizontalJustifyCenter className="size-3.5" />
+          </button>
+          <button type="button" title="Align right" className={chip} onClick={() => alignSelected("right")}>
+            <AlignRight className="size-3.5" />
+          </button>
+          <button type="button" title="Align top" className={chip} onClick={() => alignSelected("top")}>
+            <AlignVerticalJustifyStart className="size-3.5" />
+          </button>
+          <button type="button" title="Align middle" className={chip} onClick={() => alignSelected("centerY")}>
+            <AlignVerticalJustifyCenter className="size-3.5" />
+          </button>
+          <button type="button" title="Align bottom" className={chip} onClick={() => alignSelected("bottom")}>
+            <AlignVerticalJustifyEnd className="size-3.5" />
+          </button>
+          <Divider />
+          <button
+            type="button"
+            title="Distribute horizontally"
+            className={chip}
+            disabled={!canDistribute}
+            onClick={() => distributeSelected("horizontal")}
+          >
+            Dist H
+          </button>
+          <button
+            type="button"
+            title="Distribute vertically"
+            className={chip}
+            disabled={!canDistribute}
+            onClick={() => distributeSelected("vertical")}
+          >
+            Dist V
+          </button>
+          <Divider />
+          <button type="button" title="Group" className={chip} onClick={() => groupSelected()}>
+            Group
+          </button>
+          <button
+            type="button"
+            title="Ungroup"
+            className={chip}
+            disabled={!canUngroup}
+            onClick={() => ungroupSelected()}
+          >
+            Ungroup
+          </button>
+          <Divider />
+          <button type="button" title="Boolean union" className={chip} onClick={() => booleanOperate("union")}>
+            Union
+          </button>
+          <button type="button" title="Boolean subtract" className={chip} onClick={() => booleanOperate("subtract")}>
+            Subtract
+          </button>
+          <button type="button" title="Boolean intersect" className={chip} onClick={() => booleanOperate("intersect")}>
+            Intersect
+          </button>
+          <Divider />
+          <button type="button" title="Duplicate" className={chip} onClick={() => duplicateSelection()}>
+            <Copy className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            title="Delete"
+            className={chip}
+            onClick={() => removeSelected()}
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   if (!shape || shape.type === "frame") {
     return (

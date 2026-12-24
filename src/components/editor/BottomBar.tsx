@@ -8,6 +8,7 @@ import {
   Magnet,
   Maximize2,
   MousePointer2,
+  GitBranch,
   PenTool,
   Pipette,
   Ruler,
@@ -48,6 +49,7 @@ export function BottomBar({ onFitBoard }: { onFitBoard: () => void }) {
     { id: "ellipse", icon: Circle, title: "Ellipse (O)" },
     { id: "text", icon: Type, title: "Text (T)" },
     { id: "pen", icon: PenTool, title: "Pen (P)" },
+    { id: "prototype", icon: GitBranch, title: "Prototype · click source then target" },
     { id: "eyedropper", icon: Pipette, title: "Eyedropper" },
     { id: "inspect", icon: Ruler, title: "Inspect (I)" },
   ]

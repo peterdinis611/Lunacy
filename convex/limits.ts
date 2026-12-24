@@ -7,6 +7,11 @@ const MAX_OPS = 2000
 export const MAX_NAME = 80
 export const MAX_COMMENT = 2000
 export const MAX_GUEST_NAME = 64
+export const MAX_ORGS_PER_USER = 20
+export const MAX_FOLDERS_PER_USER = 80
+export const MAX_PENDING_UPLOADS = 8
+export const MAX_UPLOADS_PER_USER = 60
+export const UPLOAD_TICKET_TTL_MS = 15 * 60_000
 
 function jsonSize(value: unknown) {
   try {

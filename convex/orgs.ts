@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import { userIdByEmail } from "./identity"
-import { assertOptionalList } from "./limits"
+import { MAX_NAME, MAX_ORGS_PER_USER, assertOptionalList, clip } from "./limits"
 
 async function requireUser(ctx: {
   auth: Parameters<typeof getAuthUserId>[0]["auth"]
@@ -92,7 +92,12 @@ export const create = mutation({
   args: { name: v.string() },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
-    const name = args.name.trim() || "Team"
+    const created = await ctx.db
+      .query("orgs")
+      .withIndex("by_creator", (q) => q.eq("createdBy", userId))
+      .collect()
+    if (created.length >= MAX_ORGS_PER_USER) throw new Error("Too many teams")
+    const name = clip(args.name, MAX_NAME) || "Team"
     const orgId = await ctx.db.insert("orgs", {
       name,
       createdBy: userId,

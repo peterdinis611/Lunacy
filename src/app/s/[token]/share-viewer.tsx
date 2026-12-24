@@ -43,6 +43,17 @@ export function ShareViewer({
   const [body, setBody] = useState("")
   const [shapeId, setShapeId] = useState("")
   const [boardId, setBoardId] = useState<string | null>(null)
+  const [guestId, setGuestId] = useState("")
+
+  useEffect(() => {
+    const key = `lunacy_guest_${token}`
+    let id = window.localStorage.getItem(key) ?? ""
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+      id = crypto.randomUUID().replace(/-/g, "")
+      window.localStorage.setItem(key, id)
+    }
+    setGuestId(id)
+  }, [token])
 
   const file = useMemo<DesignFile | null>(() => {
     if (!data) return null
@@ -229,13 +240,14 @@ export function ShareViewer({
             />
             <button
               type="button"
-              disabled={!body.trim() || !shapeId}
+              disabled={!body.trim() || !shapeId || !guestId}
               onClick={async () => {
                 await addComment({
                   shapeId,
                   body,
                   authorName: authorName || "Guest",
                   shareToken: token,
+                  guestId,
                 })
                 setBody("")
               }}

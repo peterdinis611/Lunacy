@@ -24,6 +24,7 @@ import type * as notifications from "../notifications.js";
 import type * as orgs from "../orgs.js";
 import type * as presence from "../presence.js";
 import type * as shapeOps from "../shapeOps.js";
+import type * as sharePublic from "../sharePublic.js";
 import type * as shareToken from "../shareToken.js";
 import type * as shares from "../shares.js";
 import type * as users from "../users.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   orgs: typeof orgs;
   presence: typeof presence;
   shapeOps: typeof shapeOps;
+  sharePublic: typeof sharePublic;
   shareToken: typeof shareToken;
   shares: typeof shares;
   users: typeof users;

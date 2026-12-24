@@ -3,10 +3,23 @@ package apikit
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 	"unicode/utf8"
+)
+
+const (
+	publicWindow = 10 * time.Second
+	publicMax    = 60
+)
+
+var (
+	publicMu   sync.Mutex
+	publicHits = map[string][]time.Time{}
 )
 
 type ErrorBody struct {
@@ -35,7 +48,11 @@ func WriteError(w http.ResponseWriter, status int, code, message string, details
 
 func RequireMethod(w http.ResponseWriter, r *http.Request, methods ...string) bool {
 	for _, m := range methods {
-		if r.Method == m {
+		matched := r.Method == m || (m == http.MethodGet && r.Method == http.MethodHead)
+		if matched {
+			if m == http.MethodGet || m == http.MethodHead || r.Method == http.MethodHead {
+				return AllowPublicGET(w, r)
+			}
 			return true
 		}
 	}
@@ -44,6 +61,89 @@ func RequireMethod(w http.ResponseWriter, r *http.Request, methods ...string) bo
 	WriteError(w, http.StatusMethodNotAllowed, "method_not_allowed",
 		fmt.Sprintf("Method %s not allowed. Use: %s", r.Method, allowed), nil)
 	return false
+}
+
+func GuardGET(w http.ResponseWriter, r *http.Request) bool {
+	return RequireMethod(w, r, http.MethodGet, http.MethodHead)
+}
+
+func parseIP(raw string) string {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return ""
+	}
+	if host, _, err := net.SplitHostPort(value); err == nil {
+		value = host
+	}
+	value = strings.Trim(value, "[]")
+	if ip := net.ParseIP(value); ip != nil {
+		return ip.String()
+	}
+	return ""
+}
+
+func isTrustedProxy(ip net.IP) bool {
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()
+}
+
+// ClientIP prefers the TCP peer. Forwarded headers are used only when the
+// immediate peer is a local reverse proxy, and then the rightmost hop wins.
+func ClientIP(r *http.Request) string {
+	peer := parseIP(r.RemoteAddr)
+	if peer == "" {
+		peer = strings.TrimSpace(r.RemoteAddr)
+	}
+	parsedPeer := net.ParseIP(peer)
+	if parsedPeer != nil && isTrustedProxy(parsedPeer) {
+		if real := parseIP(r.Header.Get("X-Real-IP")); real != "" {
+			return real
+		}
+		if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+			parts := strings.Split(forwarded, ",")
+			for i := len(parts) - 1; i >= 0; i-- {
+				if hop := parseIP(parts[i]); hop != "" {
+					return hop
+				}
+			}
+		}
+	}
+	if peer != "" {
+		return peer
+	}
+	return "unknown"
+}
+
+func AllowRate(key string, window time.Duration, max int, store map[string][]time.Time, mu *sync.Mutex) bool {
+	now := time.Now()
+	cutoff := now.Add(-window)
+	mu.Lock()
+	defer mu.Unlock()
+	recent := store[key][:0]
+	for _, hit := range store[key] {
+		if hit.After(cutoff) {
+			recent = append(recent, hit)
+		}
+	}
+	if len(recent) >= max {
+		store[key] = recent
+		return false
+	}
+	store[key] = append(recent, now)
+	return true
+}
+
+func AllowPublicGET(w http.ResponseWriter, r *http.Request) bool {
+	if AllowRate(ClientIP(r), publicWindow, publicMax, publicHits, &publicMu) {
+		return true
+	}
+	WriteError(w, http.StatusTooManyRequests, "rate_limited", "Too many requests", nil)
+	return false
+}
+
+func ResetPublicRateLimitForTest() {
+	publicMu.Lock()
+	defer publicMu.Unlock()
+	publicHits = map[string][]time.Time{}
 }
 
 func QueryString(r *http.Request, key string, maxLen int) (string, error) {

@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type colorSwatch struct {
@@ -308,11 +310,7 @@ func fetchColorAPI(seed, mode string, count int) (colorsResponse, bool) {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		w.Header().Set("Allow", http.MethodGet)
-		writeColorsJSON(w, http.StatusMethodNotAllowed, colorsResponse{
-			Error: "Method not allowed",
-		}, "no-store")
+	if !apikit.GuardGET(w, r) {
 		return
 	}
 

@@ -3,6 +3,11 @@ import { v } from "convex/values"
 import { requireUser } from "./access"
 import { mutation, query } from "./_generated/server"
 import { makeShareToken } from "./shareToken"
+import {
+  publicShareLinks,
+  publicShareShapes,
+  visibleShareIds,
+} from "./sharePublic"
 
 export const listForFile = query({
   args: { fileId: v.id("files") },
@@ -96,11 +101,13 @@ export const getByToken = query({
     if (!share || share.revokedAt) return null
     const file = await ctx.db.get(share.fileId)
     if (!file || file.deletedAt) return null
+    const shapes = publicShareShapes(file.shapes)
+    const visibleIds = visibleShareIds(file.shapes)
     return {
       name: file.name,
-      shapes: file.shapes,
+      shapes,
       tokens: file.tokens ?? [],
-      prototypeLinks: file.prototypeLinks ?? [],
+      prototypeLinks: publicShareLinks(file.prototypeLinks ?? [], visibleIds),
       pages: file.pages ?? [],
       activeBoardId: file.activeBoardId,
       tokenMode: file.tokenMode ?? "light",

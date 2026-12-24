@@ -1,5 +1,7 @@
+import { isAllowedImageHost } from "./image-hosts"
+
 const DATA_IMAGE =
-  /^data:image\/(?:png|jpe?g|gif|webp|svg\+xml)(?:;charset=[^;,]+)?(?:;base64)?,/i
+  /^data:image\/(?:png|jpe?g|gif|webp)(?:;charset=[^;,]+)?(?:;base64)?,/i
 
 function isLocalHttp(url: URL) {
   return (
@@ -8,7 +10,7 @@ function isLocalHttp(url: URL) {
   )
 }
 
-/** Allow https, data:image, same-origin paths, and local Convex storage URLs. */
+/** Allow raster data URLs, blobs, same-origin paths, Convex storage, and known image hosts. */
 export function safeImageHref(raw: string | undefined | null): string | null {
   if (!raw) return null
   const value = raw.trim()
@@ -18,7 +20,7 @@ export function safeImageHref(raw: string | undefined | null): string | null {
   if (value.startsWith("/") && !value.startsWith("//")) return value
   try {
     const url = new URL(value)
-    if (url.protocol === "https:") return value
+    if (url.protocol === "https:" && isAllowedImageHost(url.hostname)) return value
     if (isLocalHttp(url)) return value
   } catch {
     return null

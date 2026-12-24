@@ -1,3 +1,5 @@
+import { imageSrcCsp } from "./image-hosts"
+
 function convexConnectSrc() {
   const raw = process.env.NEXT_PUBLIC_CONVEX_URL
   const extras = [
@@ -27,7 +29,7 @@ export function contentSecurityPolicy(opts?: { embed?: boolean }) {
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "img-src 'self' data: blob: https: http:",
+    `img-src ${imageSrcCsp()}`,
     "font-src 'self' data: https://fonts.gstatic.com",
     `connect-src 'self' ${convexConnectSrc().join(" ")}`,
     "worker-src 'self' blob:",

@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type fontItem struct {
@@ -219,6 +221,9 @@ func fallback(query string) fontsResponse {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
+	if !apikit.GuardGET(w, r) {
+		return
+	}
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
 
 	if payload, ok := fetchOfficialAPI(query); ok {

@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/peterdinis/lunacy/src/app/api/internal/apikit"
 )
 
 type artItem struct {
@@ -340,6 +342,9 @@ func fetchCleveland(query string, page, limit int) (artResponse, bool) {
 }
 
 func GET(w http.ResponseWriter, r *http.Request) {
+	if !apikit.GuardGET(w, r) {
+		return
+	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if q == "" {
 		q = "landscape"

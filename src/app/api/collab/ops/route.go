@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -24,27 +23,7 @@ var (
 )
 
 func allowCollabOps(r *http.Request) bool {
-	ip := strings.TrimSpace(strings.Split(r.Header.Get("x-forwarded-for"), ",")[0])
-	if ip == "" {
-		ip = r.RemoteAddr
-	}
-	now := time.Now()
-	cutoff := now.Add(-rateWindow)
-
-	rateMu.Lock()
-	defer rateMu.Unlock()
-	recent := rateHits[ip][:0]
-	for _, hit := range rateHits[ip] {
-		if hit.After(cutoff) {
-			recent = append(recent, hit)
-		}
-	}
-	if len(recent) >= rateMax {
-		rateHits[ip] = recent
-		return false
-	}
-	rateHits[ip] = append(recent, now)
-	return true
+	return apikit.AllowRate(apikit.ClientIP(r), rateWindow, rateMax, rateHits, &rateMu)
 }
 
 type opsRequest struct {

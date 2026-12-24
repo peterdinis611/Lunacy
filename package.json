@@ -13,7 +13,7 @@
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:go": "go test ./__tests__/api/..."
+    "test:go": "go test ./__tests__/api/... ./src/app/api/internal/apikit"
   },
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",

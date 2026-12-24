@@ -17,6 +17,15 @@ describe("security headers", () => {
     )
   })
 
+  it("limits image sources to known hosts", () => {
+    const csp = contentSecurityPolicy()
+    expect(csp).toContain("img-src 'self' data: blob:")
+    expect(csp).toContain("https://picsum.photos")
+    expect(csp).toContain("https://api.iconify.design")
+    expect(csp).not.toContain("img-src 'self' data: blob: https: http:")
+    expect(csp).not.toMatch(/img-src[^;]*\shttp:(?!\/\/)/)
+  })
+
   it("keeps nosniff, permissions, and HSTS on app responses", () => {
     const headers = Object.fromEntries(
       baseSecurityHeaders().map((header) => [header.key, header.value]),

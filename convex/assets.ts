@@ -2,7 +2,13 @@ import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import type { Id } from "./_generated/dataModel"
-import { MAX_NAME, clip } from "./limits"
+import {
+  MAX_NAME,
+  MAX_PENDING_UPLOADS,
+  MAX_UPLOADS_PER_USER,
+  UPLOAD_TICKET_TTL_MS,
+  clip,
+} from "./limits"
 
 const MAX_ASSET_CHARS = 800_000
 
@@ -158,15 +164,79 @@ export const remove = mutation({
 export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
-    await requireUser(ctx)
-    return await ctx.storage.generateUploadUrl()
+    const userId = await requireUser(ctx)
+    const now = Date.now()
+    const rows = await ctx.db
+      .query("uploads")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect()
+
+    let pending = 0
+    let claimed = 0
+    for (const row of rows) {
+      if (row.storageId) {
+        claimed += 1
+        continue
+      }
+      if (now - row.createdAt > UPLOAD_TICKET_TTL_MS) {
+        await ctx.db.delete(row._id)
+        continue
+      }
+      pending += 1
+    }
+    if (claimed >= MAX_UPLOADS_PER_USER) throw new Error("Upload limit reached")
+    if (pending >= MAX_PENDING_UPLOADS) throw new Error("Too many pending uploads")
+
+    const ticketId = await ctx.db.insert("uploads", {
+      userId,
+      createdAt: now,
+    })
+    const uploadUrl = await ctx.storage.generateUploadUrl()
+    return { uploadUrl, ticketId }
+  },
+})
+
+export const claimUpload = mutation({
+  args: {
+    ticketId: v.id("uploads"),
+    storageId: v.id("_storage"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx)
+    const ticket = await ctx.db.get(args.ticketId)
+    if (!ticket || ticket.userId !== userId) throw new Error("Upload not found")
+    if (ticket.storageId) {
+      if (ticket.storageId === args.storageId) return ticket.storageId
+      throw new Error("Upload already claimed")
+    }
+    if (Date.now() - ticket.createdAt > UPLOAD_TICKET_TTL_MS) {
+      await ctx.db.delete(ticket._id)
+      throw new Error("Upload expired")
+    }
+
+    const existing = await ctx.db
+      .query("uploads")
+      .withIndex("by_storage", (q) => q.eq("storageId", args.storageId))
+      .unique()
+    if (existing) throw new Error("Upload not found")
+
+    const url = await ctx.storage.getUrl(args.storageId)
+    if (!url) throw new Error("Upload not found")
+
+    await ctx.db.patch(ticket._id, { storageId: args.storageId })
+    return args.storageId
   },
 })
 
 export const getLogoUrl = query({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, args) => {
-    await requireUser(ctx)
+    const userId = await requireUser(ctx)
+    const upload = await ctx.db
+      .query("uploads")
+      .withIndex("by_storage", (q) => q.eq("storageId", args.storageId))
+      .unique()
+    if (!upload || upload.userId !== userId) return null
     return await ctx.storage.getUrl(args.storageId)
   },
 })

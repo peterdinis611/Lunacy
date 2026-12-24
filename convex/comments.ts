@@ -3,14 +3,23 @@ import { v } from "convex/values"
 import { assertLiveFile, canView, fileAccess } from "./access"
 import { displayNameFor } from "./identity"
 import { MAX_COMMENT, MAX_GUEST_NAME, clip } from "./limits"
+import { visibleShareIds } from "./sharePublic"
 import { mutation, query } from "./_generated/server"
 import type { Id } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 
 const GUEST_WINDOW_MS = 60_000
 const GUEST_MAX = 8
+const GUEST_SHARE_MAX = 40
 const AUTH_WINDOW_MS = 60_000
 const AUTH_MAX = 30
+const GUEST_ID = /^[A-Za-z0-9_-]{8,64}$/
+
+function guestActor(shareId: string, guestId: string | undefined) {
+  const id = (guestId ?? "").trim()
+  if (!GUEST_ID.test(id)) throw new Error("Invalid guest")
+  return `guest:${shareId}:${id}`
+}
 
 async function shareForToken(ctx: QueryCtx | MutationCtx, token: string) {
   const share = await ctx.db
@@ -82,7 +91,10 @@ export const list = query({
       .query("comments")
       .withIndex("by_file", (q) => q.eq("fileId", fileId!))
       .collect()
+    const file = await ctx.db.get(fileId)
+    const visibleIds = guest ? visibleShareIds(file?.shapes) : null
     return rows
+      .filter((row) => (visibleIds ? visibleIds.has(row.shapeId) : true))
       .map((row) => ({
         id: row._id,
         shapeId: row.shapeId,
@@ -126,7 +138,7 @@ export const add = mutation({
         actorId = authId
       } else {
         authorName = clip(args.authorName ?? "Guest", MAX_GUEST_NAME) || "Guest"
-        actorId = `guest:${found.share._id}`
+        actorId = guestActor(found.share._id, args.guestId)
       }
     } else if (authId && fileId) {
       const { file, role } = await fileAccess(ctx, fileId, authId)
@@ -141,6 +153,8 @@ export const add = mutation({
     const file = await ctx.db.get(fileId)
     if (!file) throw new Error("Not allowed")
     const shapes = Array.isArray(file.shapes) ? file.shapes : []
+    const guestShare = Boolean(args.shareToken) && !authId
+    const visibleIds = guestShare ? visibleShareIds(file.shapes) : null
     const shapeOk = shapes.some(
       (shape) =>
         shape &&
@@ -148,16 +162,27 @@ export const add = mutation({
         String((shape as { id?: unknown }).id) === shapeId,
     )
     if (!shapeOk) throw new Error("Not allowed")
+    if (visibleIds && !visibleIds.has(shapeId)) throw new Error("Not allowed")
 
     const since = Date.now() - (authId ? AUTH_WINDOW_MS : GUEST_WINDOW_MS)
-    const recent = (
-      await ctx.db
-        .query("comments")
-        .withIndex("by_file", (q) => q.eq("fileId", fileId!))
-        .collect()
-    ).filter((row) => row.createdAt >= since && row.userId === actorId)
+    const fileComments = await ctx.db
+      .query("comments")
+      .withIndex("by_file", (q) => q.eq("fileId", fileId!))
+      .collect()
+    const recent = fileComments.filter(
+      (row) => row.createdAt >= since && row.userId === actorId,
+    )
     if (recent.length >= (authId ? AUTH_MAX : GUEST_MAX)) {
       throw new Error("Too many comments")
+    }
+    if (guestShare) {
+      const shareRecent = fileComments.filter(
+        (row) =>
+          row.createdAt >= since && String(row.userId).startsWith("guest:"),
+      )
+      if (shareRecent.length >= GUEST_SHARE_MAX) {
+        throw new Error("Too many comments")
+      }
     }
 
     const commentId = await ctx.db.insert("comments", {

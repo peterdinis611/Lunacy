@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 import { requireUser } from "./access"
 import { mutation, query } from "./_generated/server"
+import { MAX_FOLDERS_PER_USER } from "./limits"
 
 export const list = query({
   args: {},
@@ -27,6 +28,13 @@ export const create = mutation({
   returns: v.id("folders"),
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx)
+    const existing = await ctx.db
+      .query("folders")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect()
+    if (existing.length >= MAX_FOLDERS_PER_USER) {
+      throw new Error("Too many folders")
+    }
     const name = args.name.trim().slice(0, 48) || "Folder"
     return await ctx.db.insert("folders", {
       userId,

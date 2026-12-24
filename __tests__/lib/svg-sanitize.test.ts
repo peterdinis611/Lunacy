@@ -13,6 +13,8 @@ describe("safe urls", () => {
     expect(safeImageHref("data:image/png;base64,aaaa")).toContain("data:image/png")
     expect(safeImageHref("javascript:alert(1)")).toBeNull()
     expect(safeImageHref("data:text/html,hi")).toBeNull()
+    expect(safeImageHref("data:image/svg+xml,<svg></svg>")).toBeNull()
+    expect(safeImageHref("https://evil.example/x.png")).toBeNull()
     expect(safeImageHref("http://evil.example/x.png")).toBeNull()
     expect(safeImageHref("http://127.0.0.1:3210/api/storage/abc")).toBe(
       "http://127.0.0.1:3210/api/storage/abc",

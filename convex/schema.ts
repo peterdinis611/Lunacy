@@ -99,6 +99,13 @@ export default defineSchema({
   })
     .index("by_user_kind", ["userId", "kind"])
     .index("by_org", ["orgId"]),
+  uploads: defineTable({
+    userId: v.id("users"),
+    storageId: v.optional(v.id("_storage")),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_storage", ["storageId"]),
   presence: defineTable({
     fileId: v.id("files"),
     userId: v.string(),
